@@ -1,0 +1,45 @@
+{
+  "models": {
+    "minimax": {
+      "api_key": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJHcm91cE5hbWUiOiLljJfkuqznmb7liIbngrnnp5HmioDpm4blm6LogqHku73mnInpmZDlhazlj7giLCJVc2VyTmFtZSI6IueZvuWIhueCuS3oiIbmg4Ut5YiY5pS_IiwiQWNjb3VudCI6IueZvuWIhueCuS3oiIbmg4Ut5YiY5pS_QDE4MTA1NDEzMzYxMDE2Njc0NDAiLCJTdWJqZWN0SUQiOiIxODEwODY2MjA0ODI3NDU1NTk1IiwiUGhvbmUiOiIiLCJHcm91cElEIjoiMTgxMDU0MTMzNjEwMTY2NzQ0MCIsIlBhZ2VOYW1lIjoiIiwiTWFpbCI6IiIsIkNyZWF0ZVRpbWUiOiIyMDI0LTA4LTE5IDE4OjA5OjI3IiwiaXNzIjoibWluaW1heCJ9.da4swwYdSav3jMmUjaPL5xRonqrr5UDmRl6EBzpB7zC0vJA0lg6b9rY7usqD17UFs6G-YD4AQDAwpxWPHdM_7k7CLtWxTW1bPBdultVq74miPmd64ivYGu644mbLiP_ZS1BHCVnA6kelyCSbGfaT16LwggeuwoJR_BdB9QopYGeo3BCWkG7SZ-59a0SPghKB_UahVIEZhGDm6EK1elQwgunakyfKOQ2JDhbYCUxR25R7ISFXEc5n1YKjmcP4R8_-xy5LdvXZwvtZevzfBDP9sdfBhPrnng_c-rWe_0OL5zrmlqPGFyG9XSfyl1fLi7s7IupjpFtzRhncjl1KwA2Whg",
+      "url": "https://api.minimax.chat/v1/chat/completions",
+      "model": "abab6.5s-chat"
+    },
+
+    "deepseek-r1-online": {
+      "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
+      "url": "https://ark.cn-beijing.volces.com/api/v3/bots/chat/completions",
+      "model": "bot-20250217233739-sgphv"
+    },
+    "deepseek-r1": {
+      "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
+      "url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      "model": "ep-20250207184638-lp7pv"
+    },
+    "deepseek-v3": {
+      "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
+      "url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      "model": "ep-20250205142402-p2ncx"
+    },
+      "doubao-online": {
+      "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
+      "url": "https://ark.cn-beijing.volces.com/api/v3/bots/chat/completions",
+      "model": "bot-20250328114349-fc2h4"
+    },
+    "qwen-14B": {
+      "api_key": "",
+      "url": "http://10.0.32.225:10000/v1/chat/completions",
+      "model": "Qwen2.5-14B-Instruct"
+    },
+    "qwq-32B": {
+      "api_key": "",
+      "url": "http://10.0.32.225:8870/v1/chat/completions",
+      "model": "QwQ-32B"
+    },
+    "doubao-1.5-pro": {
+      "api_key": "13057f3d-a85e-4b4e-9686-91de721dc99c",
+      "url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+      "model": "ep-20250319204402-ckkwm"
+    }
+  }
+}

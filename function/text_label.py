@@ -37,7 +37,6 @@ class TextLabeler:
                     created=response["created"], model=response["model"], usage=response["usage"]
                 )
                 result = response["choices"][0]["message"]["content"].strip()
-                print(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
@@ -51,7 +50,8 @@ class TextLabeler:
                     for item in result:
                         if "tags" in item and isinstance(item["tags"], list):
                             item["tags"] = normalize_tags(item["tags"])
-                return json.dumps(result, ensure_ascii = False)
+                return result
+                # return json.dumps(result, ensure_ascii = False)
             else:
                 return {}
         except Exception as e:

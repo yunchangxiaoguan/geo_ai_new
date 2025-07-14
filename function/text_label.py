@@ -10,7 +10,7 @@ from utils.token_recorder import record_tokens
 
 class TextLabeler:
     """文本打标"""
-    MODEL_NAME = "doubao-1.5-pro"
+    MODEL_NAME = "qwen3-30b"
 
     def __init__(self):
         self.client = OpenAIClient()
@@ -20,6 +20,7 @@ class TextLabeler:
         """根据预设标签对文本进行打标"""
         prompt = self.prompts.get(label_type)
         messages = [
+            # {"role": "system", "content": prompt + " no_think"},  ## 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},
             {"role": "user", "content": text}
         ]
@@ -36,6 +37,7 @@ class TextLabeler:
                     created=response["created"], model=response["model"], usage=response["usage"]
                 )
                 result = response["choices"][0]["message"]["content"].strip()
+                # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
                 except json.JSONDecodeError:
@@ -48,7 +50,7 @@ class TextLabeler:
                     for item in result:
                         if "tags" in item and isinstance(item["tags"], list):
                             item["tags"] = normalize_tags(item["tags"])
-                return result
+                return json.dumps(result, ensure_ascii = False)
             else:
                 return {}
         except Exception as e:

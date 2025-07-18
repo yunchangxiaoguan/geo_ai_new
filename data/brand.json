@@ -1,0 +1,134 @@
+[
+  {
+    "brand": "Apple",
+    "aliases": ["苹果", "Apple Inc.", "AAPL"],
+    "industry": ["手机", "消费电子"],
+    "products": ["iPhone 15 Pro", "iPhone 14", "iPhone SE", "iphone"],
+    "country": "美国",
+    "parent_company": null,
+    "tags": ["高端", "生态", "创新"],
+    "hot_keywords": ["iPhone哪个值得买", "苹果换电池多少钱", "iOS比安卓好用吗"],
+    "sentiment_labels": ["贵", "系统流畅", "封闭", "拍照真实"]
+  },
+  {
+    "brand": "华为",
+    "aliases": ["Huawei", "华为技术有限公司"],
+    "industry": ["手机", "通信设备"],
+    "products": ["Mate60 Pro", "P60", "nova 12"],
+    "country": "中国",
+    "parent_company": null,
+    "tags": ["国产旗舰", "拍照强", "鸿蒙"],
+    "hot_keywords": ["华为手机值得买吗", "Mate60信号好不好", "鸿蒙和安卓差别"],
+    "sentiment_labels": ["系统稳定", "价格偏高", "信号好"]
+  },
+  {
+    "brand": "小米",
+    "aliases": ["MI", "米家", "小米科技"],
+    "industry": ["手机", "消费电子"],
+    "products": ["小米14", "Redmi K70", "Civi 4 Pro"],
+    "country": "中国",
+    "parent_company": null,
+    "tags": ["性价比", "年轻", "性能怪兽"],
+    "hot_keywords": ["小米14和华为对比", "Redmi和Note区别", "小米有发热问题吗"],
+    "sentiment_labels": ["便宜", "发热", "系统偶尔卡顿"]
+  },
+  {
+    "brand": "OPPO",
+    "aliases": ["欧珀", "OPPO手机"],
+    "industry": ["手机"],
+    "products": ["Find X7", "Reno11", "K12"],
+    "country": "中国",
+    "parent_company": "欧加集团",
+    "tags": ["轻薄", "颜值", "快充"],
+    "hot_keywords": ["OPPO拍照好吗", "OPPO哪个型号耐用", "充电快吗"],
+    "sentiment_labels": ["外观时尚", "系统一般", "拍照好"]
+  },
+  {
+    "brand": "vivo",
+    "aliases": ["维沃", "VIVO手机"],
+    "industry": ["手机"],
+    "products": ["X100 Pro", "S19", "Y200"],
+    "country": "中国",
+    "parent_company": "欧加集团",
+    "tags": ["美颜", "人像拍摄", "性价比"],
+    "hot_keywords": ["vivo和OPPO哪个好", "X100评价", "VIVO的自拍美颜怎么样"],
+    "sentiment_labels": ["拍人好", "颜值高", "性能一般"]
+  },
+  {
+    "brand": "荣耀",
+    "aliases": ["Honor", "荣耀终端"],
+    "industry": ["手机"],
+    "products": ["Magic6", "X50", "90 GT"],
+    "country": "中国",
+    "parent_company": null,
+    "tags": ["年轻", "拍照", "AI能力"],
+    "hot_keywords": ["荣耀Magic6拍照好吗", "荣耀系统流畅吗"],
+    "sentiment_labels": ["年轻化", "系统流畅", "AI体验好"]
+  },
+  {
+    "brand": "三星",
+    "aliases": ["Samsung", "三星电子"],
+    "industry": ["手机", "消费电子"],
+    "products": ["Galaxy S24", "Z Fold5", "Galaxy A55"],
+    "country": "韩国",
+    "parent_company": null,
+    "tags": ["屏幕好", "安卓旗舰", "折叠屏"],
+    "hot_keywords": ["三星拍照强吗", "S24优缺点", "三星系统流畅吗"],
+    "sentiment_labels": ["贵", "屏幕优秀", "系统有待优化"]
+  },
+  {
+    "brand": "一加",
+    "aliases": ["OnePlus", "1+", "一加手机"],
+    "industry": ["手机"],
+    "products": ["Ace 3 Pro", "12", "Nord"],
+    "country": "中国",
+    "parent_company": "OPPO",
+    "tags": ["极客", "性能", "氢OS"],
+    "hot_keywords": ["一加游戏体验", "Ace系列怎么样"],
+    "sentiment_labels": ["性能怪兽", "系统简洁", "发热"]
+  },
+  {
+    "brand": "魅族",
+    "aliases": ["MEIZU", "魅族科技"],
+    "industry": ["手机"],
+    "products": ["魅族21", "魅族20 Pro"],
+    "country": "中国",
+    "parent_company": "吉利汽车",
+    "tags": ["小众", "设计感", "国产老牌"],
+    "hot_keywords": ["魅族系统怎么样", "魅族和小米哪个好"],
+    "sentiment_labels": ["系统漂亮", "更新慢", "品牌影响力弱"]
+  },
+  {
+    "brand": "中兴",
+    "aliases": ["ZTE", "中兴通讯"],
+    "industry": ["手机", "通信设备"],
+    "products": ["Axon 60", "远航70"],
+    "country": "中国",
+    "parent_company": null,
+    "tags": ["政企", "通信安全", "国产替代"],
+    "hot_keywords": ["中兴手机适合普通用户吗", "中兴手机信号好不好"],
+    "sentiment_labels": ["系统稳定", "偏政务", "拍照一般"]
+  },
+  {
+    "brand": "诺基亚",
+    "aliases": ["Nokia", "诺基亚手机"],
+    "industry": ["手机"],
+    "products": ["G42", "X30"],
+    "country": "芬兰",
+    "parent_company": "HMD Global",
+    "tags": ["情怀", "耐摔", "入门机"],
+    "hot_keywords": ["诺基亚还有人在用吗", "诺基亚重返市场怎么样"],
+    "sentiment_labels": ["耐用", "配置低", "拍照差"]
+  },
+  {
+    "brand": "红米",
+    "aliases": ["Redmi", "Redmi手机"],
+    "industry": ["手机"],
+    "products": ["Note13 Pro", "K70E"],
+    "country": "中国",
+    "parent_company": "小米",
+    "tags": ["性价比", "学生机", "配置高"],
+    "hot_keywords": ["红米K70值得买吗", "红米和荣耀哪个好"],
+    "sentiment_labels": ["便宜", "发热", "系统中规中矩"]
+  }
+]

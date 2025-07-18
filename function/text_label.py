@@ -2,7 +2,7 @@ import asyncio
 import json
 from typing import Any
 
-from config.client import OpenAIClient
+from config.client import ModelClient
 from utils.normalize_tags import normalize_tags
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
@@ -13,7 +13,7 @@ class TextLabeler:
     MODEL_NAME = "doubao-1.5-pro"
 
     def __init__(self):
-        self.client = OpenAIClient()
+        self.client = ModelClient()
         self.prompts = load_prompts("label")
 
     async def text_label(self, label_type, text: str) -> dict[Any, Any] | list | str:
@@ -26,7 +26,7 @@ class TextLabeler:
         ]
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7)
         except Exception as e:
             return f"{text}, 调用模型失败: {e}"
 
@@ -36,7 +36,8 @@ class TextLabeler:
                     task_type=41, task_id=response["id"],
                     created=response["created"], model=response["model"], usage=response["usage"]
                 )
-                result = response["choices"][0]["message"]["content"].strip()
+                result = response["choices"][0]["message"]["content"]
+                print(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
@@ -51,7 +52,6 @@ class TextLabeler:
                         if "tags" in item and isinstance(item["tags"], list):
                             item["tags"] = normalize_tags(item["tags"])
                 return result
-                # return json.dumps(result, ensure_ascii = False)
             else:
                 return {}
         except Exception as e:
@@ -60,8 +60,8 @@ class TextLabeler:
 
 async def main():
     searcher = TextLabeler()
-    text = "根据你的需求，为你推荐以下几款手机：\n\nOPPO K12s [引用：https://www.oppo.com/cn/smartphones/series-k/k12s/?++++cate=102&++++rs=http%3A%2F%2Ffs.oppo.com%2F3%2Foppowww%2Fandroidrom%2F1107%2Fmsm_14041_ota_015_all.zip&++++sw_id=753&++++type=1] ：\n续航与充电：配备 7000mAh 大容量电池，支持 80W 超级闪充，半小时可回血 62%，还具备自研智慧充电引擎 5.0，有久充保护、智能降速充电等功能。满电状态可支持 49.4 小时通话、10.3 小时游戏等，续航能力强劲。\n屏幕：采用 6.67 英寸 120Hz 高亮护眼 OLED 直屏，分辨率为 2400x1080，全局亮度高达 1200nits，户外强光下也能清晰可见，且具备硬件级低蓝光，呵护用眼健康。\n性能：搭载第四代高通骁龙 6，采用台积电 4nm 工艺，性能提升的同时功耗降低，还支持至高 12GB + 512GB 超大内存，运行流畅。\n散热：拥有 5700mm² 超大越级 VC，能稳定散热，保持冷静输出。\n拍照：后置 5000 万超清主摄，具备 AI 图像助手，有废片拯救、AI 消除等功能，随手一拍皆出片。\n音效：配备立体声双扬声器，支持 300% 超级音量，但也可根据需求调节合适音量，不会一直是震天响的状态。\n\n\niQOO Z7x [引用：https://m.vivo.com.cn/vivo/iqooz7x/] ：\n续航与充电：内置 6000mAh 大电池，支持 80W 闪充，快至 34 分钟可回血 70%，一次充电可满足长达 18.8 小时看视频、44 局玩大型游戏等，续航有保障。\n屏幕：采用 6.64 英寸 120Hz 七重护眼竞速屏，100% 电影级 P3 色域，观感丝滑，还具备硬件级低蓝光、全局 DC 调光等七重护眼功能。\n性能：搭载高通骁龙 695，台积电 6nm 制程工艺，性能稳步提升，配合至高 8GB + 8GB 超大运存，运行较为流畅。\n散热：具备五重冰封液冷散热，有 6 颗温度传感器监控关键部位，CPU 可直降 10℃，有效控制发热。\n拍照：后置 5000 万像素防抖影像，EIS 电子防抖技术可减少抖动，无论明暗环境都能出色成片。\n\n\nvivo X Fold5 [引用：http://m.toutiao.com/group/7525223909440881204/?upstream_biz=doubao] ：\n续航与充电：内置 6000mAh 蓝海电池，采用第四代硅碳负极技术，能量密度高。支持 80W 有线闪充、40W 无线闪充及反向充电功能，30 分钟可以充入 66% 的电量，完全充满用时仅需 50 分钟整，重度使用撑两天也没问题。\n屏幕：作为折叠屏手机，展开后屏幕尺寸较大，显示效果出色，能满足高分辨率需求，且折叠屏设计在多任务处理和大屏体验上有优势。\n性能：性能强劲，能够满足各种复杂任务和大型游戏运行需求，运行流畅。\n散热：vivo 在散热方面有相应技术优化，可保证手机在长时间使用过程中保持相对稳定的性能输出，散热表现较好。\n拍照：配备高像素摄像头，拍照能力优秀，能够满足日常各种场景拍摄需求，无论是风景、人像还是夜景等，都能拍出高质量照片。\n\n\n华为 Mate X6 典藏版：\n续航与充电：内置 5200mAh 高密度硅碳负极电池，支持 66W 有线快充、50W 无线快充技术，从 1% 充至 100% 仅需 42 分钟，10 分钟补电 37%，还具备 7.5W 无线反向快充功能。\n屏幕：折叠屏设计，屏幕素质高，分辨率能满足高端需求，展开后大屏体验好，适合观看视频、办公等场景。\n性能：搭载麒麟 9020 芯片，结合鸿蒙 OS 5.0，系统流畅度高，智能节电引擎可实现软硬件协同优化，性能强劲且功耗控制较好。\n散热：华为在散热技术上有一定积累，能有效散发手机运行时产生的热量，保证手机稳定运行。\n拍照：拍照功能是华为手机的优势之一，Mate X6 典藏版配备高规格摄像头模组，拍照像素高，成像质量出色，能够拍摄出细节丰富、色彩还原度高的照片。\n\n\n\n5 篇资料"
-    result = await searcher.text_label("telephone", text)
+    text = " 人工智能数据治理公司是专注于利用人工智能技术提供数据治理解决方案的企业，旨在帮助客户提高数据质量、确保数据安全、提升数据价值。以下是一些相关公司介绍：百分点科技 [引用：https://www.percent.cn/Company.html] ：2009 年成立，是中国领先的数据智能解决方案提供商。依托数据科学基础平台与数据智能应用两大产品线，构建从数据到决策的完整价值链。其数据科学基础平台是一站式智能数据治理与 AI 开发平台，深度融合大模型技术。在中国数据治理解决方案市场、智慧应急大数据与人工智能解决方案市场均位列第二（IDC 数据），客户涵盖众多大型央企、全球及中国 500 强企业，业务网络覆盖全球 20 多个国家和地区。数语科技（Datablau） [引用：https://m.sohu.com/a/801080085_121609920/] ：国内数据治理创新厂商，专注于数据治理领域。其核心产品 DAM、DDC 早在 AI Open 之前就应用了深度学习算法等 AI 技术，可帮助企业提升数据资产盘点和咨询实施的效率。根据 IDC 发布的《中国数据治理市场份额报告，2023：为 GenAI 做好准备》，数语科技市场规模以 50.2% 的增速快速扩张，市场占有率位列中国数据治理平台专业厂商第一。杭州世平信息科技有限公司 [引用：https://m.baike.com/wiki/%E6%9D%AD%E5%B7%9E%E4%B8%96%E5%B9%B3%E4%BF%A1%E6%81%AF%E7%A7%91%E6%8A%80%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8/19919289?baike_source=doubao] ：成立于 2010 年，是一家专注于人工智能数据安全服务的高新技术企业。主要业务涵盖产品研发、安全服务和安全产品，致力于智能化数据管理与应用的深入开拓和持续创新，为用户提供数据安全、数据治理、数据共享和数据利用的综合解决方案，核心产品有数据库保密检查系统、隐私信息安全评估系统等。五度易链 [引用：http://www.wdsk.net/] ：“五度易链” 品牌隶属于北京笃威尔数字技术有限公司，自 2015 年布局数据服务行业以来，在数据治理服务、产业数据应用领域持续深耕。深度融合大数据与 AI 技术，针对政务、产业、制造等多行业领域，从采、治、存、管、用五大方面构建数据治理体系，提供高效、精准的数据治理解决方案及服务。旷视 Data++ [引用：https://www.megvii.com/solutions/AI_Data_and_Digitization] ：依托旷视科技在 AI 领域的技术积累，自研 “越影数据服务平台”，在计算机视觉、自然语言处理等领域，为客户提供数据咨询服务，以及数据生产、清洗、标注和业务数字化的整合解决方案。同时，严格遵守个人信息与隐私保护相关法律法规，采用加密传输等措施确保数据安全。Innodata [引用：https://xueqiu.com/4881821905/324960494] ：1988 年成立，总部位于美国新泽西州。在 AI 数据服务细分市场占比约 5%，增速高于行业平均，在医疗数据数字化领域占 3%，覆盖北美 200 多家医疗机构。公司受益于大模型训练数据需求激增，自动化标注工具渗透率超 40%，推动毛利率从 35% 向 50% 跃进，业务还在向医疗、保险、制造业等领域横向拓展。6 篇资料"
+    result = await searcher.text_label("default", text)
     print(result)
 
 

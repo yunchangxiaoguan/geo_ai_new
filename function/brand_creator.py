@@ -1,0 +1,164 @@
+# 品牌/竞品的产品生成
+
+import asyncio
+import json
+import logging
+from typing import Any, Union, Optional
+
+from jinja2 import Template
+
+from config.client import ModelClient
+from utils.prompt_loader import load_prompts
+from utils.token_recorder import record_tokens
+
+# 初始化日志
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
+
+
+def render_prompt(template_str: str, variables: dict) -> str:
+    """模板渲染"""
+    try:
+        template = Template(template_str)
+        return template.render(**variables)
+    except Exception as e:
+        raise ValueError(f"Prompt 渲染失败：{e}")
+
+
+class BrandCreator:
+    """品牌产品、竞对品牌及产品生成"""
+    MODEL_NAME = "doubao-online"
+
+    def __init__(self):
+        self.client = ModelClient()
+        self.prompts = load_prompts("brand")
+
+    async def _call_model_with_prompt(self, template_key: str, variables: dict, company_id, token = None) -> Union[dict, list, str]:
+        """通用的 prompt 渲染 + 模型调用 + 响应解析逻辑"""
+        prompt_template = self.prompts.get(template_key)
+        if not prompt_template:
+            raise ValueError(f"未找到模板：{template_key}")
+
+        final_prompt = render_prompt(prompt_template, variables)
+        messages = [{"role": "user", "content": final_prompt}]
+        print(messages)
+        logger.debug(f"生成的 prompt: {final_prompt}")
+
+        try:
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7)
+
+        except Exception as e:
+            logger.warning(f"调用模型失败，模板: {template_key}, 错误: {e}")
+            return f"{variables}, 调用模型失败: {e}"
+
+        try:
+            if "choices" in response and response["choices"]:
+                usage = response.get("bot_usage", {}).get("model_usage", [{}])[0]
+                record_tokens(
+                    task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
+                    usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
+                    'completion_tokens': usage.get('completion_tokens', 0)},
+                    company_id = company_id, token= token
+                )
+                result = response["choices"][0]["message"]["content"]
+                try:
+                    parsed_result = json.loads(result)
+                except json.JSONDecodeError:
+                    raise ValueError("返回内容不是合法的 JSON 格式")
+                return parsed_result
+            else:
+                return {}
+        except Exception as e:
+            raise RuntimeError("模型输出解析失败。") from e
+
+    async def competing_brands_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
+        return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
+
+    async def production_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
+        return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
+
+    async def computing_production_creator(self, brand_type: str, production: str, company_id, num, token = None) -> Union[
+        dict, list, str]:
+        return await self._call_model_with_prompt(brand_type, {"production": production, "num": str(num)}, company_id, token)
+
+    async def generate_all_brand_info(self, brand: str, company_id, token = None, cmp_brands_num: int = 3,
+                                      cmp_production_num: int = 3, production_num: int = 8) -> dict[str, Any]:
+        """
+        总控制函数：并发生成品牌竞品和品牌产品，为每个产品异步获取竞品产品，并统一组装返回结构。
+        """
+
+        # step1 和 step2 并发执行
+        step1_task = self.competing_brands_creator(
+            brand_type="step-1", brand=brand, company_id=company_id, token=token, num=cmp_brands_num)
+        step2_task = self.production_creator("step-2", brand=brand, company_id=company_id, token=token, num=production_num)
+        raw_competitor_brands, raw_products = await asyncio.gather(step1_task, step2_task)
+
+        # step1: 转换为目标字段名结构
+        competitor_brands = []
+        if isinstance(raw_competitor_brands, list):
+            for item in raw_competitor_brands:
+                if not isinstance(item, dict):
+                    continue
+                competitor_brands.append({
+                    "competitorName": item.get("brand") or "",
+                    "competitorWebsite": item.get("website") or "",
+                    "mainProducts": item.get("production") or "",
+                    "marketPosition": item.get("position") or ""
+                })
+
+        # step2 + step3: 构建每个产品并发任务（包括打包 step3 逻辑）
+        async def build_product_block(prod: dict) -> Optional[dict]:
+            if not isinstance(prod, dict):
+                return None
+
+            product_name = prod.get("name") or ""
+            try:
+                competitors = await self.computing_production_creator(
+                    brand_type="step-3", production=product_name, company_id=company_id,
+                    token=token, num=cmp_production_num)
+            except Exception as e:
+                logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
+                competitors = []
+
+            # step3: 转换竞品结构
+            formatted_competitors = []
+            if isinstance(competitors, list):
+                for c in competitors:
+                    if not isinstance(c, dict):
+                        continue
+                    formatted_competitors.append({
+                        "competitorBrand": c.get("competitorBrand", ""),
+                        "competitorProduct": c.get("competitorProduct", ""),
+                        "price": c.get("price", ""),
+                        "mainFeatures": c.get("mainFeatures", "")
+                    })
+
+            return {
+                "productName": product_name,
+                "productDesc": prod.get("Desc", ""),
+                "productType": prod.get("type", ""),
+                "priceRange": prod.get("range", ""),
+                "targetUser": prod.get("user", ""),
+                "productCompetitors": formatted_competitors
+            }
+
+        product_tasks = [build_product_block(p) for p in raw_products if isinstance(p, dict)]
+        products_result = await asyncio.gather(*product_tasks)
+        products = [p for p in products_result if p]  # 过滤 None
+
+        return {
+            "competitorBrands": competitor_brands,
+            "products": products
+        }
+
+
+async def main():
+    cmp_brand = BrandCreator()
+    brand = "vivo"
+    result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
+
+    print(json.dumps(result, indent = 2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

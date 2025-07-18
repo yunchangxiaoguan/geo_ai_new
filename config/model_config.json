@@ -24,7 +24,7 @@
       "doubao-online": {
       "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
       "url": "https://ark.cn-beijing.volces.com/api/v3/bots/chat/completions",
-      "model": "bot-20250328114349-fc2h4"
+      "model": "bot-20250508190450-4c2pr"
     },
     "qwen-14B": {
       "api_key": "",

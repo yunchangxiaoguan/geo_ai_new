@@ -33,7 +33,7 @@ class BrandCreator:
         self.client = ModelClient()
         self.prompts = load_prompts("brand")
 
-    async def _call_model_with_prompt(self, template_key: str, variables: dict, company_id, token = None) -> Union[dict, list, str]:
+    async def _call_model_with_prompt(self, template_key: str, variables: dict, company_id, token = None) -> str | None | Any:
         """通用的 prompt 渲染 + 模型调用 + 响应解析逻辑"""
         prompt_template = self.prompts.get(template_key)
         if not prompt_template:
@@ -41,7 +41,6 @@ class BrandCreator:
 
         final_prompt = render_prompt(prompt_template, variables)
         messages = [{"role": "user", "content": final_prompt}]
-        print(messages)
         logger.debug(f"生成的 prompt: {final_prompt}")
 
         try:
@@ -66,10 +65,8 @@ class BrandCreator:
                 except json.JSONDecodeError:
                     raise ValueError("返回内容不是合法的 JSON 格式")
                 return parsed_result
-            else:
-                return {}
         except Exception as e:
-            raise RuntimeError("模型输出解析失败。") from e
+            raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
 
     async def competing_brands_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
         return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
@@ -87,10 +84,10 @@ class BrandCreator:
         总控制函数：并发生成品牌竞品和品牌产品，为每个产品异步获取竞品产品，并统一组装返回结构。
         """
 
-        # step1 和 step2 并发执行
         step1_task = self.competing_brands_creator(
             brand_type="step-1", brand=brand, company_id=company_id, token=token, num=cmp_brands_num)
-        step2_task = self.production_creator("step-2", brand=brand, company_id=company_id, token=token, num=production_num)
+        step2_task = self.production_creator(
+            brand_type="step-2", brand=brand, company_id=company_id, token=token, num=production_num)
         raw_competitor_brands, raw_products = await asyncio.gather(step1_task, step2_task)
 
         # step1: 转换为目标字段名结构
@@ -154,7 +151,7 @@ class BrandCreator:
 
 async def main():
     cmp_brand = BrandCreator()
-    brand = "vivo"
+    brand = "新品牌2"
     result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
 
     print(json.dumps(result, indent = 2, ensure_ascii=False))

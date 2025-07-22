@@ -1,4 +1,13 @@
-GEO 项目大模型部分接口
+## GEO 项目大模型部分接口
+
+### 使用uv管理环境
+```bash
+  uv venv .venv
+  source .venv/bin/activate
+  uv pip install -r requirements.txt
+```
+
+
 ### 启动、停止、状态查询
 ```bash 
   chmod +x service.sh

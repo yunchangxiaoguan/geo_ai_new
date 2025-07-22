@@ -3,7 +3,7 @@
 import asyncio
 import json
 import logging
-from typing import Union, Optional
+from typing import Union, Optional, Any
 
 from jinja2 import Template
 
@@ -41,7 +41,7 @@ class QuestionCreator:
             variables: dict,
             company_id: str,
             token: Optional[str] = None
-    ) -> Union[dict, list, str]:
+    ) -> str | None | Any:
         """通用的 prompt 渲染 + 模型调用 + 响应解析逻辑"""
         prompt_template = self.prompts.get(template_key)
         if not prompt_template:
@@ -71,10 +71,8 @@ class QuestionCreator:
                 except json.JSONDecodeError:
                     raise ValueError("返回内容不是合法的 JSON 格式")
                 return parsed_result
-            else:
-                return {}
         except Exception as e:
-            raise RuntimeError("模型输出解析失败。") from e
+            raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
 
     async def questions_creator(
             self,

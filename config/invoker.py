@@ -1,5 +1,4 @@
-# model_invoke/invoker.py
-
+# 暂时未使用
 import json
 import logging
 from typing import Union
@@ -16,7 +15,7 @@ class ModelInvoker:
         self.model_name = model_name
         self.company_id = company_id
         self.token = token
-        self.prompts = load_prompts()  # 或者传入
+        self.prompts = load_prompts()  #
         self.client = ModelClient()
 
     async def call_with_template(

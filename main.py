@@ -68,7 +68,8 @@ async def create_brands(req: BrandRequest) -> Any:
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except RuntimeError as re:
-        raise HTTPException(status_code=500, detail=str(re))
+        return {"code": 500, "msg": str(re)}
+        # raise HTTPException(status_code=500, detail=str(re))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 

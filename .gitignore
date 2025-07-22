@@ -6,6 +6,8 @@ gen
 .DS_Store
 logs
 */logs
+test.md
+test.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

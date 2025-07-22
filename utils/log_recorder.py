@@ -2,7 +2,7 @@ import logging
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
-# 自动定位日志目录：log_recorder.py 所在路径的上一级（或上上级），也可自定义
+# 自动定位日志目录：log_recorder.py 所在路径上一级（或上上级），也可自定义
 BASE_DIR = Path(__file__).resolve().parent.parent
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)

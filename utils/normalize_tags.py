@@ -20,12 +20,21 @@ def normalize_tags(tags):
         # 非法标签自动丢弃
     return normalized[:6]
 
-def extract_brand(phone_model: str) -> str:
-    """根据手机型号关键词识别品牌"""
-    if not phone_model:
+def extract_brand(model: str, brand_type: str = "telephone") -> str:
+    """
+    根据手机型号关键词识别品牌
+
+    参数:
+        model: 手机型号字符串
+        type: 可选值 "telephone" 或 "default"，决定使用哪个品牌映射表
+
+    返回:
+        品牌名称（若无法识别则返回 "未知品牌"）
+    """
+    if not model:
         return ""
 
-    brand_map = {
+    telephone_brand_map = {
         "苹果": ["iPhone", "Apple"],
         "小米": ["小米", "Mi", "Civi", "Poco"],
         "红米": ["红米", "Redmi"],
@@ -48,11 +57,16 @@ def extract_brand(phone_model: str) -> str:
         "8848": ["8848"]
     }
 
-    phone_model_lower = phone_model.lower()
+    default_brand_map = {
+        "百分点科技": ["百分点", "percent", "百分点科技集团"],
+    }
+
+    brand_map = telephone_brand_map if type == "telephone" else default_brand_map
+    model_lower = model.lower()
 
     for brand, keywords in brand_map.items():
         for keyword in keywords:
-            if keyword.lower() in phone_model_lower:
+            if keyword.lower() in model_lower:
                 return brand
 
-    return "未知品牌"
+    return model

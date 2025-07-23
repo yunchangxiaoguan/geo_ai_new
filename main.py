@@ -16,6 +16,8 @@ questions_creator = QuestionCreator()
 class LabelRequest(BaseModel):
     label_type: str
     text: str
+    companyId: str
+    token: Optional[str] = None
 
 class BrandRequest(BaseModel):
     brand: str
@@ -27,7 +29,7 @@ class BrandRequest(BaseModel):
 @app.post("/label")
 async def label_text(req: LabelRequest) -> Any:
     try:
-        result = await labeler.text_label(req.label_type, req.text)
+        result = await labeler.text_label(req.label_type, req.text, req.companyId, req.token)
         return {"code": 0, "data": result}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))

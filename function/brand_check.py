@@ -19,7 +19,7 @@ async def check_brand_url(brand, url):
     ]
 
     try:
-        response = await client.call_model("doubao-1.5-pro", messages, temperature=0.7, max_tokens=2)
+        response = await client.call_model("doubao-online", messages, temperature=0.7, max_tokens=30)
         if "choices" in response and response["choices"]:
             result = response["choices"][0]["message"]["content"]
             print(result)

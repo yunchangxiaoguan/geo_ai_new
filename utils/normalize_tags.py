@@ -59,6 +59,9 @@ def extract_brand(model: str, brand_type: str = "telephone") -> str:
 
     default_brand_map = {
         "百分点科技": ["百分点", "percent", "百分点科技集团"],
+        "元保保险": ["元保"],
+        "和睦家": ["北京和睦家"],
+        "美中宜和": ["北京美中宜和", "北京美中宜和妇儿医院"]
     }
 
     brand_map = telephone_brand_map if type == "telephone" else default_brand_map

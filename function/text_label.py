@@ -26,7 +26,7 @@ class TextLabeler:
         ]
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
             return f"{text}, 调用模型失败: {e}"
 

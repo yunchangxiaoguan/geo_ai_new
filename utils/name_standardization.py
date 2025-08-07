@@ -21,5 +21,5 @@ async def name_stand_from_ol(brand, production):
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_stand_from_ol("华为", "华为P60"))
+    result = asyncio.run(name_stand_from_ol("samsung", "s24 ultra"))
     print(result)

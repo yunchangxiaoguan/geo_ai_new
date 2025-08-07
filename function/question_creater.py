@@ -28,7 +28,7 @@ def render_prompt(template_str: str, variables: dict) -> str:
 
 
 class QuestionCreator:
-    """品牌产品、竞对品牌及产品生成"""
+    """问题生成"""
     MODEL_NAME = "doubao-1.5-pro"
 
     def __init__(self):

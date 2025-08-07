@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
+from function.tag_sentiment import tag_sent
+from function.article_classify import article_classify
 from function.text_label import TextLabeler
 
 app = FastAPI()
@@ -25,6 +27,14 @@ class BrandRequest(BaseModel):
     companyId: str
     token: Optional[str] = None
 
+class TagSentRequest(BaseModel):
+    tag: str
+    companyId: str
+
+class ArticleClassifyRequest(BaseModel):
+    title: str
+    summary: str
+    companyId: str
 
 @app.post("/label")
 async def label_text(req: LabelRequest) -> Any:
@@ -37,6 +47,25 @@ async def label_text(req: LabelRequest) -> Any:
         raise HTTPException(status_code=500, detail=str(re))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
+
+@app.post("/tag_sent")
+async def tag_sent_endpoint(request: TagSentRequest, token: Optional[str] = None):
+    try:
+        result = await tag_sent(request.tag, request.companyId, token)
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/article_classify")
+async def article_content_classify(request: ArticleClassifyRequest, token: Optional[str] = None):
+    try:
+        result = await article_classify(request.title, request.summary, request.companyId, token)
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 @app.post("/brands_questions")
 async def create_brands(req: BrandRequest) -> Any:

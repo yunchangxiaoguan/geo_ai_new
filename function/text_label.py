@@ -1,3 +1,5 @@
+# geo项目：对大模型的回答内容进行信息提取和打标
+
 import asyncio
 import json
 from typing import Any
@@ -54,6 +56,7 @@ class TextLabeler:
                 else:
                     for item in result:
                         item["brand"] = extract_brand(item["brand"], brand_type="default")
+
                 return result
             else:
                 return {}

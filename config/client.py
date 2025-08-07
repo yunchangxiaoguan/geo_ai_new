@@ -29,5 +29,5 @@ class ModelClient:
         }
 
         async with httpx.AsyncClient(timeout=300) as client:
-            resp = await client.post(model_info["url"], headers=headers, json=payload)
-            return resp.json()
+            response = await client.post(model_info["url"], headers=headers, json=payload)
+            return response.json()

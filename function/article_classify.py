@@ -49,14 +49,17 @@ key是类型名，value是关于此类型的文章可能会出现的一些高频
                 company_id=company_id, token=token
             )
             result = response["choices"][0]["message"]["content"]
+            if result not in ["时间限定", "产品对比", "性能卖点", "价格锚点", "场景痛点", "目标人群", "真实口碑",
+                          "产品推荐", "购买攻略", "官网信息", "权威背书"]:
+                result = ""
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
         return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
 
 async def main():
-    title = "2025年拍照最好的手机排行榜TOP5深度解析"
-    summary = "在智能手机行业,\"CamMark\"(代指手机拍照能力的英文名词)已成为衡量影像旗舰的核心指标。随着2025年影像技术的全面升级,哪些机型能脱颖而出?本文从高像素、AI算法、影像功能等维度,盘点2025年拍照最好的手机排行榜。  引言  2025年的手机影像革命,以硬件堆料与AI技术的深度融合为特点。从2亿像素传感器到动态照片技术,从胶片模拟到智能修图,各大厂商在\"CamMark\"赛道上展开激烈角逐"
+    title = "123"
+    summary = "123"
     company_id = "1442"
     await article_classify(title, summary, company_id)
 

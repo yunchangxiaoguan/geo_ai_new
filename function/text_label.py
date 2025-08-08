@@ -29,7 +29,7 @@ class TextLabeler:
         ]
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.6)
         except Exception as e:
             return f"{text}, 调用模型失败: {e}"
 
@@ -73,7 +73,7 @@ class TextLabeler:
 async def main():
     searcher = TextLabeler()
     company_id = "1442"
-    text = "1. 华为P60Pro，拍照强，性价比高，很好用；2. samsung s24 ultra, 理由：外观好看，拍照行业第一，省电"
+    text = "代理销售保险公司的列表非常广泛，包括了各类人寿保险公司、财产保险公司、健康保险公司等。这些公司通常会通过保险代理机构或个人代理人来推广和销售它们的产品。以下是一些在中国市场上较为知名的保险公司，它们的产品常常通过代理渠道进行销售：\n\n1. 中国人寿保险股份有限公司\n2. 中国平安人寿保险股份有限公司\n3. 中国太平洋人寿保险股份有限公司\n4. 泰康人寿保险股份有限公司\n5. 新华人寿保险股份有限公司\n6. 太平人寿保险有限公司\n7. 中华联合财产保险股份有限公司\n8. 中国人民财产保险股份有限公司\n9. 中国太平洋财产保险股份有限公司\n10. 安邦财产保险股份有限公司\n\n此外，还有一些专门从事保险代理业务的公司，如泛华保险服务集团、大童保险销售服务有限公司、明亚保险经纪有限公司等，它们不仅代理上述大型保险公司的产品，还可能代理其他中小保险公司的产品。\n\n值得注意的是，保险代理公司和保险经纪公司在法律地位和服务方式上有所不同。保险代理公司代表保险公司的利益，而保险经纪公司则是站在客户的立场，帮助客户挑选合适的保险产品。同时，一些银行和金融机构也会提供保险产品的代理销售服务，比如中国工商银行、中国建设银行等。\n\n由于市场情况不断变化，具体的代理销售保险公司名单可能会有所变动，并且不同的代理机构所合作的保险公司也可能不同。因此，如果你想要了解最新的代理销售保险公司信息，建议直接咨询相关的保险代理公司或查阅最新的行业报告。"
     result = await searcher.text_label("default", text, company_id)
     print(result)
 

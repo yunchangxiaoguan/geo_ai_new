@@ -89,8 +89,8 @@ class QuestionCreator:
 
 async def main():
     question = QuestionCreator()
-    brand = "vivo"
-    url = "www.vivo.com"
+    brand = "美中宜和"
+    url = "www.amcare.com.cn"
     result = await question.questions_creator(brand_type="step-1", brand = brand, url= url, company_id="1442")
 
     print(json.dumps(result, indent = 2, ensure_ascii=False))

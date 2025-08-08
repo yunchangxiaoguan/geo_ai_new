@@ -14,20 +14,28 @@ async def name_stand_from_ol(brand, production):
     headers = {"Content-Type": "application/json"}
     payload = {
         "brand": brand,
-        "product": production
+        "production": production
     }
     async with httpx.AsyncClient(timeout=20) as client:
         try:
             response = await client.post(url, headers=headers, json=payload)
-            response.raise_for_status()  # HTTP 非 2xx 会抛异常
-            return response.json()
-        except (httpx.HTTPError, json.JSONDecodeError):
-            return {
-                "final_brand": brand,
-                "final_product": production
+            data = response.json()
+            result = {
+                "final_brand": data["final_brand"],
+                "final_product": data["final_product"],
+                "is_standard_brand": "1" if data["confidence_brand"] > 0 else "0",
+                "is_standard_product": "1" if data["confidence_product"] > 0 else "0"
             }
+            return result
+        except (httpx.HTTPError, json.JSONDecodeError):
+            result = {
+                "final_brand": brand,
+                "final_product": production,
+                "is_standard_brand": "0",
+                "is_standard_product": "0"
+            }
+            return result
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_stand_from_ol("samsung", "s24 ultra"))
-    print(result)
+    print(asyncio.run(name_stand_from_ol("樊登帆书帆软", "asdasd")))

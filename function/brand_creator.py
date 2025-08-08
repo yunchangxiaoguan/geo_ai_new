@@ -149,9 +149,40 @@ class BrandCreator:
         }
 
 
+# TODO 考虑是独立写个函数还是写到这里
+async def get_brand_product_info(brand, company_id, token = None, product = None):
+    client = ModelClient()
+    if product:
+        prompt = f"请查询{brand}的品牌信息和它旗下的{product}产品信息。如果未提供具体的品牌和产品，直接返回`None`。"
+    else:
+        prompt = f"请查询{brand}的品牌信息。如果未提供具体的品牌，直接返回`None`。"
+
+    messages = [
+        {"role": "system", "content": prompt}
+    ]
+
+    try:
+        response = await client.call_model("doubao-online", messages, temperature=0.7)
+        if "choices" in response and response["choices"]:
+            usage = response.get("bot_usage", {}).get("model_usage", [{}])[0]
+            record_tokens(
+                task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
+                usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
+                       'completion_tokens': usage.get('completion_tokens', 0)},
+                company_id=company_id, token=token
+            )
+            result = response["choices"][0]["message"]["content"]
+
+            return result
+    except Exception as e:
+        logger.warning(f"调用模型失败，错误: {e}")
+        return f"获取品牌/产品信息失败, 错误：调用模型失败: {e}"
+
+
 async def main():
     cmp_brand = BrandCreator()
-    brand = "新品牌2"
+    brand = "apple"
+    product = "iphone 16 pro max"
     result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
 
     print(json.dumps(result, indent = 2, ensure_ascii=False))

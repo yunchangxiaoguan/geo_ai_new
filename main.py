@@ -9,6 +9,7 @@ from function.question_creater import QuestionCreator
 from function.tag_sentiment import tag_sent
 from function.article_classify import article_classify
 from function.text_label import TextLabeler
+from function.article_creater import strategy_creator, article_content_creator
 
 app = FastAPI()
 labeler = TextLabeler()
@@ -19,13 +20,11 @@ class LabelRequest(BaseModel):
     label_type: str
     text: str
     companyId: str
-    token: Optional[str] = None
 
 class BrandRequest(BaseModel):
     brand: str
     url: str
     companyId: str
-    token: Optional[str] = None
 
 class TagSentRequest(BaseModel):
     tag: str
@@ -36,10 +35,31 @@ class ArticleClassifyRequest(BaseModel):
     summary: str
     companyId: str
 
+class StrategyRequest(BaseModel):
+    brand: str
+    topic: str
+    urls: list
+    companyId: str
+
+class ArticleCreateRequest(BaseModel):
+    brand: str
+    production: str
+    title: str
+    summary: str
+    url: str
+    web_type: str
+    article_type: str
+    strategy_title: str
+    suggestion: str
+    companyId: str
+
+
+
+# 答案信息抽取
 @app.post("/label")
-async def label_text(req: LabelRequest) -> Any:
+async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
-        result = await labeler.text_label(req.label_type, req.text, req.companyId, req.token)
+        result = await labeler.text_label(req.label_type, req.text, req.companyId, token)
         return {"code": 0, "data": result}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -48,29 +68,29 @@ async def label_text(req: LabelRequest) -> Any:
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 
+# 标签情感分类接口
 @app.post("/tag_sent")
-async def tag_sent_endpoint(request: TagSentRequest, token: Optional[str] = None):
+async def tag_sent_endpoint(req: TagSentRequest, token: Optional[str] = None):
     try:
-        result = await tag_sent(request.tag, request.companyId, token)
+        result = await tag_sent(req.tag, req.companyId, token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
+# 引文内容类型分类接口
 @app.post("/article_classify")
-async def article_content_classify(request: ArticleClassifyRequest, token: Optional[str] = None):
+async def article_content_classify(req: ArticleClassifyRequest, token: Optional[str] = None):
     try:
-        result = await article_classify(request.title, request.summary, request.companyId, token)
+        result = await article_classify(req.title, req.summary, req.companyId, token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
-
+# 品牌问题生成接口
 @app.post("/brands_questions")
-async def create_brands(req: BrandRequest) -> Any:
+async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
     try:
-        result1_task = brands_creator.generate_all_brand_info(req.brand, req.companyId, req.token)
+        result1_task = brands_creator.generate_all_brand_info(req.brand, req.companyId, token)
         result2_task = questions_creator.questions_creator(
             brand_type="step-1", brand=req.brand, url=req.url,
             company_id=req.companyId, token=req.token
@@ -100,9 +120,37 @@ async def create_brands(req: BrandRequest) -> Any:
         raise HTTPException(status_code=400, detail=str(ve))
     except RuntimeError as re:
         return {"code": 500, "msg": str(re)}
-        # raise HTTPException(status_code=500, detail=str(re))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
+
+
+# 生成优化策略标题接口
+@app.post("/create_strategy_info")
+async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
+    try:
+        result = await strategy_creator(
+            brand=req.brand, topic=req.topic, urls=req.urls, company_id=req.companyId, token=token
+        )
+
+        return {"code": 0, "data": result}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/create_article")
+async def create_article(req: ArticleCreateRequest, token: Optional[str] = None):
+    try:
+        result = await article_content_creator(
+            brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
+            web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
+            suggestion=req.suggestion, company_id=req.companyId, token=token
+        )
+
+        return {"code": 0, "data": result}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,219 @@
+1. Qdrant 向量数据库配置信息
+    - 生产环境
+    host = http://192.168.67.191:6333
+    - 测试环境
+    host = http://192.168.67.131:6333
+
+    - 请求样例如下：
+            import numpy as np
+            from qdrant_client import QdrantClient
+            from qdrant_client.grpc import PayloadSchemaType
+            from qdrant_client.http.models import ScalarQuantizationConfig, ScalarType, ScalarQuantization
+            from qdrant_client.models import Distance, VectorParams
+
+            client = QdrantClient(url="http://192.168.67.191:6333")
+
+            mf_collect_name = "mf_data_collection-2025"
+
+            # Qrant 向量数据库创建集合
+            def create_collection():
+                client.create_collection(
+                    collection_name=mf_collect_name,
+                    vectors_config=VectorParams(size=768, distance=Distance.COSINE, on_disk=True),
+                    shard_number=12,
+                    replication_factor=2,
+                    on_disk_payload=True,
+                    hnsw_config={
+                        "on_disk": True,
+                    },
+                    quantization_config=ScalarQuantization(
+                        scalar=ScalarQuantizationConfig(
+                            type=ScalarType.INT8,
+                            always_ram=True,
+                        )
+                    ))
+
+                # create payload index
+
+            # Qrant 向量数据库集合创建 payload index
+            def create_payload_index():
+                client.create_payload_index(
+                    collection_name=mf_collect_name,
+                    field_name="emotion",
+                    field_schema=PayloadSchemaType.Float,
+                )
+                client.create_payload_index(
+                    collection_name=mf_collect_name,
+                    field_name="url",
+                    field_schema=PayloadSchemaType.Keyword,
+                )
+                client.create_payload_index(
+                    collection_name=mf_collect_name,
+                    field_name="author",
+                    field_schema=PayloadSchemaType.Keyword,
+                )
+                client.create_payload_index(
+                    collection_name=mf_collect_name,
+                    field_name="titleSimHash",
+                    field_schema=PayloadSchemaType.Keyword,
+                )
+                client.create_payload_index(
+                    collection_name=mf_collect_name,
+                    field_name="source",
+                    field_schema=PayloadSchemaType.Keyword,
+                )
+
+            # 查询集合
+            def get_collection():
+                collections = client.get_collections().collections
+                for collection in collections:
+                    print(collection)
+
+            # 查询数据
+            def search_data():
+                query_vector = np.random.rand(768)
+                hits = client.search(
+                    collection_name=mf_collect_name,
+                    query_vector=query_vector,
+                    limit=5  # Return 5 closest points
+                )
+                print(hits)
+
+            # Qrant 向量库给集合增加别名
+            def update_collection_aliases():
+                result = client.update_collection_aliases(
+                    actions=[{
+                        "create_alias": {
+                            "collection_name": mf_collect_name,
+                            "alias_name": "mf_content_text"
+                        }
+                    }])
+                print(result)
+
+
+            # Qrant 向量库上传数据
+            def upload_collection():
+                vectors = [
+                    [1.0, 2.0, 3.0, 4.0]
+                ]
+                payload = [{"id": 2}, {"id": 3}, {"id": 4}, {"id": 5}, {"id": 6}]
+                ids = [6]
+
+                client.upload_collection(
+                    collection_name=mf_collect_name,
+                    vectors=vectors,
+                    parallel=1,
+                    wait=True,
+                    batch_size=2,
+                    payload=payload,
+                    ids=ids
+                )
+            # Qrant 向量库删除集合
+            def delete_collection():
+                result = client.delete_collection(
+                    collection_name=mf_collect_name
+                )
+                print(result)
+
+
+            # 查询数据
+            def search():
+                query_vector = np.random.rand(4)
+                hits = client.search(
+                    collection_name=mf_collect_name,
+                    query_vector=("", query_vector),
+                    with_vectors=True,
+                    limit=1,  # Return 5 closest points
+                )
+                print(hits)
+
+2. Doris 数据库配置信息
+    - 生产环境
+    host = http://192.168.67.140:9030
+    name = data_product
+    password = 'data_product@create'
+    database = bfd_geo_data_v1
+    - 测试环境
+    host = http://192.168.67.140:9030
+    name = data_product
+    password = 'data_product@create'
+    database = mf_data_product_test
+
+    - 关键表配置信息：
+        - 表名：geo_answer_label
+        - 表结构：
+            CREATE TABLE `geo_answer_label` (
+            `q_id` VARCHAR(255) NOT NULL COMMENT '问题ID',
+            `phone_model` VARCHAR(2048) NOT NULL DEFAULT "" COMMENT '客户端名',
+            `answer_id` BIGINT NULL COMMENT '回答id',
+            `brand` VARCHAR(4096) NULL COMMENT '品牌',
+            `layer` BIGINT NOT NULL COMMENT '层级',
+            `reason` TEXT NOT NULL COMMENT '原因',
+            `create_time` DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+            `update_time` DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+            `model_platform` VARCHAR(4096) NULL COMMENT '大模型平台，包含：doubao,deepSeek,wxyy,txyb',
+            `tag_1` VARCHAR(128) NULL COMMENT '标签1',
+            `tag_2` VARCHAR(128) NULL COMMENT '标签2',
+            `tag_3` VARCHAR(128) NULL COMMENT '标签3',
+            `tag_4` VARCHAR(128) NULL COMMENT '标签4',
+            `tag_5` VARCHAR(128) NULL COMMENT '标签5',
+            `tag_6` VARCHAR(128) NULL COMMENT '标签6',
+            `sentiment` INT NULL COMMENT '情感',
+            `is_standard` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）'
+            ) 
+
+3. 大模型联网
+    ARK_API_KEY = '381fb370-0514-4b27-931e-6de4bf77fdd6'
+    model = 'bot-20250328114349-fc2h4'
+    
+    - 请求样例如下：
+        import os
+        from openai import OpenAI
+
+        # 初始化Openai客户端
+        client = OpenAI(
+            # 此为默认路径，您可根据业务所在地域进行配置
+            base_url="https://ark.cn-beijing.volces.com/api/v3/bots",
+            # 从环境变量中获取您的 API Key
+            api_key=os.environ.get("ARK_API_KEY")
+        )
+
+        # Non-streaming:
+        print("----- standard request -----")
+        completion = client.chat.completions.create(
+            model="bot-20250328114349-fc2h4",  # bot-20250328114349-fc2h4 为您当前的智能体的ID，注意此处与Chat API存在差异。差异对比详见 SDK使用指南
+            messages=[
+                {"role": "system", "content": "你是豆包，是由字节跳动开发的 AI 人工智能助手"},
+                {"role": "user", "content": "常见的十字花科植物有哪些？"},
+            ],
+        )
+        print(completion.choices[0].message.content)
+        if hasattr(completion, "references"):
+            print(completion.references)
+
+4. 文本生成向量
+    注意：title 传空值即可
+    - 请求样例如下：
+    import requests
+    import json
+
+    url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
+
+    payload = json.dumps({
+    "input": [
+        {
+            "id": "4a42f1686077ca2e56022c6cb9c6810f",
+            "title": "",
+            "content": "华为P六零"
+        }
+    ]
+    })
+    headers = {
+    'Content-Type': 'application/json',
+    'Accept': '*/*',
+    'Connection': 'keep-alive'
+    }
+
+    response = requests.request("POST", url, headers=headers, data=payload)
+
+    print(response.text["content"])

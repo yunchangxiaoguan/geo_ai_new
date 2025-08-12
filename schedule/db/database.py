@@ -220,6 +220,7 @@ class DatabaseManager:
             hits = self.qdrant_client.search(
                 collection_name=self.brand_collection_name,
                 query_vector=query_vector,
+                score_threshold=0.8,
                 limit=limit
             )
             return [hit.dict() for hit in hits]
@@ -242,6 +243,7 @@ class DatabaseManager:
             hits = self.qdrant_client.search(
                 collection_name=self.product_collection_name,
                 query_vector=query_vector,
+                score_threshold=0.8,
                 limit=limit
             )
             return [hit.dict() for hit in hits]

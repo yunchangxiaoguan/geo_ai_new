@@ -57,7 +57,7 @@ def demo_llm_service():
     print("\n=== 大模型服务演示 ===")
     
     try:
-        llm = LLMService()
+        llm = LLMService(environment=environment)
         print("✅ 大模型服务初始化成功")
         
         # 测试文本向量化

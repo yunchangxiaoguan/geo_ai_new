@@ -10,19 +10,22 @@ import logging
 from typing import Dict, Any
 
 # 添加项目根目录到Python路径
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 try:
-    from .db.database import DatabaseManager
-    from .service.llm_service import LLMService
-    from .service.knowledge_enhancer import KnowledgeEnhancer
-    from .scheduler import ScheduleService
-except ImportError:
     from schedule.db.database import DatabaseManager
     from schedule.service.llm_service import LLMService
     from schedule.service.knowledge_enhancer import KnowledgeEnhancer
     from schedule.scheduler import ScheduleService
-from utils.log_recorder import create_logger
+    from utils.log_recorder import create_logger
+except ImportError:
+    # 如果作为独立脚本运行，尝试相对导入
+    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from db.database import DatabaseManager
+    from service.llm_service import LLMService
+    from service.knowledge_enhancer import KnowledgeEnhancer
+    from scheduler import ScheduleService
+    from utils.log_recorder import create_logger
 
 # 创建测试日志记录器
 logger = create_logger("schedule_test")
@@ -75,7 +78,7 @@ class ScheduleTester:
         logger.info("测试大模型服务...")
         
         try:
-            llm = LLMService()
+            llm = LLMService(environment=self.environment)
             
             # 测试文本向量化
             test_text = "测试文本"
@@ -219,6 +222,31 @@ class ScheduleTester:
             logger.info(f"  {test_name}: {status}")
         
         return test_results
+
+def run_all_schedule_tests(environment: str = "test") -> bool:
+    """
+    运行所有定时服务测试
+    
+    Args:
+        environment: 测试环境
+        
+    Returns:
+        是否所有测试都通过
+    """
+    tester = ScheduleTester(environment)
+    results = tester.run_all_tests()
+    
+    passed = sum(results.values())
+    total = len(results)
+    
+    print(f"\n测试结果: {passed}/{total} 通过")
+    
+    if passed == total:
+        print("✅ 所有测试通过")
+        return True
+    else:
+        print("❌ 部分测试失败")
+        return False
 
 def main():
     """主函数"""

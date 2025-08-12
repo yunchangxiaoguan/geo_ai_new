@@ -7,20 +7,33 @@ import numpy as np
 
 try:
     from ..config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
+    from ..config.llm_config_loader import get_openai_config, get_embedding_config, get_api_key, get_base_url
 except ImportError:
     from schedule.config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
+    from schedule.config.llm_config_loader import get_openai_config, get_embedding_config, get_api_key, get_base_url
 
 logger = logging.getLogger(__name__)
 
 class LLMService:
     """大模型服务，用于联网查询和知识库增强"""
     
-    def __init__(self):
-        """初始化大模型服务"""
-        self.ark_api_key = '381fb370-0514-4b27-931e-6de4bf77fdd6'
-        self.model = 'bot-20250328114349-fc2h4'
+    def __init__(self, environment: str = "test"):
+        """
+        初始化大模型服务
+        
+        Args:
+            environment: 环境名称（test/prod）
+        """
+        self.environment = environment
         self.client = None
-        self.embedding_model = None
+        self.embedding_url = None
+        
+        # 从配置文件加载配置
+        self.openai_config = get_openai_config(environment)
+        self.embedding_config = get_embedding_config(environment)
+        
+        # 获取模型名称
+        self.model = self.openai_config.get("model")
         
         # 初始化OpenAI客户端
         self.init_openai_client()
@@ -31,21 +44,42 @@ class LLMService:
     def init_openai_client(self):
         """初始化OpenAI客户端"""
         try:
+            # 从配置文件获取配置
+            base_url = get_base_url(self.environment)
+            api_key = get_api_key(self.environment)
+            timeout = self.openai_config.get("timeout", 30.0)
+            max_retries = self.openai_config.get("max_retries", 3)
+            
+            # 使用新版本的OpenAI客户端API
             self.client = OpenAI(
-                base_url="https://ark.cn-beijing.volces.com/api/v3/bots",
-                api_key=self.ark_api_key
+                base_url=base_url,
+                api_key=api_key,
+                timeout=timeout,
+                max_retries=max_retries
             )
-            logger.info("OpenAI客户端初始化成功")
+            logger.info(f"OpenAI客户端初始化成功 (环境: {self.environment})")
         except Exception as e:
             logger.error(f"OpenAI客户端初始化失败: {e}")
-            raise
+            # 尝试更简单的初始化方式
+            try:
+                self.client = OpenAI(
+                    base_url=base_url,
+                    api_key=api_key
+                )
+                logger.info(f"OpenAI客户端初始化成功（简化模式）(环境: {self.environment})")
+            except Exception as e2:
+                logger.error(f"OpenAI客户端初始化完全失败: {e2}")
+                raise
     
     def init_embedding_model(self):
         """初始化嵌入模型"""
         try:
-            # 使用文档中提到的向量服务
-            self.embedding_url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
-            logger.info("向量服务初始化成功")
+            # 从配置文件获取向量服务URL
+            self.embedding_url = self.embedding_config.get("url")
+            if not self.embedding_url:
+                raise ValueError("向量服务URL未配置")
+            
+            logger.info(f"向量服务初始化成功 (环境: {self.environment})")
         except Exception as e:
             logger.error(f"向量服务初始化失败: {e}")
             raise

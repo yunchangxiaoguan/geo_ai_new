@@ -93,7 +93,7 @@ start_api() {
     fi
     
     # 启动服务
-    nohup python schedule/main.py --api-only --port $API_PORT > $LOG_FILE 2>&1 &
+    nohup python main.py --api-only --port $API_PORT > $LOG_FILE 2>&1 &
     PID=$!
     echo $PID > "$PID_FILE"
     
@@ -141,7 +141,7 @@ stop_api() {
         fi
     else
         log_warn "未找到PID文件，尝试停止所有相关进程"
-        pkill -f "python schedule/main.py" 2>/dev/null
+        pkill -f "python main.py" 2>/dev/null
     fi
     
     log_info "API服务已停止"
@@ -226,6 +226,30 @@ show_logs() {
     fi
 }
 
+# 运行测试
+run_tests() {
+    local test_type="${1:-all}"
+    local environment="${2:-test}"
+    
+    log_info "运行测试 (类型: $test_type, 环境: $environment)..."
+    
+    cd "$SCRIPT_DIR"
+    
+    if [ ! -f "test/run_tests.py" ]; then
+        log_error "测试运行器不存在: test/run_tests.py"
+        return 1
+    fi
+    
+    python test/run_tests.py --test-type "$test_type" --environment "$environment"
+    
+    if [ $? -eq 0 ]; then
+        log_info "测试执行成功"
+    else
+        log_error "测试执行失败"
+        return 1
+    fi
+}
+
 # 重启服务
 restart() {
     log_info "重启服务..."
@@ -240,7 +264,7 @@ restart() {
 show_help() {
     echo "🔧 ${SERVICE_NAME}管理脚本"
     echo "=================================================="
-    echo "用法: $0 [命令]"
+    echo "用法: $0 [命令] [参数]"
     echo ""
     echo "命令:"
     echo "  start-api      启动API服务"
@@ -251,13 +275,22 @@ show_help() {
     echo "  status         查看服务状态"
     echo "  run-once       手动执行一次任务"
     echo "  logs           查看日志"
+    echo "  test [类型]    运行测试 (类型: prompt/logic/schedule/all)"
     echo "  help           显示帮助信息"
+    echo ""
+    echo "测试类型:"
+    echo "  prompt         提示词测试"
+    echo "  logic          逻辑测试"
+    echo "  schedule       定时服务测试"
+    echo "  all            所有测试 (默认)"
     echo ""
     echo "示例:"
     echo "  $0 start-api"
     echo "  $0 start-scheduler"
     echo "  $0 status"
     echo "  $0 restart"
+    echo "  $0 test all"
+    echo "  $0 test prompt"
 }
 
 # 主函数
@@ -286,6 +319,9 @@ main() {
             ;;
         "logs")
             show_logs
+            ;;
+        "test")
+            run_tests "${2:-all}" "${3:-test}"
             ;;
         "help"|*)
             show_help

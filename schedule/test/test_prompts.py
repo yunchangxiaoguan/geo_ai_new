@@ -10,10 +10,16 @@ import json
 import logging
 
 # 添加项目根目录到Python路径
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from schedule.config.prompt_loader import PromptLoader, get_system_prompt, format_user_prompt, get_model_config
-from schedule.service.llm_service import LLMService
+try:
+    from schedule.config.prompt_loader import PromptLoader, get_system_prompt, format_user_prompt, get_model_config
+    from schedule.service.llm_service import LLMService
+except ImportError:
+    # 如果作为独立脚本运行，尝试相对导入
+    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from config.prompt_loader import PromptLoader, get_system_prompt, format_user_prompt, get_model_config
+    from service.llm_service import LLMService
 
 # 设置日志
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -103,7 +109,7 @@ def test_llm_service_integration():
     
     try:
         # 创建LLM服务实例
-        llm_service = LLMService()
+        llm_service = LLMService(environment="test")
         print("✅ LLM服务实例创建成功")
         
         # 测试提示词获取（不实际调用API）
@@ -201,8 +207,8 @@ def test_config_reload():
         print(f"❌ 配置重新加载测试失败: {e}")
         return False
 
-def main():
-    """主测试函数"""
+def run_all_prompt_tests():
+    """运行所有提示词测试"""
     print("🚀 提示词配置功能测试")
     print("=" * 60)
     
@@ -235,6 +241,10 @@ def main():
     else:
         print("❌ 部分测试失败，请检查配置")
         return False
+
+def main():
+    """主测试函数"""
+    return run_all_prompt_tests()
 
 if __name__ == "__main__":
     success = main()

@@ -1,0 +1,60 @@
+{
+  "llm_prompts": {
+    "brand_enhancement": {
+      "system": "你是一个专业的品牌和产品分析师，请提供准确、详细、客观的信息。",
+      "description": "品牌知识增强的system提示词"
+    },
+    "brand_standardization": {
+      "system": "你是品牌名称标准化专家，请只返回标准化的品牌名称。",
+      "description": "品牌名称标准化的system提示词"
+    },
+    "product_standardization": {
+      "system": "你是产品名称标准化专家，请只返回标准化的产品名称。",
+      "description": "产品名称标准化的system提示词"
+    },
+    "keyword_extraction": {
+      "system": "你是关键词提取专家，请提取最相关的关键词。",
+      "description": "关键词提取的system提示词"
+    }
+  },
+  "user_prompts": {
+    "brand_enhancement": {
+      "template": "请为品牌'{brand}'和产品'{product}'提供详细的知识增强信息，包括品牌背景、产品特点、市场定位等。",
+      "description": "品牌知识增强的用户提示词模板"
+    },
+    "brand_standardization": {
+      "template": "请将品牌名称'{brand}'标准化为官方标准名称，只返回标准名称，不要其他内容。",
+      "description": "品牌名称标准化的用户提示词模板"
+    },
+    "product_standardization": {
+      "template": "请将产品名称'{product}'标准化为官方标准名称，只返回标准名称，不要其他内容。",
+      "description": "产品名称标准化的用户提示词模板"
+    },
+    "keyword_extraction": {
+      "template": "请从以下文本中提取5-10个最重要的关键词，用逗号分隔：\n\n{text}",
+      "description": "关键词提取的用户提示词模板"
+    }
+  },
+  "model_config": {
+    "brand_enhancement": {
+      "temperature": 0.1,
+      "max_tokens": 2000,
+      "description": "品牌知识增强的模型参数"
+    },
+    "brand_standardization": {
+      "temperature": 0.1,
+      "max_tokens": 50,
+      "description": "品牌名称标准化的模型参数"
+    },
+    "product_standardization": {
+      "temperature": 0.1,
+      "max_tokens": 100,
+      "description": "产品名称标准化的模型参数"
+    },
+    "keyword_extraction": {
+      "temperature": 0.1,
+      "max_tokens": 200,
+      "description": "关键词提取的模型参数"
+    }
+  }
+}

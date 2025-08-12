@@ -1,8 +1,39 @@
 1. Qdrant 向量数据库配置信息
     - 生产环境
     host = http://192.168.67.191:6333
+    品牌向量集合为：brand_prod_aliases
+        payload_schema 结构如下：
+        {
+            "standard_brand": {
+                "data_type": "keyword",
+                "points": 0
+            },
+            "is_standard": {
+                "data_type": "integer",
+                "points": 0
+            }
+        }
+    产品向量集合为：brand_products_prod
+         payload_schema 结构如下：
+                {
+                "is_standard": {
+                    "data_type": "integer",
+                    "points": 0
+                },
+                "brand": {
+                    "data_type": "keyword",
+                    "points": 0
+                },
+                "standard_product": {
+                    "data_type": "keyword",
+                    "points": 0
+                }
+            }
+
     - 测试环境
     host = http://192.168.67.131:6333
+    品牌向量集合为：brand_test_aliases
+    产品向量集合为：brand_products_test
 
     - 请求样例如下：
             import numpy as np
@@ -159,8 +190,8 @@
             `tag_5` VARCHAR(128) NULL COMMENT '标签5',
             `tag_6` VARCHAR(128) NULL COMMENT '标签6',
             `sentiment` INT NULL COMMENT '情感',
-            `is_standard` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）'
-            ) 
+            `is_standard_brand` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）',
+            `is_standard_product` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）'            ) 
 
 3. 大模型联网
     ARK_API_KEY = '381fb370-0514-4b27-931e-6de4bf77fdd6'

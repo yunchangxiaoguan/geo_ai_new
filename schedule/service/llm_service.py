@@ -4,7 +4,11 @@ import logging
 from typing import List, Dict, Any, Optional
 from openai import OpenAI
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+try:
+    from ..config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
+except ImportError:
+    from schedule.config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
 
 logger = logging.getLogger(__name__)
 
@@ -111,21 +115,20 @@ class LLMService:
             增强的品牌知识信息
         """
         try:
-            # 构建查询提示词
-            if product:
-                query = f"请详细介绍品牌'{brand}'的产品'{product}'，包括产品特点、技术规格、市场定位、用户评价等信息。请提供准确、详细的信息。"
-            else:
-                query = f"请详细介绍品牌'{brand}'，包括品牌历史、主要产品线、市场地位、技术优势、用户口碑等信息。请提供准确、详细的信息。"
+            # 使用配置文件中的提示词
+            system_prompt = get_system_prompt("brand_enhancement")
+            user_prompt = format_user_prompt("brand_enhancement", brand=brand, product=product)
+            model_config = get_model_config("brand_enhancement")
             
             # 调用大模型
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "你是一个专业的品牌和产品分析师，请提供准确、详细、客观的信息。"},
-                    {"role": "user", "content": query}
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
                 ],
-                temperature=0.1,
-                max_tokens=2000
+                temperature=model_config.get("temperature", 0.1),
+                max_tokens=model_config.get("max_tokens", 2000)
             )
             
             response_content = completion.choices[0].message.content
@@ -138,8 +141,8 @@ class LLMService:
                 "source": "llm_enhancement",
                 "timestamp": self._get_current_timestamp()
             }
-            
-            logger.info(f"品牌知识增强成功: {brand}")
+            # 打印解析的增强信息
+            logger.info(f"品牌知识增强成功: {brand},{enhanced_info}")
             return enhanced_info
             
         except Exception as e:
@@ -164,16 +167,19 @@ class LLMService:
             标准化后的品牌名称
         """
         try:
-            query = f"请将品牌名称'{brand}'标准化为官方标准名称，只返回标准名称，不要其他内容。"
+            # 使用配置文件中的提示词
+            system_prompt = get_system_prompt("brand_standardization")
+            user_prompt = format_user_prompt("brand_standardization", brand=brand)
+            model_config = get_model_config("brand_standardization")
             
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "你是品牌名称标准化专家，请只返回标准化的品牌名称。"},
-                    {"role": "user", "content": query}
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
                 ],
-                temperature=0.1,
-                max_tokens=50
+                temperature=model_config.get("temperature", 0.1),
+                max_tokens=model_config.get("max_tokens", 50)
             )
             
             standardized_name = completion.choices[0].message.content.strip()
@@ -195,16 +201,19 @@ class LLMService:
             标准化后的产品名称
         """
         try:
-            query = f"请将产品名称'{product}'标准化为官方标准名称，只返回标准名称，不要其他内容。"
+            # 使用配置文件中的提示词
+            system_prompt = get_system_prompt("product_standardization")
+            user_prompt = format_user_prompt("product_standardization", product=product)
+            model_config = get_model_config("product_standardization")
             
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "你是产品名称标准化专家，请只返回标准化的产品名称。"},
-                    {"role": "user", "content": query}
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
                 ],
-                temperature=0.1,
-                max_tokens=100
+                temperature=model_config.get("temperature", 0.1),
+                max_tokens=model_config.get("max_tokens", 100)
             )
             
             standardized_name = completion.choices[0].message.content.strip()
@@ -226,16 +235,19 @@ class LLMService:
             关键词列表
         """
         try:
-            query = f"请从以下文本中提取5-10个最重要的关键词，用逗号分隔：\n\n{text}"
+            # 使用配置文件中的提示词
+            system_prompt = get_system_prompt("keyword_extraction")
+            user_prompt = format_user_prompt("keyword_extraction", text=text)
+            model_config = get_model_config("keyword_extraction")
             
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "你是关键词提取专家，请提取最相关的关键词。"},
-                    {"role": "user", "content": query}
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
                 ],
-                temperature=0.1,
-                max_tokens=200
+                temperature=model_config.get("temperature", 0.1),
+                max_tokens=model_config.get("max_tokens", 200)
             )
             
             keywords_text = completion.choices[0].message.content.strip()
@@ -248,51 +260,7 @@ class LLMService:
             logger.error(f"关键词提取失败: {e}")
             return []
     
-    def analyze_sentiment(self, text: str) -> Dict[str, Any]:
-        """
-        分析文本情感
-        
-        Args:
-            text: 输入文本
-            
-        Returns:
-            情感分析结果
-        """
-        try:
-            query = f"请分析以下文本的情感倾向，返回JSON格式：{{\"sentiment\": \"positive/negative/neutral\", \"confidence\": 0.95, \"reason\": \"分析原因\"}}\n\n文本：{text}"
-            
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": "你是情感分析专家，请返回JSON格式的分析结果。"},
-                    {"role": "user", "content": query}
-                ],
-                temperature=0.2,
-                max_tokens=300
-            )
-            
-            response_text = completion.choices[0].message.content.strip()
-            
-            # 尝试解析JSON
-            try:
-                sentiment_result = json.loads(response_text)
-                logger.info(f"情感分析成功: {sentiment_result.get('sentiment', 'unknown')}")
-                return sentiment_result
-            except json.JSONDecodeError:
-                logger.warning(f"情感分析结果JSON解析失败: {response_text}")
-                return {
-                    "sentiment": "neutral",
-                    "confidence": 0.5,
-                    "reason": "解析失败"
-                }
-                
-        except Exception as e:
-            logger.error(f"情感分析失败: {e}")
-            return {
-                "sentiment": "neutral",
-                "confidence": 0.0,
-                "reason": f"分析失败: {str(e)}"
-            }
+
     
     def _get_current_timestamp(self) -> str:
         """获取当前时间戳"""

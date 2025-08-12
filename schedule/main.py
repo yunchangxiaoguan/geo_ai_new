@@ -15,6 +15,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from contextlib import asynccontextmanager
 import uvicorn
 
 try:
@@ -26,15 +27,28 @@ from utils.log_recorder import create_logger
 # 创建日志记录器
 logger = create_logger("schedule_main")
 
+# 全局调度服务实例
+schedule_service = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期管理"""
+    # 启动事件
+    global schedule_service
+    logger.info("定时服务应用启动")
+    yield
+    # 关闭事件
+    if schedule_service:
+        schedule_service.stop()
+    logger.info("定时服务应用关闭")
+
 # 创建FastAPI应用
 app = FastAPI(
     title="品牌/产品知识库定时增强服务",
     description="自动处理品牌/产品数据归一化和知识库增强的定时服务",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
-
-# 全局调度服务实例
-schedule_service = None
 
 # Pydantic模型定义
 class StartRequest(BaseModel):
@@ -44,20 +58,6 @@ class StartRequest(BaseModel):
 
 class RunOnceRequest(BaseModel):
     environment: str = "test"
-
-@app.on_event("startup")
-async def startup_event():
-    """应用启动事件"""
-    global schedule_service
-    logger.info("定时服务应用启动")
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """应用关闭事件"""
-    global schedule_service
-    if schedule_service:
-        schedule_service.stop()
-    logger.info("定时服务应用关闭")
 
 @app.get("/")
 async def root():

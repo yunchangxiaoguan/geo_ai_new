@@ -32,9 +32,8 @@ class KnowledgeEnhancer:
         self.db_manager.init_doris_client()
         self.db_manager.init_qdrant_client()
         
-        # 确保Qdrant集合和索引存在
-        self.db_manager.create_qdrant_collection()
-        self.db_manager.create_qdrant_payload_indexes()
+        # 检查Qdrant集合是否存在
+        self.db_manager.check_qdrant_collections()
     
     def process_unstandardized_data(self, batch_size: int = 50) -> Dict[str, Any]:
         """
@@ -108,45 +107,80 @@ class KnowledgeEnhancer:
         brand = data.get('brand', '')
         phone_model = data.get('phone_model', '')
         reason = data.get('reason', '')
+        is_standard_brand = data.get('is_standard_brand', 0)
+        is_standard_product = data.get('is_standard_product', 0)
         
-        logger.info(f"处理记录: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+        logger.info(f"处理记录: q_id={q_id}, brand={brand}, phone_model={phone_model}, is_standard_brand={is_standard_brand}, is_standard_product={is_standard_product}")
         
         try:
-            # 1. 标准化品牌和产品名称
-            standardized_brand = self.llm_service.standardize_brand_name(brand) if brand else ""
-            standardized_product = self.llm_service.standardize_product_name(phone_model) if phone_model else ""
+            # 检查品牌和产品的归一化状态
+            brand_needs_enhancement = is_standard_brand == 0 and brand
+            product_needs_enhancement = is_standard_product == 0 and phone_model
+            
+            if not brand_needs_enhancement and not product_needs_enhancement:
+                logger.info(f"品牌和产品都已归一化，跳过处理: q_id={q_id}")
+                return {
+                    "success": True,
+                    "enhanced": False,
+                    "method": "already_standardized"
+                }
+            
+            # 1. 标准化品牌和产品名称（仅对未归一化的进行）
+            standardized_brand = ""
+            standardized_product = ""
+            
+            if brand_needs_enhancement:
+                standardized_brand = self.llm_service.standardize_brand_name(brand)
+                logger.info(f"品牌标准化: {brand} -> {standardized_brand}")
+            
+            if product_needs_enhancement:
+                standardized_product = self.llm_service.standardize_product_name(phone_model)
+                logger.info(f"产品标准化: {phone_model} -> {standardized_product}")
             
             # 2. 检查是否已有相似向量
-            search_text = f"{standardized_brand} {standardized_product}".strip()
-            if search_text:
-                query_vector = self.llm_service.get_text_embedding(search_text)
-                if query_vector:
-                    similar_vectors = self.db_manager.search_similar_vectors(query_vector, limit=3)
-                    
-                    # 如果找到相似向量，直接更新状态
-                    if similar_vectors and self._is_similar_enough(similar_vectors[0], search_text):
-                        logger.info(f"找到相似向量，直接更新状态: q_id={q_id}")
-                        self.db_manager.update_standardization_status(q_id, 1)
-                        return {
-                            "success": True,
-                            "enhanced": False,
-                            "method": "vector_match"
-                        }
+            brand_similar = False
+            product_similar = False
             
-            # 3. 知识库增强
-            enhanced_info = self._enhance_knowledge(standardized_brand, standardized_product, reason)
+            if standardized_brand:
+                brand_vector = self.llm_service.get_text_embedding(standardized_brand)
+                if brand_vector:
+                    similar_brands = self.db_manager.search_similar_brands(brand_vector, limit=3)
+                    if similar_brands and self._is_similar_enough(similar_brands[0], standardized_brand):
+                        brand_similar = True
+                        logger.info(f"找到相似品牌向量: {standardized_brand}")
             
-            # 4. 创建向量并上传到Qdrant
-            if enhanced_info:
-                self._upload_enhanced_knowledge(enhanced_info, data)
+            if standardized_product:
+                product_vector = self.llm_service.get_text_embedding(standardized_product)
+                if product_vector:
+                    similar_products = self.db_manager.search_similar_products(product_vector, limit=3)
+                    if similar_products and self._is_similar_enough(similar_products[0], standardized_product):
+                        product_similar = True
+                        logger.info(f"找到相似产品向量: {standardized_product}")
+            
+            # 3. 决定处理策略
+            needs_llm_enhancement = False
+            
+            # 如果品牌或产品需要增强且没有找到相似向量，则需要大模型联网
+            if (brand_needs_enhancement and not brand_similar) or (product_needs_enhancement and not product_similar):
+                needs_llm_enhancement = True
+                logger.info(f"需要大模型联网增强: brand_needs={brand_needs_enhancement}, product_needs={product_needs_enhancement}")
+            
+            # 4. 知识库增强（仅当需要时）
+            enhanced_info = None
+            if needs_llm_enhancement:
+                enhanced_info = self._enhance_knowledge(standardized_brand, standardized_product, reason)
+                if enhanced_info:
+                    self._upload_enhanced_knowledge(enhanced_info, data)
             
             # 5. 更新归一化状态
-            self.db_manager.update_standardization_status(q_id, 1)
+            self._update_standardization_status(q_id, brand_needs_enhancement, product_needs_enhancement, brand_similar, product_similar)
             
             return {
                 "success": True,
                 "enhanced": bool(enhanced_info),
-                "method": "enhancement"
+                "method": "enhancement" if needs_llm_enhancement else "vector_match",
+                "brand_enhanced": brand_needs_enhancement and (brand_similar or enhanced_info),
+                "product_enhanced": product_needs_enhancement and (product_similar or enhanced_info)
             }
             
         except Exception as e:
@@ -200,47 +234,50 @@ class KnowledgeEnhancer:
     
     def _upload_enhanced_knowledge(self, enhanced_info: Dict[str, Any], original_data: Dict[str, Any]):
         """
-        上传增强的知识到Qdrant
+        上传增强的知识到Qdrant（分别上传品牌和产品向量）
         
         Args:
             enhanced_info: 增强的知识信息
             original_data: 原始数据
         """
         try:
-            # 生成向量
-            content_for_embedding = f"{enhanced_info['enhanced_content']} {' '.join(enhanced_info.get('keywords', []))}"
-            vector = self.llm_service.get_text_embedding(content_for_embedding)
+            brand = enhanced_info.get("brand", "")
+            product = enhanced_info.get("product", "")
             
-            if not vector:
-                logger.error("生成向量失败")
-                return
+            # 上传品牌向量
+            if brand:
+                brand_vector = self.llm_service.get_text_embedding(brand)
+                if brand_vector:
+                    brand_payload = {
+                        "standard_brand": brand,
+                        "is_standard": 0
+                    }
+                    
+                    self.db_manager.upload_brand_vectors(
+                        vectors=[brand_vector],
+                        payloads=[brand_payload],
+                        ids=[enhanced_info.get('vector_id', str(uuid.uuid4()))]
+                    )
+                    logger.info(f"品牌向量上传成功: {brand}")
             
-            # 准备payload
-            payload = {
-                "brand": enhanced_info.get("brand", ""),
-                "phone_model": enhanced_info.get("product", ""),
-                "enhanced_content": enhanced_info.get("enhanced_content", ""),
-                "keywords": enhanced_info.get("keywords", []),
-                "sentiment": enhanced_info.get("sentiment", {}).get("sentiment", "neutral"),
-                "sentiment_confidence": enhanced_info.get("sentiment", {}).get("confidence", 0.0),
-                "source": "knowledge_enhancement",
-                "original_q_id": original_data.get("q_id", ""),
-                "original_reason": enhanced_info.get("original_reason", ""),
-                "create_time": datetime.now().isoformat(),
-                "url": "",  # 可以后续添加相关URL
-                "author": "system",
-                "titleSimHash": enhanced_info.get("vector_id", ""),
-                "emotion": enhanced_info.get("sentiment", {}).get("confidence", 0.0)
-            }
+            # 上传产品向量
+            if product:
+                product_vector = self.llm_service.get_text_embedding(product)
+                if product_vector:
+                    product_payload = {
+                        "is_standard": 0,
+                        "brand": brand,
+                        "standard_product": product
+                    }
+                    
+                    self.db_manager.upload_product_vectors(
+                        vectors=[product_vector],
+                        payloads=[product_payload],
+                        ids=[enhanced_info.get('vector_id', str(uuid.uuid4()))]
+                    )
+                    logger.info(f"产品向量上传成功: {product}")
             
-            # 上传到Qdrant
-            self.db_manager.upload_vectors(
-                vectors=[vector],
-                payloads=[payload],
-                ids=[enhanced_info.get("vector_id", str(uuid.uuid4()))]
-            )
-            
-            logger.info(f"增强知识上传成功: vector_id={enhanced_info.get('vector_id')}")
+            logger.info(f"增强知识上传完成: brand={brand}, product={product}")
             
         except Exception as e:
             logger.error(f"上传增强知识失败: {e}")
@@ -304,6 +341,44 @@ class KnowledgeEnhancer:
                     "enhanced": 0
                 }
             }
+    
+    def _update_standardization_status(self, q_id: str, brand_needs_enhancement: bool, product_needs_enhancement: bool, brand_similar: bool, product_similar: bool):
+        """
+        更新归一化状态
+        
+        Args:
+            q_id: 问题ID
+            brand_needs_enhancement: 品牌是否需要增强
+            product_needs_enhancement: 产品是否需要增强
+            brand_similar: 品牌是否找到相似向量
+            product_similar: 产品是否找到相似向量
+        """
+        try:
+            # 确定需要更新的字段
+            updates = []
+            params = []
+            
+            if brand_needs_enhancement and brand_similar:
+                updates.append("is_standard_brand = 1")
+                logger.info(f"更新品牌归一化状态: q_id={q_id}, is_standard_brand=1")
+            
+            if product_needs_enhancement and product_similar:
+                updates.append("is_standard_product = 1")
+                logger.info(f"更新产品归一化状态: q_id={q_id}, is_standard_product=1")
+            
+            if updates:
+                sql = f"""
+                UPDATE geo_answer_label 
+                SET {', '.join(updates)}, update_time = CURRENT_TIMESTAMP
+                WHERE q_id = %s
+                """
+                self.db_manager.execute_update(sql, (q_id,))
+                logger.info(f"归一化状态更新成功: q_id={q_id}")
+            else:
+                logger.info(f"无需更新归一化状态: q_id={q_id}")
+                
+        except Exception as e:
+            logger.error(f"更新归一化状态失败: q_id={q_id}, {e}")
     
     def close(self):
         """关闭资源"""

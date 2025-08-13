@@ -1,6 +1,6 @@
 {
   "openai": {
-    "base_url": "https://ark.cn-beijing.volces.com/api/v3/bots",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3",
     "api_key": "381fb370-0514-4b27-931e-6de4bf77fdd6",
     "model": "ep-20250612145706-k5fch",
     "timeout": 30.0,

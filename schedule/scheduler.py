@@ -36,16 +36,16 @@ class ScheduleService:
         signal.signal(signal.SIGINT, self._signal_handler)
         signal.signal(signal.SIGTERM, self._signal_handler)
     
-    def start(self, interval_hours: int = 1, start_immediately: bool = True):
+    def start(self, interval_minutes: int = 5, start_immediately: bool = True):
         """
         启动定时调度服务
         
         Args:
-            interval_hours: 执行间隔（小时）
+            interval_minutes: 执行间隔（分钟）
             start_immediately: 是否立即执行一次
         """
         try:
-            logger.info(f"启动定时调度服务，环境: {self.environment}, 间隔: {interval_hours}小时")
+            logger.info(f"启动定时调度服务，环境: {self.environment}, 间隔: {interval_minutes}分钟")
             
             # 初始化知识库增强器
             self.enhancer = KnowledgeEnhancer(self.environment)
@@ -53,10 +53,10 @@ class ScheduleService:
             # 添加定时任务
             self.scheduler.add_job(
                 func=self._run_enhancement_task,
-                trigger=IntervalTrigger(hours=interval_hours),
+                trigger=IntervalTrigger(minutes=interval_minutes),
                 id='knowledge_enhancement',
                 name='知识库增强任务',
-                args=[interval_hours],
+                args=[interval_minutes],
                 replace_existing=True
             )
             
@@ -78,22 +78,31 @@ class ScheduleService:
             # 如果要求立即执行
             if start_immediately:
                 logger.info("立即执行一次知识库增强任务")
-                self._run_enhancement_task(interval_hours)
+                # 在后台线程中执行，避免阻塞
+                import threading
+                def run_immediately():
+                    try:
+                        self._run_enhancement_task(interval_minutes)
+                    except Exception as e:
+                        logger.error(f"立即执行任务失败: {e}")
+                
+                thread = threading.Thread(target=run_immediately, daemon=True)
+                thread.start()
             
-            # 保持服务运行
-            self._keep_alive()
+            # 不在主线程中保持运行，让调度器在后台运行
+            logger.info("定时调度服务已在后台启动")
             
         except Exception as e:
             logger.error(f"启动定时调度服务失败: {e}")
             self.stop()
             raise
     
-    def _run_enhancement_task(self, interval_hours: int):
+    def _run_enhancement_task(self, interval_minutes: int):
         """
         执行知识库增强任务
         
         Args:
-            interval_hours: 执行间隔
+            interval_minutes: 执行间隔（分钟）
         """
         try:
             logger.info(f"开始执行知识库增强任务，时间: {datetime.now()}")
@@ -102,7 +111,8 @@ class ScheduleService:
                 logger.error("知识库增强器未初始化")
                 return
             
-            # 执行增强任务
+            # 执行增强任务（传入小时数，保持兼容性）
+            interval_hours = interval_minutes / 60.0
             result = self.enhancer.run_scheduled_enhancement(interval_hours)
             
             # 记录执行结果
@@ -248,7 +258,8 @@ class ScheduleService:
             if not self.enhancer:
                 self.enhancer = KnowledgeEnhancer(self.environment)
             
-            result = self.enhancer.run_scheduled_enhancement(6)
+            # 使用默认的5分钟间隔对应的小时数
+            result = self.enhancer.run_scheduled_enhancement(5/60.0)
             
             logger.info(f"手动执行完成: {result}")
             return result

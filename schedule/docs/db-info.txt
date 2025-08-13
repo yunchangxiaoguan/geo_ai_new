@@ -195,32 +195,32 @@
 
 3. 大模型联网
     ARK_API_KEY = '381fb370-0514-4b27-931e-6de4bf77fdd6'
-    model = 'bot-20250328114349-fc2h4'
+    model = 'ep-20250805135403-dghjw'
     
     - 请求样例如下：
         import os
         from openai import OpenAI
 
-        # 初始化Openai客户端
+        # 请确保您已将 API Key 存储在环境变量 ARK_API_KEY 中
+        # 初始化Openai客户端，从环境变量中读取您的API Key
         client = OpenAI(
             # 此为默认路径，您可根据业务所在地域进行配置
-            base_url="https://ark.cn-beijing.volces.com/api/v3/bots",
+            base_url="https://ark.cn-beijing.volces.com/api/v3",
             # 从环境变量中获取您的 API Key
-            api_key=os.environ.get("ARK_API_KEY")
+            api_key=os.environ.get("ARK_API_KEY"),
         )
 
         # Non-streaming:
         print("----- standard request -----")
         completion = client.chat.completions.create(
-            model="bot-20250328114349-fc2h4",  # bot-20250328114349-fc2h4 为您当前的智能体的ID，注意此处与Chat API存在差异。差异对比详见 SDK使用指南
+            # 指定您创建的方舟推理接入点 ID，此处已帮您修改为您的推理接入点 ID
+            model="ep-20250805135403-dghjw",
             messages=[
-                {"role": "system", "content": "你是豆包，是由字节跳动开发的 AI 人工智能助手"},
-                {"role": "user", "content": "常见的十字花科植物有哪些？"},
+                {"role": "system", "content": "你是人工智能助手"},
+                {"role": "user", "content": "你好"},
             ],
         )
         print(completion.choices[0].message.content)
-        if hasattr(completion, "references"):
-            print(completion.references)
 
         大模型接口响应结果如下：
             {

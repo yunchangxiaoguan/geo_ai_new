@@ -56,14 +56,14 @@ class LLMService:
             timeout = self.openai_config.get("timeout", 30.0)
             max_retries = self.openai_config.get("max_retries", 3)
             
-            # 使用新版本的OpenAI客户端API
+            # 根据文档示例初始化OpenAI客户端
             self.client = OpenAI(
                 base_url=base_url,
                 api_key=api_key,
                 timeout=timeout,
                 max_retries=max_retries
             )
-            logger.info(f"OpenAI客户端初始化成功 (环境: {self.environment})")
+            logger.info(f"OpenAI客户端初始化成功 (环境: {self.environment}, base_url: {base_url}, model: {self.model})")
         except Exception as e:
             logger.error(f"OpenAI客户端初始化失败: {e}")
             # 尝试更简单的初始化方式
@@ -173,6 +173,9 @@ class LLMService:
             user_prompt = format_user_prompt("brand_enhancement", brand=brand, product=product)
             model_config = get_model_config("brand_enhancement")
             
+            # 记录调用参数用于调试
+            logger.debug(f"品牌知识增强调用参数: model={self.model}, temperature={model_config.get('temperature', 0.1)}, max_tokens={model_config.get('max_tokens', 2000)}")
+            
             # 调用大模型
             completion = self.client.chat.completions.create(
                 model=self.model,
@@ -183,7 +186,7 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 2000)
             )
-            logger.info(f"llm keyWord result is: {completion}")         
+            
             # 监控Token使用情况
             self._monitor_token_usage(completion)
             
@@ -197,12 +200,12 @@ class LLMService:
                 "source": "llm_enhancement",
                 "timestamp": self._get_current_timestamp()
             }
-            # 打印解析的增强信息
-            logger.info(f"品牌知识增强成功: {brand},{enhanced_info}")
+            
+            logger.info(f"品牌知识增强成功: {brand}")
             return enhanced_info
             
         except Exception as e:
-            logger.error(f"品牌知识增强失败: {brand}, {e}")
+            logger.error(f"品牌知识增强失败: {brand}, Error code: {getattr(e, 'status_code', 'N/A')} - {e}")
             return {
                 "brand": brand,
                 "product": product,
@@ -228,6 +231,9 @@ class LLMService:
             user_prompt = format_user_prompt("brand_standardization", brand=brand)
             model_config = get_model_config("brand_standardization")
             
+            # 记录调用参数用于调试
+            logger.debug(f"品牌标准化调用参数: model={self.model}, temperature={model_config.get('temperature', 0.1)}, max_tokens={model_config.get('max_tokens', 50)}")
+            
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -237,7 +243,7 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 50)
             )
-            logger.info(f"llm standardize brand  result is: {completion}")         
+            
             # 监控Token使用情况
             self._monitor_token_usage(completion)
             
@@ -246,7 +252,7 @@ class LLMService:
             return standardized_name
             
         except Exception as e:
-            logger.error(f"品牌名称标准化失败: {brand}, {e}")
+            logger.error(f"品牌名称标准化失败: {brand}, Error code: {getattr(e, 'status_code', 'N/A')} - {e}")
             return brand
     
     def standardize_product_name(self, product: str) -> str:
@@ -265,6 +271,9 @@ class LLMService:
             user_prompt = format_user_prompt("product_standardization", product=product)
             model_config = get_model_config("product_standardization")
             
+            # 记录调用参数用于调试
+            logger.debug(f"产品标准化调用参数: model={self.model}, temperature={model_config.get('temperature', 0.1)}, max_tokens={model_config.get('max_tokens', 100)}")
+            
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -274,7 +283,7 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 100)
             )
-            logger.info(f"llm standardize product result is: {completion}")         
+            
             # 监控Token使用情况
             self._monitor_token_usage(completion)
             
@@ -283,7 +292,7 @@ class LLMService:
             return standardized_name
             
         except Exception as e:
-            logger.error(f"产品名称标准化失败: {product}, {e}")
+            logger.error(f"产品名称标准化失败: {product}, Error code: {getattr(e, 'status_code', 'N/A')} - {e}")
             return product
     
     def extract_keywords(self, text: str) -> List[str]:
@@ -302,6 +311,9 @@ class LLMService:
             user_prompt = format_user_prompt("keyword_extraction", text=text)
             model_config = get_model_config("keyword_extraction")
             
+            # 记录调用参数用于调试
+            logger.debug(f"关键词提取调用参数: model={self.model}, temperature={model_config.get('temperature', 0.1)}, max_tokens={model_config.get('max_tokens', 200)}")
+            
             completion = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
@@ -311,7 +323,7 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 200)
             )
-            logger.info(f"llm keyWord result is: {completion}")
+            
             # 监控Token使用情况
             self._monitor_token_usage(completion)
             
@@ -322,7 +334,7 @@ class LLMService:
             return keywords
             
         except Exception as e:
-            logger.error(f"关键词提取失败: {e}")
+            logger.error(f"关键词提取失败: Error code: {getattr(e, 'status_code', 'N/A')} - {e}")
             return []
     
 

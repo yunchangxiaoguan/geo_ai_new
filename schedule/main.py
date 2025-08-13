@@ -53,7 +53,7 @@ app = FastAPI(
 # Pydantic模型定义
 class StartRequest(BaseModel):
     environment: str = "test"
-    interval_hours: int = 6
+    interval_minutes: int = 5
     start_immediately: bool = True
 
 class RunOnceRequest(BaseModel):
@@ -97,7 +97,7 @@ async def start_service(request: StartRequest):
         def start_background():
             try:
                 schedule_service.start(
-                    interval_hours=request.interval_hours,
+                    interval_minutes=request.interval_minutes,
                     start_immediately=request.start_immediately
                 )
             except Exception as e:
@@ -115,7 +115,7 @@ async def start_service(request: StartRequest):
             "message": "服务启动成功",
             "data": {
                 "environment": request.environment,
-                "interval_hours": request.interval_hours,
+                "interval_minutes": request.interval_minutes,
                 "start_immediately": request.start_immediately,
                 "status": "starting"
             }

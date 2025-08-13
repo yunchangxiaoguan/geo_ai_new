@@ -183,7 +183,7 @@ class DatabaseManager:
             self.doris_client.rollback()
             raise
     
-    def update_standardization_status(self, q_id: str, brand: str, phone_model: str, is_standard: int = 1):
+    def update_standardization_status(self, q_id: str, brand: str, phone_model: str, answer_id: str, is_standard: int = 1):
         """
         更新数据归一化状态
         
@@ -191,6 +191,7 @@ class DatabaseManager:
             q_id: 问题ID
             brand: 品牌名称
             phone_model: 产品名称
+            answer_id: 回答ID
             is_standard: 归一化状态，1表示已归一，0表示未归一
         """
         try:
@@ -198,16 +199,16 @@ class DatabaseManager:
                 sql = """
                 UPDATE geo_answer_label_test_standard 
                 SET is_standard = %s, update_time = CURRENT_TIMESTAMP 
-                WHERE q_id = %s AND brand = %s AND phone_model = %s
+                WHERE q_id = %s AND brand = %s AND phone_model = %s AND answer_id = %s
                 """
-                cursor.execute(sql, (is_standard, q_id, brand, phone_model))
+                cursor.execute(sql, (is_standard, q_id, brand, phone_model, answer_id))
                 self.doris_client.commit()
-                logger.info(f"更新归一化状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, is_standard={is_standard}")
+                logger.info(f"更新归一化状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={answer_id}, is_standard={is_standard}")
         except Exception as e:
-            logger.error(f"更新归一化状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
+            logger.error(f"更新归一化状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={answer_id}, {e}")
             self.doris_client.rollback()
     
-    def update_scan_status(self, q_id: str, brand: str, phone_model: str, is_scan: int = 1):
+    def update_scan_status(self, q_id: str, brand: str, phone_model: str, answer_id: str, is_scan: int = 1):
         """
         更新数据扫描状态
         
@@ -215,6 +216,7 @@ class DatabaseManager:
             q_id: 问题ID
             brand: 品牌名称
             phone_model: 产品名称
+            answer_id: 回答ID
             is_scan: 扫描状态，1表示已扫描，0表示未扫描
         """
         try:
@@ -222,13 +224,13 @@ class DatabaseManager:
                 sql = """
                 UPDATE geo_answer_label_test_standard 
                 SET is_scan = %s, update_time = CURRENT_TIMESTAMP 
-                WHERE q_id = %s AND brand = %s AND phone_model = %s
+                WHERE q_id = %s AND brand = %s AND phone_model = %s AND answer_id = %s
                 """
-                cursor.execute(sql, (is_scan, q_id, brand, phone_model))
+                cursor.execute(sql, (is_scan, q_id, brand, phone_model, answer_id))
                 self.doris_client.commit()
-                logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, is_scan={is_scan}")
+                logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={answer_id}, is_scan={is_scan}")
         except Exception as e:
-            logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
+            logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={answer_id}, {e}")
             self.doris_client.rollback()
     
     def search_similar_brands(self, query_vector: List[float], limit: int = 5) -> List[Dict[str, Any]]:

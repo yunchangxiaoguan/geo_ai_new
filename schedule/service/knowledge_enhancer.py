@@ -120,10 +120,10 @@ class KnowledgeEnhancer:
                 logger.info(f"品牌和产品都已归一化，跳过处理: q_id={q_id}")
                 # 即使跳过处理，也要更新扫描状态，避免重复查询
                 try:
-                    self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
-                    logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+                    self.db_manager.update_scan_status(q_id, brand, phone_model, data.get('answer_id'), is_scan=1)
+                    logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}")
                 except Exception as e:
-                    logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
+                    logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}, {e}")
                 
                 return {
                     "success": True,
@@ -240,10 +240,10 @@ class KnowledgeEnhancer:
             
             # 6. 更新扫描状态，标记为已扫描，避免重复处理
             try:
-                self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
-                logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+                self.db_manager.update_scan_status(q_id, brand, phone_model, data.get('answer_id'), is_scan=1)
+                logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}")
             except Exception as e:
-                logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
+                logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}, {e}")
             
             return {
                 "success": True,
@@ -260,10 +260,10 @@ class KnowledgeEnhancer:
             logger.error(f"处理单条记录失败: q_id={q_id}, {e}")
             # 即使处理失败，也要更新扫描状态，避免重复处理
             try:
-                self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
-                logger.info(f"处理失败后更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+                self.db_manager.update_scan_status(q_id, brand, phone_model, data.get('answer_id'), is_scan=1)
+                logger.info(f"处理失败后更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}")
             except Exception as scan_error:
-                logger.error(f"处理失败后更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {scan_error}")
+                logger.error(f"处理失败后更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, answer_id={data.get('answer_id')}, {scan_error}")
             
             return {
                 "success": False,

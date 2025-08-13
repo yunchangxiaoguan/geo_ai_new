@@ -223,7 +223,7 @@ class KnowledgeEnhancer:
                     if enhanced_info:
                         self._upload_product_enhanced_knowledge(enhanced_info, data)
             
-            # 5. 更新归一化状态和归一化后的品牌产品名称
+            # 5. 插入归一化状态和归一化后的品牌产品名称
             self._update_standardization_status(
                 q_id=q_id,
                 original_brand=brand,
@@ -234,7 +234,8 @@ class KnowledgeEnhancer:
                 product_similar=product_similar,
                 standardized_brand=standardized_brand,
                 standardized_product=standardized_product,
-                enhanced_info=enhanced_info
+                enhanced_info=enhanced_info,
+                original_data=data  # 传递完整的原始数据
             )
             
             # 6. 更新扫描状态，标记为已扫描，避免重复处理
@@ -493,9 +494,9 @@ class KnowledgeEnhancer:
                 }
             }
     
-    def _update_standardization_status(self, q_id: str, original_brand: str, original_product: str, brand_needs_enhancement: bool, product_needs_enhancement: bool, brand_similar: bool, product_similar: bool, standardized_brand: str = "", standardized_product: str = "", enhanced_info: Optional[Dict[str, Any]] = None):
+    def _update_standardization_status(self, q_id: str, original_brand: str, original_product: str, brand_needs_enhancement: bool, product_needs_enhancement: bool, brand_similar: bool, product_similar: bool, standardized_brand: str = "", standardized_product: str = "", enhanced_info: Optional[Dict[str, Any]] = None, original_data: Optional[Dict[str, Any]] = None):
         """
-        更新归一化状态和归一化后的品牌产品名称
+        插入归一化状态和归一化后的品牌产品名称
         
         Args:
             q_id: 问题ID
@@ -510,81 +511,82 @@ class KnowledgeEnhancer:
             enhanced_info: 大模型增强的信息
         """
         try:
-            # 确定需要更新的字段
-            updates = []
-            params = []
-            
             # 确定最终的品牌和产品名称
-            final_brand = ""
-            final_product = ""
+            final_brand = original_brand
+            final_product = original_product
+            is_standard_brand = 0
+            is_standard_product = 0
             
             # 品牌处理逻辑
             if brand_needs_enhancement:
                 if brand_similar:
                     # 向量匹配成功，使用标准化后的品牌名称
                     final_brand = standardized_brand
-                    updates.append("is_standard_brand = 1")
-                    logger.info(f"品牌向量匹配成功，更新归一化状态: q_id={q_id}, brand={final_brand}")
+                    is_standard_brand = 1
+                    logger.info(f"品牌向量匹配成功，设置归一化状态: q_id={q_id}, brand={final_brand}")
                 elif enhanced_info and enhanced_info.get("brand"):
                     # 大模型增强成功，使用增强后的品牌名称
                     final_brand = enhanced_info["brand"]
-                    updates.append("is_standard_brand = 1")
-                    logger.info(f"品牌大模型增强成功，更新归一化状态: q_id={q_id}, brand={final_brand}")
+                    is_standard_brand = 1
+                    logger.info(f"品牌大模型增强成功，设置归一化状态: q_id={q_id}, brand={final_brand}")
             
             # 产品处理逻辑
             if product_needs_enhancement:
                 if product_similar:
                     # 向量匹配成功，使用标准化后的产品名称
                     final_product = standardized_product
-                    updates.append("is_standard_product = 1")
-                    logger.info(f"产品向量匹配成功，更新归一化状态: q_id={q_id}, product={final_product}")
+                    is_standard_product = 1
+                    logger.info(f"产品向量匹配成功，设置归一化状态: q_id={q_id}, product={final_product}")
                 elif enhanced_info and enhanced_info.get("product"):
                     # 大模型增强成功，使用增强后的产品名称
                     final_product = enhanced_info["product"]
-                    updates.append("is_standard_product = 1")
-                    logger.info(f"产品大模型增强成功，更新归一化状态: q_id={q_id}, product={final_product}")
+                    is_standard_product = 1
+                    logger.info(f"产品大模型增强成功，设置归一化状态: q_id={q_id}, product={final_product}")
             
-            # 添加品牌和产品名称更新
-            if final_brand:
-                updates.append("brand = %s")
-                params.append(final_brand)
-                logger.info(f"更新品牌名称: q_id={q_id}, brand={final_brand}")
+            # 构建INSERT语句，插入所有字段
+            sql = """
+            INSERT INTO geo_answer_label (
+                q_id, phone_model, answer_id, brand, layer, reason, 
+                create_time, update_time, model_platform, 
+                tag_1, tag_2, tag_3, tag_4, tag_5, tag_6, 
+                sentiment, is_standard_brand, is_standard_product, is_scan
+            ) VALUES (
+                %s, %s, %s, %s, %s, %s, 
+                %s, %s, %s, 
+                %s, %s, %s, %s, %s, %s, 
+                %s, %s, %s, %s
+            )
+            """
             
-            if final_product:
-                updates.append("phone_model = %s")
-                params.append(final_product)
-                logger.info(f"更新产品名称: q_id={q_id}, product={final_product}")
+            # 准备参数，使用原始数据中的字段值
+            params = [
+                q_id,                    # q_id
+                final_product,           # phone_model (使用最终的产品名称)
+                original_data.get('answer_id') if original_data else None,  # answer_id
+                final_brand,             # brand (使用最终的品牌名称)
+                original_data.get('layer', 0) if original_data else 0,      # layer
+                original_data.get('reason', '') if original_data else '',   # reason
+                None,                    # create_time (使用数据库默认值)
+                None,                    # update_time (使用数据库默认值)
+                original_data.get('model_platform') if original_data else None,  # model_platform
+                original_data.get('tag_1') if original_data else None,      # tag_1
+                original_data.get('tag_2') if original_data else None,      # tag_2
+                original_data.get('tag_3') if original_data else None,      # tag_3
+                original_data.get('tag_4') if original_data else None,      # tag_4
+                original_data.get('tag_5') if original_data else None,      # tag_5
+                original_data.get('tag_6') if original_data else None,      # tag_6
+                original_data.get('sentiment') if original_data else None,  # sentiment
+                is_standard_brand,       # is_standard_brand
+                is_standard_product,     # is_standard_product
+                1                        # is_scan (标记为已扫描)
+            ]
             
-            if updates:
-                # 构建SQL语句
-                sql_parts = []
-                for update in updates:
-                    if update.endswith("= %s"):
-                        # 这是参数化的字段
-                        sql_parts.append(update)
-                    else:
-                        # 这是直接的字段赋值
-                        sql_parts.append(update)
-                
-                sql = f"""
-                UPDATE geo_answer_label 
-                SET {', '.join(sql_parts)}, update_time = CURRENT_TIMESTAMP
-                WHERE q_id = %s AND brand = %s AND phone_model = %s
-                """
-                
-                # 添加q_id、brand、phone_model参数
-                params.append(q_id)
-                params.append(original_brand)
-                params.append(original_product)
-                
-                # 执行更新
-                self.db_manager.execute_update(sql, tuple(params))
-                logger.info(f"归一化状态和名称更新成功: q_id={q_id}, brand={final_brand}, product={final_product}")
-            else:
-                logger.info(f"无需更新归一化状态: q_id={q_id}")
+            # 执行插入
+            self.db_manager.execute_update(sql, tuple(params))
+            logger.info(f"归一化状态和名称插入成功: q_id={q_id}, brand={final_brand}, product={final_product}")
                 
         except Exception as e:
-            logger.error(f"更新归一化状态失败: q_id={q_id}, {e}")
+            logger.error(f"插入归一化状态失败: q_id={q_id}, {e}")
     
     def close(self):
         """关闭资源"""

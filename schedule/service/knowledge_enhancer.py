@@ -563,7 +563,7 @@ class KnowledgeEnhancer:
             
             # 2. 再插入新记录
             insert_sql = """
-            INSERT INTO geo_answer_label_test_standard (
+            INSERT INTO geo_answer_label (
                 q_id, phone_model, answer_id, brand, layer, reason, 
                 create_time, update_time, model_platform, 
                 tag_1, tag_2, tag_3, tag_4, tag_5, tag_6, 

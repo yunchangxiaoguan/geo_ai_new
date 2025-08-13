@@ -84,7 +84,7 @@ def test_update_sql_statements():
     try:
         # 标准化状态更新SQL
         standardization_sql = """
-        UPDATE geo_answer_label_test_standard 
+        UPDATE geo_answer_label 
         SET is_standard = %s, update_time = CURRENT_TIMESTAMP 
         WHERE q_id = %s AND brand = %s AND phone_model = %s AND answer_id = %s
         """
@@ -94,7 +94,7 @@ def test_update_sql_statements():
         
         # 扫描状态更新SQL
         scan_sql = """
-        UPDATE geo_answer_label_test_standard 
+        UPDATE geo_answer_label 
         SET is_scan = %s, update_time = CURRENT_TIMESTAMP 
         WHERE q_id = %s AND brand = %s AND phone_model = %s AND answer_id = %s
         """

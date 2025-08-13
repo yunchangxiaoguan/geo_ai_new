@@ -118,6 +118,13 @@ class KnowledgeEnhancer:
             
             if not brand_needs_enhancement and not product_needs_enhancement:
                 logger.info(f"品牌和产品都已归一化，跳过处理: q_id={q_id}")
+                # 即使跳过处理，也要更新扫描状态，避免重复查询
+                try:
+                    self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
+                    logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+                except Exception as e:
+                    logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
+                
                 return {
                     "success": True,
                     "enhanced": False,
@@ -218,7 +225,9 @@ class KnowledgeEnhancer:
             
             # 5. 更新归一化状态和归一化后的品牌产品名称
             self._update_standardization_status(
-                q_id=q_id, 
+                q_id=q_id,
+                original_brand=brand,
+                original_product=product,
                 brand_needs_enhancement=brand_needs_enhancement, 
                 product_needs_enhancement=product_needs_enhancement, 
                 brand_similar=brand_similar, 
@@ -227,6 +236,13 @@ class KnowledgeEnhancer:
                 standardized_product=standardized_product,
                 enhanced_info=enhanced_info
             )
+            
+            # 6. 更新扫描状态，标记为已扫描，避免重复处理
+            try:
+                self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
+                logger.info(f"更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+            except Exception as e:
+                logger.error(f"更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {e}")
             
             return {
                 "success": True,
@@ -241,6 +257,13 @@ class KnowledgeEnhancer:
             
         except Exception as e:
             logger.error(f"处理单条记录失败: q_id={q_id}, {e}")
+            # 即使处理失败，也要更新扫描状态，避免重复处理
+            try:
+                self.db_manager.update_scan_status(q_id, brand, phone_model, is_scan=1)
+                logger.info(f"处理失败后更新扫描状态成功: q_id={q_id}, brand={brand}, phone_model={phone_model}")
+            except Exception as scan_error:
+                logger.error(f"处理失败后更新扫描状态失败: q_id={q_id}, brand={brand}, phone_model={phone_model}, {scan_error}")
+            
             return {
                 "success": False,
                 "enhanced": False,
@@ -470,12 +493,14 @@ class KnowledgeEnhancer:
                 }
             }
     
-    def _update_standardization_status(self, q_id: str, brand_needs_enhancement: bool, product_needs_enhancement: bool, brand_similar: bool, product_similar: bool, standardized_brand: str = "", standardized_product: str = "", enhanced_info: Optional[Dict[str, Any]] = None):
+    def _update_standardization_status(self, q_id: str, original_brand: str, original_product: str, brand_needs_enhancement: bool, product_needs_enhancement: bool, brand_similar: bool, product_similar: bool, standardized_brand: str = "", standardized_product: str = "", enhanced_info: Optional[Dict[str, Any]] = None):
         """
         更新归一化状态和归一化后的品牌产品名称
         
         Args:
             q_id: 问题ID
+            original_brand: 原始品牌名称
+            original_product: 原始产品名称
             brand_needs_enhancement: 品牌是否需要增强
             product_needs_enhancement: 产品是否需要增强
             brand_similar: 品牌是否找到相似向量
@@ -544,11 +569,13 @@ class KnowledgeEnhancer:
                 sql = f"""
                 UPDATE geo_answer_label 
                 SET {', '.join(sql_parts)}, update_time = CURRENT_TIMESTAMP
-                WHERE q_id = %s
+                WHERE q_id = %s AND brand = %s AND phone_model = %s
                 """
                 
-                # 添加q_id参数
+                # 添加q_id、brand、phone_model参数
                 params.append(q_id)
+                params.append(original_brand)
+                params.append(original_product)
                 
                 # 执行更新
                 self.db_manager.execute_update(sql, tuple(params))

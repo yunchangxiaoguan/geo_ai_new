@@ -191,7 +191,9 @@
             `tag_6` VARCHAR(128) NULL COMMENT '标签6',
             `sentiment` INT NULL COMMENT '情感',
             `is_standard_brand` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）',
-            `is_standard_product` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）'            ) 
+            `is_standard_product` TINYINT NOT NULL DEFAULT "0" COMMENT '是否归一（1：归一，0：未归一）' 
+            `is_scan` TINYINT NOT NULL DEFAULT "0" COMMENT '是否扫描（1：已扫描，0：未扫描）'
+           ) 
 
 3. 大模型联网
     ARK_API_KEY = '381fb370-0514-4b27-931e-6de4bf77fdd6'

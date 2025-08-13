@@ -217,7 +217,7 @@ class KnowledgeEnhancer:
                 # 确保有品牌信息
                 enhancement_brand = standardized_brand or brand
                 if not enhancement_brand or enhancement_brand.strip() == "":
-                    logger.warning(f"产品向量库增强需要品牌信息，但品牌为空: product={standardized_product}")
+                    logger.warning(f"产品向量库增强需要品牌信息，但品牌为空: phone_model={phone_model}")
                 else:
                     enhanced_info = self._enhance_product_knowledge(enhancement_brand, standardized_product, reason)
                     if enhanced_info:
@@ -227,7 +227,7 @@ class KnowledgeEnhancer:
             self._update_standardization_status(
                 q_id=q_id,
                 original_brand=brand,
-                original_product=product,
+                original_product=phone_model,
                 brand_needs_enhancement=brand_needs_enhancement, 
                 product_needs_enhancement=product_needs_enhancement, 
                 brand_similar=brand_similar, 

@@ -466,7 +466,7 @@ class KnowledgeEnhancer:
         
         try:
             # 处理未归一化数据
-            result = self.process_unstandardized_data(batch_size=100)
+            result = self.process_unstandardized_data(batch_size=1000)
             
             # 记录执行结果
             execution_info = {

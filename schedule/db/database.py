@@ -3,7 +3,7 @@ import numpy as np
 from typing import List, Dict, Any, Optional
 from qdrant_client import QdrantClient
 from qdrant_client.grpc import PayloadSchemaType
-from qdrant_client.http.models import ScalarQuantizationConfig, ScalarType, ScalarQuantization
+
 from qdrant_client.models import Distance, VectorParams
 import pymysql
 from pymysql.cursors import DictCursor

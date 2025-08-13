@@ -1,16 +1,17 @@
 import os
 import json
 import logging
+import requests
+import uuid
 from typing import List, Dict, Any, Optional
 from openai import OpenAI
-import numpy as np
 
 try:
     from ..config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
-    from ..config.llm_config_loader import get_openai_config, get_embedding_config, get_api_key, get_base_url
+    from ..config.llm_config_loader import get_openai_config, get_embedding_config, get_token_monitor_config, get_api_key, get_base_url
 except ImportError:
     from schedule.config.prompt_loader import get_system_prompt, format_user_prompt, get_model_config
-    from schedule.config.llm_config_loader import get_openai_config, get_embedding_config, get_api_key, get_base_url
+    from schedule.config.llm_config_loader import get_openai_config, get_embedding_config, get_token_monitor_config, get_api_key, get_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -27,10 +28,12 @@ class LLMService:
         self.environment = environment
         self.client = None
         self.embedding_url = None
+        self.token_monitor_url = None
         
         # 从配置文件加载配置
         self.openai_config = get_openai_config(environment)
         self.embedding_config = get_embedding_config(environment)
+        self.token_monitor_config = get_token_monitor_config(environment)
         
         # 获取模型名称
         self.model = self.openai_config.get("model")
@@ -40,6 +43,9 @@ class LLMService:
         
         # 初始化嵌入模型
         self.init_embedding_model()
+        
+        # 初始化Token监控
+        self.init_token_monitor()
     
     def init_openai_client(self):
         """初始化OpenAI客户端"""
@@ -82,6 +88,19 @@ class LLMService:
             logger.info(f"向量服务初始化成功 (环境: {self.environment})")
         except Exception as e:
             logger.error(f"向量服务初始化失败: {e}")
+            raise
+    
+    def init_token_monitor(self):
+        """初始化Token监控"""
+        try:
+            # 从配置文件获取Token监控URL
+            self.token_monitor_url = self.token_monitor_config.get("url")
+            if not self.token_monitor_url:
+                raise ValueError("Token监控URL未配置")
+            
+            logger.info(f"Token监控初始化成功 (环境: {self.environment})")
+        except Exception as e:
+            logger.error(f"Token监控初始化失败: {e}")
             raise
     
     def get_text_embedding(self, text: str) -> List[float]:
@@ -164,6 +183,9 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 2000)
             )
+            logger.info(f"llm keyWord result is: {completion}")         
+            # 监控Token使用情况
+            self._monitor_token_usage(completion)
             
             response_content = completion.choices[0].message.content
             
@@ -215,6 +237,9 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 50)
             )
+            logger.info(f"llm standardize brand  result is: {completion}")         
+            # 监控Token使用情况
+            self._monitor_token_usage(completion)
             
             standardized_name = completion.choices[0].message.content.strip()
             logger.info(f"品牌名称标准化: {brand} -> {standardized_name}")
@@ -249,6 +274,9 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 100)
             )
+            logger.info(f"llm standardize product result is: {completion}")         
+            # 监控Token使用情况
+            self._monitor_token_usage(completion)
             
             standardized_name = completion.choices[0].message.content.strip()
             logger.info(f"产品名称标准化: {product} -> {standardized_name}")
@@ -283,6 +311,9 @@ class LLMService:
                 temperature=model_config.get("temperature", 0.1),
                 max_tokens=model_config.get("max_tokens", 200)
             )
+            logger.info(f"llm keyWord result is: {completion}")
+            # 监控Token使用情况
+            self._monitor_token_usage(completion)
             
             keywords_text = completion.choices[0].message.content.strip()
             keywords = [kw.strip() for kw in keywords_text.split(',') if kw.strip()]
@@ -300,3 +331,73 @@ class LLMService:
         """获取当前时间戳"""
         from datetime import datetime
         return datetime.now().isoformat()
+    
+    def _monitor_token_usage(self, completion) -> bool:
+        """
+        监控Token使用情况
+        
+        Args:
+            completion: OpenAI API响应对象
+            
+        Returns:
+            是否成功发送监控数据
+        """
+        try:
+            # 从completion对象中提取使用信息
+            usage = completion.usage
+            
+            # 检查usage是否存在
+            if usage is None:
+                logger.warning("Token使用信息为空，跳过监控")
+                return False
+            
+            # 检查usage对象是否有必要的属性
+            if not hasattr(usage, 'total_tokens') or not hasattr(usage, 'prompt_tokens') or not hasattr(usage, 'completion_tokens'):
+                logger.warning("Token使用信息不完整，跳过监控")
+                return False
+            
+            # 构建监控数据
+            import time
+            current_timestamp = int(time.time())
+            
+            monitor_data = {
+                "type": self.token_monitor_config.get("type", 42),
+                "content": {
+                    "id": str(uuid.uuid4()),
+                    "created": current_timestamp,
+                    "model": self.model,
+                    "object": "chat.completion",
+                    "usage": {
+                        "total_tokens": usage.total_tokens,
+                        "total_characters": 0,
+                        "prompt_tokens": usage.prompt_tokens,
+                        "completion_tokens": usage.completion_tokens,
+                        "prompt_tokens_details": {
+                            "cached_tokens": 0  # 可以根据实际情况调整
+                        }
+                    },
+                    "base_resp": {
+                        "status_code": 0,
+                        "status_msg": ""
+                    }
+                }
+            }
+            
+            # 发送监控数据
+            response = requests.post(
+                self.token_monitor_url,
+                data=json.dumps(monitor_data),
+                headers={'Content-Type': 'application/json'},
+                timeout=self.token_monitor_config.get("timeout", 10)
+            )
+            
+            if response.status_code == 200:
+                logger.info(f"Token使用监控成功: total_tokens={usage.total_tokens}, prompt_tokens={usage.prompt_tokens}, completion_tokens={usage.completion_tokens}")
+                return True
+            else:
+                logger.warning(f"Token使用监控失败: status_code={response.status_code}, response={response.text}")
+                return False
+                
+        except Exception as e:
+            logger.error(f"Token使用监控异常: {e}")
+            return False

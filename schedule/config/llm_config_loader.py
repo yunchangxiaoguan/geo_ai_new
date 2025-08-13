@@ -67,6 +67,11 @@ class LLMConfigLoader:
                 "vector_size": 768,
                 "timeout": 15.0
             },
+            "token_monitor": {
+                "url": "http://intrest.llm.mediaforce.cn/api/llm/token/monitor",
+                "timeout": 10.0,
+                "type": 42
+            },
             "environment": {
                 "test": {"log_level": "INFO"},
                 "prod": {"log_level": "WARNING"}
@@ -88,6 +93,10 @@ class LLMConfigLoader:
     def get_embedding_config(self) -> Dict[str, Any]:
         """获取向量化服务配置"""
         return self.config.get("embedding", {})
+    
+    def get_token_monitor_config(self) -> Dict[str, Any]:
+        """获取Token监控配置"""
+        return self.config.get("token_monitor", {})
     
     def get_environment_config(self) -> Dict[str, Any]:
         """获取环境配置"""
@@ -118,7 +127,7 @@ class LLMConfigLoader:
     def validate_config(self) -> bool:
         """验证配置"""
         try:
-            required_sections = ["openai", "embedding"]
+            required_sections = ["openai", "embedding", "token_monitor"]
             for section in required_sections:
                 if section not in self.config:
                     logger.error(f"缺少必需的配置部分: {section}")
@@ -136,6 +145,12 @@ class LLMConfigLoader:
             embedding_config = self.get_embedding_config()
             if "url" not in embedding_config:
                 logger.error("向量化配置缺少必需字段: url")
+                return False
+            
+            # 验证Token监控配置
+            token_monitor_config = self.get_token_monitor_config()
+            if "url" not in token_monitor_config:
+                logger.error("Token监控配置缺少必需字段: url")
                 return False
             
             logger.info("LLM配置验证通过")
@@ -184,6 +199,11 @@ def get_embedding_config(environment: str = "test") -> Dict[str, Any]:
     """获取向量化服务配置"""
     loader = get_llm_config_loader(environment)
     return loader.get_embedding_config()
+
+def get_token_monitor_config(environment: str = "test") -> Dict[str, Any]:
+    """获取Token监控配置"""
+    loader = get_llm_config_loader(environment)
+    return loader.get_token_monitor_config()
 
 def get_api_key(environment: str = "test") -> str:
     """获取API密钥"""

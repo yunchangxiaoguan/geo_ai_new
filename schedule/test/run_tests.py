@@ -19,6 +19,7 @@ try:
         run_all_logic_tests,
         run_all_schedule_tests,
         run_all_update_tests,
+        run_all_token_monitor_tests,
         ScheduleTester
     )
 except ImportError:
@@ -29,6 +30,7 @@ except ImportError:
         run_all_logic_tests,
         run_all_schedule_tests,
         run_all_update_tests,
+        run_all_token_monitor_tests,
         ScheduleTester
     )
 
@@ -63,6 +65,12 @@ def run_update_tests() -> bool:
     print("=" * 60)
     return run_all_update_tests()
 
+def run_token_monitor_tests() -> bool:
+    """运行Token监控测试"""
+    print("🚀 运行Token监控测试")
+    print("=" * 60)
+    return run_all_token_monitor_tests()
+
 def run_all_tests(environment: str = "test") -> Dict[str, bool]:
     """运行所有测试"""
     print("🚀 运行所有测试")
@@ -85,6 +93,10 @@ def run_all_tests(environment: str = "test") -> Dict[str, bool]:
     # 运行更新逻辑测试
     print("\n🔄 4. 更新逻辑测试")
     results['update_tests'] = run_update_tests()
+    
+    # 运行Token监控测试
+    print("\n📊 5. Token监控测试")
+    results['token_monitor_tests'] = run_token_monitor_tests()
     
     return results
 
@@ -119,7 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description="运行定时服务测试")
     parser.add_argument(
         "--test-type",
-        choices=["prompt", "logic", "schedule", "update", "all"],
+        choices=["prompt", "logic", "schedule", "update", "token_monitor", "all"],
         default="all",
         help="测试类型 (默认: all)"
     )
@@ -156,6 +168,9 @@ def main():
         elif args.test_type == "update":
             success = run_update_tests()
             results = {"update_tests": success}
+        elif args.test_type == "token_monitor":
+            success = run_token_monitor_tests()
+            results = {"token_monitor_tests": success}
         else:  # all
             results = run_all_tests(args.environment)
         

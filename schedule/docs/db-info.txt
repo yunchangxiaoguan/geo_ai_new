@@ -222,6 +222,37 @@
         if hasattr(completion, "references"):
             print(completion.references)
 
+        大模型接口响应结果如下：
+            {
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "index": 0,
+                        "logprobs": null,
+                        "message": {
+                            "content": "小米",
+                            "role": "assistant"
+                        }
+                    }
+                ],
+                "created": 1755063965,
+                "id": "021755063939265468acb569917c4c5802c85b13f790ccb4512e2",
+                "model": "doubao-1-5-pro-32k-250115",
+                "service_tier": "default",
+                "object": "chat.completion",
+                "usage": {
+                    "completion_tokens": 1185,
+                    "prompt_tokens": 32,
+                    "total_tokens": 1217,
+                    "prompt_tokens_details": {
+                        "cached_tokens": 0
+                    },
+                    "completion_tokens_details": {
+                        "reasoning_tokens": 0
+                    }
+                }
+            }
+
 4. 文本生成向量
     注意：title 传空值即可
     - 请求样例如下：
@@ -248,3 +279,36 @@
     response = requests.request("POST", url, headers=headers, data=payload)
 
     print(response.text["content"])
+
+5. 大模型 Token 消耗监控
+    - 请求样例如下：
+    import requests
+    import json
+
+    url = "http://intrest.llm.mediaforce.cn/api/llm/token/monitor"
+
+    payload = json.dumps({
+    "type": 42,
+    "content": {
+        "id": "0371360ce29fb3912bd7a57466536bc0",
+        "created": 1730282252,
+        "model": "abab6.5s-chat",
+        "object": "chat.completion",
+        "usage": {
+            "total_tokens": 741,
+            "total_characters": 0,
+            "prompt_tokens": 629,
+            "completion_tokens": 112,
+            "prompt_tokens_details": {
+                "cached_tokens": 2189
+            }
+        },
+        "base_resp": {
+            "status_code": 0,
+            "status_msg": ""
+        }
+    }
+    })
+
+    response = requests.request("POST", url, data=payload)
+    print(response.text)

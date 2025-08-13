@@ -13,6 +13,12 @@
     "timeout": 15.0,
     "description": "文本向量化服务配置"
   },
+  "token_monitor": {
+    "url": "http://intrest.llm.mediaforce.cn/api/llm/token/monitor",
+    "timeout": 10.0,
+    "type": 42,
+    "description": "Token使用监控接口配置"
+  },
   "environment": {
     "test": {
       "description": "测试环境配置",

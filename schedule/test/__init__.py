@@ -44,6 +44,19 @@ from .test_update_logic import (
     run_all_update_tests
 )
 
+# 导出分别逻辑测试
+from .test_separate_logic import (
+    test_brand_logic,
+    test_product_logic,
+    test_integration_logic,
+    run_all_separate_tests
+)
+
+# 导出Token监控测试
+from .test_token_monitor import (
+    run_all_token_monitor_tests
+)
+
 __all__ = [
     # 提示词测试
     "test_prompt_loader",
@@ -73,5 +86,14 @@ __all__ = [
     # 更新逻辑测试
     "test_update_logic",
     "test_sql_generation",
-    "run_all_update_tests"
+    "run_all_update_tests",
+    
+    # 分别逻辑测试
+    "test_brand_logic",
+    "test_product_logic",
+    "test_integration_logic",
+    "run_all_separate_tests",
+    
+    # Token监控测试
+    "run_all_token_monitor_tests"
 ]

@@ -38,15 +38,15 @@ class DatabaseManager:
             self.qdrant_host = "http://192.168.67.191:6333"
             self.doris_host = "192.168.67.140"
             self.doris_port = 9030
-            self.doris_user = "data_product"
-            self.doris_password = "data_product@create"
+            self.doris_user = "bfd_geo_normal"
+            self.doris_password = "bfd_geo@data"
             self.doris_database = "bfd_geo_data_v1"
         else:  # test
             self.qdrant_host = "http://192.168.67.131:6333"
             self.doris_host = "192.168.67.140"
             self.doris_port = 9030
-            self.doris_user = "data_product"
-            self.doris_password = "data_product@create"
+            self.doris_user = "bfd_geo_normal"
+            self.doris_password = "bfd_geo@data"
             self.doris_database = "mf_data_product_test"
     
     def init_qdrant_client(self):

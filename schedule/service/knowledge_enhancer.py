@@ -545,7 +545,7 @@ class KnowledgeEnhancer:
             
             # 构建INSERT语句，插入所有字段
             sql = """
-            INSERT INTO geo_answer_label (
+            INSERT INTO geo_answer_label_test_standard (
                 q_id, phone_model, answer_id, brand, layer, reason, 
                 create_time, update_time, model_platform, 
                 tag_1, tag_2, tag_3, tag_4, tag_5, tag_6, 

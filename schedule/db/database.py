@@ -152,7 +152,7 @@ class DatabaseManager:
                        create_time, update_time, model_platform, 
                        tag_1, tag_2, tag_3, tag_4, tag_5, tag_6, 
                        sentiment, is_standard_brand, is_standard_product
-                FROM geo_answer_label 
+                FROM geo_answer_label_test_standard 
                 WHERE (is_standard_brand = 0 OR is_standard_product = 0) and is_scan = 0
                 ORDER BY create_time DESC 
                 LIMIT %s
@@ -196,7 +196,7 @@ class DatabaseManager:
         try:
             with self.doris_client.cursor() as cursor:
                 sql = """
-                UPDATE geo_answer_label 
+                UPDATE geo_answer_label_test_standard 
                 SET is_standard = %s, update_time = CURRENT_TIMESTAMP 
                 WHERE q_id = %s AND brand = %s AND phone_model = %s
                 """
@@ -220,7 +220,7 @@ class DatabaseManager:
         try:
             with self.doris_client.cursor() as cursor:
                 sql = """
-                UPDATE geo_answer_label 
+                UPDATE geo_answer_label_test_standard 
                 SET is_scan = %s, update_time = CURRENT_TIMESTAMP 
                 WHERE q_id = %s AND brand = %s AND phone_model = %s
                 """

@@ -543,8 +543,26 @@ class KnowledgeEnhancer:
                     is_standard_product = 1
                     logger.info(f"产品大模型增强成功，设置归一化状态: q_id={q_id}, product={final_product}")
             
-            # 构建INSERT语句，插入所有字段
-            sql = """
+            # 1. 先删除原记录
+            delete_sql = """
+            DELETE FROM geo_answer_label 
+            WHERE q_id = %s AND phone_model = %s AND answer_id = %s AND brand = %s
+            """
+            try:
+                # 准备删除参数
+                delete_params = [
+                    q_id,
+                    original_data.get('phone_model', '') if original_data else '',
+                    original_data.get('answer_id') if original_data else None,
+                    original_data.get('brand', '') if original_data else ''
+                ]
+                self.db_manager.execute_update(delete_sql, tuple(delete_params))
+                logger.info(f"删除原记录成功: q_id={q_id}, phone_model={delete_params[1]}, answer_id={delete_params[2]}, brand={delete_params[3]}")
+            except Exception as e:
+                logger.warning(f"删除原记录失败或记录不存在: q_id={q_id}, phone_model={original_data.get('phone_model', '') if original_data else ''}, answer_id={original_data.get('answer_id') if original_data else None}, brand={original_data.get('brand', '') if original_data else ''}, {e}")
+            
+            # 2. 再插入新记录
+            insert_sql = """
             INSERT INTO geo_answer_label_test_standard (
                 q_id, phone_model, answer_id, brand, layer, reason, 
                 create_time, update_time, model_platform, 
@@ -558,8 +576,8 @@ class KnowledgeEnhancer:
             )
             """
             
-            # 准备参数，使用原始数据中的字段值
-            params = [
+            # 准备插入参数，使用原始数据中的字段值
+            insert_params = [
                 q_id,                    # q_id
                 final_product,           # phone_model (使用最终的产品名称)
                 original_data.get('answer_id') if original_data else None,  # answer_id
@@ -582,8 +600,8 @@ class KnowledgeEnhancer:
             ]
             
             # 执行插入
-            self.db_manager.execute_update(sql, tuple(params))
-            logger.info(f"归一化状态和名称插入成功: q_id={q_id}, brand={final_brand}, product={final_product}")
+            self.db_manager.execute_update(insert_sql, tuple(insert_params))
+            logger.info(f"归一化状态和名称删除后插入成功: q_id={q_id}, brand={final_brand}, product={final_product}")
                 
         except Exception as e:
             logger.error(f"插入归一化状态失败: q_id={q_id}, {e}")

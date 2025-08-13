@@ -52,7 +52,7 @@ class DatabaseManager:
     def init_qdrant_client(self):
         """初始化Qdrant客户端"""
         try:
-            self.qdrant_client = QdrantClient(url=self.qdrant_host, check_compatibility=False)
+            self.qdrant_client = QdrantClient(url=self.qdrant_host)
             logger.info(f"Qdrant客户端初始化成功: {self.qdrant_host}")
         except Exception as e:
             logger.error(f"Qdrant客户端初始化失败: {e}")

@@ -20,8 +20,8 @@ class ScheduleConfig:
             "doris": {
                 "host": "192.168.67.140",
                 "port": 9030,
-                "user": "bfd_bmf_normal",
-                "password": "bfd_ibg_mf@168",
+                "user": "bfd_geo_normal",
+                "password": "bfd_geo@data",
                 "database": "bfd_geo_data_v1"
             }
         },
@@ -32,8 +32,8 @@ class ScheduleConfig:
             "doris": {
                 "host": "192.168.67.140",
                 "port": 9030,
-                "user": "bfd_bmf_normal",
-                "password": "bfd_ibg_mf@168",
+                "user": "bfd_geo_normal",
+                "password": "bfd_geo@data",
                 "database": "bfd_geo_data_v1"
             }
         }

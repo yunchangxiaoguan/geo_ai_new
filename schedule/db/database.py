@@ -154,7 +154,7 @@ class DatabaseManager:
                        sentiment, is_standard_brand, is_standard_product
                 FROM geo_answer_label 
                 WHERE (is_standard_brand = 0 OR is_standard_product = 0) and is_scan = 0
-                ORDER BY create_time DESC 
+                ORDER BY create_time ASC 
                 LIMIT %s
                 """
                 cursor.execute(sql, (limit))

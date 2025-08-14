@@ -14,7 +14,7 @@ async def name_stand_from_ol(brand, production):
     headers = {"Content-Type": "application/json"}
     payload = {
         "brand": brand,
-        "production": production
+        "product": production
     }
     async with httpx.AsyncClient(timeout=20) as client:
         try:

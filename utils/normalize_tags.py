@@ -66,7 +66,7 @@ def extract_brand(model: str, brand_type: str = "telephone") -> str:
         "众安保险": ["众安"]
     }
 
-    brand_map = telephone_brand_map if type == "telephone" else default_brand_map
+    brand_map = telephone_brand_map if brand_type == "telephone" else default_brand_map
     model_lower = model.lower()
 
     for brand, keywords in brand_map.items():

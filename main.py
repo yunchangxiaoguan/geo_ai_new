@@ -8,7 +8,7 @@ from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
 from function.tag_sentiment import tag_sent
 from function.article_classify import article_classify
-from function.text_label import TextLabeler
+from function.answer_label import TextLabeler
 from function.article_creater import strategy_creator, article_content_creator
 
 app = FastAPI()

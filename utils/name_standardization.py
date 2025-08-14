@@ -20,6 +20,7 @@ async def name_stand_from_ol(brand, production):
         try:
             response = await client.post(url, headers=headers, json=payload)
             data = response.json()
+            print(data)
             result = {
                 "final_brand": data["final_brand"],
                 "final_product": data["final_product"],
@@ -38,4 +39,4 @@ async def name_stand_from_ol(brand, production):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(name_stand_from_ol("樊登帆书帆软", "asdasd")))
+    print(asyncio.run(name_stand_from_ol("美中宜和妇儿医院", "asdasd")))

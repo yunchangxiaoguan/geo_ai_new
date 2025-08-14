@@ -4,7 +4,7 @@ from typing import List, Dict, Any, Tuple
 
 import pandas as pd
 
-from function.text_label import TextLabeler
+from function.answer_label import TextLabeler
 
 
 async def process_row(

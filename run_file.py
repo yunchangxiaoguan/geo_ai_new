@@ -7,7 +7,7 @@ from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
 from function.search_online import OnlineSearcher
-from function.text_label import TextLabeler
+from function.answer_label import TextLabeler
 from utils.uuid_creater import get_question_uuid
 
 # 清洗非法字符

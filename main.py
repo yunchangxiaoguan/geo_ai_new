@@ -2,6 +2,7 @@ import asyncio
 from typing import Any, Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from function.brand_creator import BrandCreator
@@ -140,17 +141,24 @@ async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
 
 @app.post("/create_article")
 async def create_article(req: ArticleCreateRequest, token: Optional[str] = None):
-    try:
-        result = await article_content_creator(
+    # try:
+    #     result = await article_content_creator(
+    #         brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
+    #         web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
+    #         suggestion=req.suggestion, company_id=req.companyId, token=token
+    #     )
+    #
+    #
+    #     return {"code": 0, "data": result}
+    #
+    # except Exception as e:
+    #     raise HTTPException(status_code=500, detail=str(e))
+    return(StreamingResponse(article_content_creator(
             brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
             web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
             suggestion=req.suggestion, company_id=req.companyId, token=token
-        )
+        ), media_type="text/event-stream"))
 
-        return {"code": 0, "data": result}
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 if __name__ == "__main__":

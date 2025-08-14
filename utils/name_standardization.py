@@ -20,7 +20,6 @@ async def name_stand_from_ol(brand, production):
         try:
             response = await client.post(url, headers=headers, json=payload)
             data = response.json()
-            print(data)
             result = {
                 "final_brand": data["final_brand"],
                 "final_product": data["final_product"],

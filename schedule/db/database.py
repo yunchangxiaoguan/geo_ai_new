@@ -157,7 +157,7 @@ class DatabaseManager:
                 ORDER BY create_time DESC 
                 LIMIT %s
                 """
-                cursor.execute(sql, (limit,))
+                cursor.execute(sql, (limit))
                 results = cursor.fetchall()
                 logger.info(f"获取未归一化数据 {len(results)} 条")
                 return results

@@ -44,7 +44,7 @@ class StrategyRequest(BaseModel):
 
 class ArticleCreateRequest(BaseModel):
     brand: str
-    production: str
+    production: Optional[str] = None
     title: str
     summary: str
     url: str

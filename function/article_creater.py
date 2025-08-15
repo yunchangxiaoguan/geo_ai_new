@@ -16,40 +16,37 @@ logging.basicConfig(level=logging.INFO)
 client = ModelClient()
 async def article_content_creator(
         brand, product, title: str, summary: str, url: str,web_type: str,article_type:str, strategy_title, suggestion,
-        company_id: str, token: Optional[str] = None ):
+        company_id: str, customer_request: Optional[str] = None, token: Optional[str] = None ):
+    if customer_request:
+        prompt = f"""你是一个专业的宣传文案写稿助手，负责根据用户提供的参考信息和编写要求写出合适的宣传文章。
 
-    prompt = (f"""你是一个写稿助手，负责根据用户提供的信息写出合适的宣传文章。最终输出的文章要使用markdown格式，除了文章内容外，不要输出其他无关信息。
+编写要求：
+{customer_request}"""
+    else:
+        prompt = f"你是一个专业的宣传文案写稿助手，负责根据用户提供的参考信息写出合适的宣传文章。"
 
-""")
     brand_info = await get_brand_product_info(brand=brand, product=product, company_id = company_id, token= token)
 
     # TODO 此处在下个版本加入获取文章内容功能。
     messages = [
         {"role": "user", "content": f"""{prompt}
 
-参考文章的标题为：{title}
-参考文章的摘要为：{summary}
-参考文章的url地址为：{url}
-要发文的网站类型是：{web_type}
-要发文的文章内容类型是：{article_type}
-文章编写策略标题是{strategy_title}，策略建议：{suggestion}
-品牌及产品参考信息：{brand_info}"""}
+参考信息：
+1. 参考文章的标题为：{title}
+2. 参考文章的摘要为：{summary}
+3. 参考文章的url地址为：{url}
+4. 要发文的网站类型是：{web_type}
+5. 要发文的文章内容类型是：{article_type}
+6. 文章编写策略方案标题是{strategy_title}，策略建议：{suggestion}
+6. 品牌及产品参考信息：{brand_info}
+
+输出：
+1. 最终输出的文章要使用markdown格式；
+2. 除了文章内容外，不要输出其他无关信息；
+3. 文章完成后，除了文章本身的标题外，再为编写的文章写出四个合适的标题，放在最后，与文章用@@分隔开。
+"""}
     ]
-    # try:
-    #     response = await client.call_model("doubao-online", messages, temperature=0.7)
-    #     if "choices" in response and response["choices"]:
-            # usage = response.get("bot_usage", {}).get("model_usage", [{}])[0]
-            # record_tokens(
-            #     task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
-            #     usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
-            #            'completion_tokens': usage.get('completion_tokens', 0)},
-            #     company_id=company_id, token=token
-            # )
-            # result = response["choices"][0]["message"]["content"]
-            # return result
-    # except Exception as e:
-    #     logger.warning(f"调用模型失败，错误: {e}")
-    #     return f"生成策略名失败, 错误：调用模型失败: {e}"
+
     try:
         first = True
         completion_chunks = []
@@ -70,6 +67,7 @@ async def article_content_creator(
         # 记录token消耗
         if res:
             full_completion = "".join(completion_chunks)
+            print(full_completion)
             completion_token_count = count_tokens_remote(full_completion)
             usage = {
                 'prompt_tokens': prompt_token_count,
@@ -84,7 +82,8 @@ async def article_content_creator(
         raise RuntimeError(f"生成例文失败, 错误：调用模型失败: {e}")
 
 
-async def strategy_creator(brand: str, topic: str, urls: list, company_id: str, token: Optional[str] = None):
+async def strategy_creator(
+        brand: str, topic: str, urls: list, company_id: str, token: Optional[str] = None):
 
     prompt = (f"""针对提升{brand}品牌在{topic}主题的可见性目标，要出三个策略，分别从性能卖点、产品对比、产品推荐三个方向来制定策略，应该如何定义这3个策略的策略标题，以及三个策略分别适合投放的网站类型。
 目前选择投放的网站有：{urls} ,你要判断这些网站所属类型，再将策略标题和网站类型结合起来。   
@@ -127,7 +126,7 @@ async def main():
     web_type = data[1]["web_type"]
     async for result in article_content_creator(
             brand=brand,product=production, title=title, summary=summary, url="https://www.cnblogs.com/cm12345/p/19017507",
-            web_type=web_type, strategy_title=strategy_title, suggestion=suggestion, company_id="1442"
+            web_type=web_type, strategy_title=strategy_title, suggestion=suggestion, company_id="1442", article_type="产品对比"
     ):
         print(result)
 

@@ -52,6 +52,7 @@ class ArticleCreateRequest(BaseModel):
     article_type: str
     strategy_title: str
     suggestion: str
+    customer_request: Optional[str] = None
     companyId: str
 
 
@@ -141,24 +142,19 @@ async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
 
 @app.post("/create_article")
 async def create_article(req: ArticleCreateRequest, token: Optional[str] = None):
-    # try:
-    #     result = await article_content_creator(
-    #         brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
-    #         web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
-    #         suggestion=req.suggestion, company_id=req.companyId, token=token
-    #     )
-    #
-    #
-    #     return {"code": 0, "data": result}
-    #
-    # except Exception as e:
-    #     raise HTTPException(status_code=500, detail=str(e))
-    return(StreamingResponse(article_content_creator(
-            brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
-            web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
-            suggestion=req.suggestion, company_id=req.companyId, token=token
-        ), media_type="text/event-stream"))
+    async def event_stream():
+        try:
+            async for chunk in article_content_creator(
+                brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
+                web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
+                suggestion=req.suggestion, company_id=req.companyId,
+                customer_request=req.customer_request, token=token
+            ):
+                yield chunk
+        except Exception as e:
+            yield f"data: 生成例文失败: {e}\n\n"
 
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
 if __name__ == "__main__":

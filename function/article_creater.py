@@ -15,8 +15,8 @@ logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
 async def article_content_creator(
-        brand, product, title: str, summary: str, url: str,web_type: str,article_type:str, strategy_title, suggestion,
-        company_id: str, customer_request: Optional[str] = None, token: Optional[str] = None ):
+        brand, title: str, summary: str, url: str,web_type: str,article_type:str, strategy_title, suggestion,
+        company_id: str, product: Optional[str] = None, customer_request: Optional[str] = None, token: Optional[str] = None ):
     if customer_request:
         prompt = f"""你是一个专业的宣传文案写稿助手，负责根据用户提供的参考信息和编写要求写出合适的宣传文章。
 
@@ -27,7 +27,7 @@ async def article_content_creator(
 
     brand_info = await get_brand_product_info(brand=brand, product=product, company_id = company_id, token= token)
 
-    # TODO 此处在下个版本加入获取文章内容功能。
+    # TODO 此处在下个版本加入通过url获取文章内容功能。
     messages = [
         {"role": "user", "content": f"""{prompt}
 

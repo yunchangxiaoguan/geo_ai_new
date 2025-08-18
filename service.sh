@@ -32,14 +32,9 @@ stop_service() {
 }
 
 status_service() {
-    if [ -f "$PID_FILE" ]; then
-        PID=$(cat "$PID_FILE")
-        if kill -0 "$PID" 2>/dev/null; then
-            echo "服务正在运行，PID: $PID，端口: $PORT"
-        else
-            echo "PID 文件存在但进程未运行，清理中..."
-            rm -f "$PID_FILE"
-        fi
+    if lsof -i :"$PORT" >/dev/null 2>&1; then
+        PID=$(lsof -t -i :"$PORT")
+        echo "服务正在运行，PID: $PID，端口: $PORT"
     else
         echo "服务未运行（端口: $PORT）"
     fi

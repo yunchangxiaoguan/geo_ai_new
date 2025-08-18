@@ -50,10 +50,10 @@ class TextLabeler:
                 # 校验字段合法性
                 if not isinstance(result, list):
                     raise ValueError("JSON 须为列表类型")
-                for item in result:
-                    temp_result = await name_stand_from_ol(item["brand"], item["model"])
-                    item["brand"] = temp_result['final_brand']
-                    item["model"] = temp_result['final_product']
+                # for item in result:
+                #     temp_result = await name_stand_from_ol(item["brand"], item["model"])
+                #     item["brand"] = temp_result['final_brand']
+                #     item["model"] = temp_result['final_product']
 
                 if label_type == "telephone":
                     for item in result:

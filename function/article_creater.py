@@ -97,13 +97,26 @@ async def article_content_creator(
 async def strategy_creator(
         brand: str, topic: str, urls: list, company_id: str, token: Optional[str] = None):
 
-    prompt = (f"""针对提升{brand}品牌在{topic}主题的可见性目标，要出三个策略，分别从性能卖点、产品对比、产品推荐三个方向来制定策略，应该如何定义这3个策略的策略标题，以及三个策略分别适合投放的网站类型。
-目前选择投放的网站有：{urls} ,你要判断这些网站所属类型，再将策略标题和网站类型结合起来。   
-网站类型可选：门户类网站、新闻类网站、社区论坛类网站、博客与个人网站。
-输出格式为：
-"[{{"strategy_title": "", "description": "123", "web_type": {{"<类型>": "<站点名>"}}}}]
-注意：
-你的返回必须是一个json格式，禁止输出其他多余内容。""")
+    prompt = (f"""针对提升`{brand}`品牌在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：
+1. 性能卖点
+2. 产品对比
+3. 产品推荐
+
+每个策略必须包含：
+- 为该策略生成的方案名（strategy_title）
+- 策略简要描述和建议（description）
+- 对应投放网站类型（web_type），网站类型可选：门户类网站、新闻类网站、社区论坛类网站、博客与个人网站。  
+  规则如下：
+  1. 每个站点只能属于一种类型，不能在不同策略中改类型。  
+  2. 同一种类型可以出现在多个策略中。  
+  3. 每个策略的 web_type 至少包含一个站点。
+  
+根据 {urls} 判断网站类型并生成策略。
+
+输出格式严格为单行 JSON 数组，如下：
+[{{"strategy_title": "", "description": "", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}}]
+
+禁止输出除 JSON 之外的任何内容。""")
 
     messages = [
         {"role": "system", "content": prompt}

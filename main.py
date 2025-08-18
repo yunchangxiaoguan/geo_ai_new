@@ -92,10 +92,10 @@ async def article_content_classify(req: ArticleClassifyRequest, token: Optional[
 @app.post("/brands_questions")
 async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
     try:
-        result1_task = brands_creator.generate_all_brand_info(req.brand, req.companyId, token)
+        result1_task = brands_creator.generate_all_brand_info(brand=req.brand, company_id=req.companyId, token=token)
         result2_task = questions_creator.questions_creator(
             brand_type="step-1", brand=req.brand, url=req.url,
-            company_id=req.companyId, token=req.token
+            company_id=req.companyId, token=token
         )
 
         result1, result2 = await asyncio.gather(result1_task, result2_task)

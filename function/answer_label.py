@@ -41,6 +41,7 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                print(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
@@ -51,9 +52,17 @@ class TextLabeler:
                 if not isinstance(result, list):
                     raise ValueError("JSON 须为列表类型")
                 for item in result:
-                    temp_result = await name_stand_from_ol(item["brand"], item["model"])
-                    item["brand"] = temp_result['final_brand']
-                    item["model"] = temp_result['final_product']
+                    orig_brand, orig_model = item["brand"], item["model"]
+                    temp_result = await name_stand_from_ol(orig_brand, orig_model)
+
+                    item.update({
+                        "original_brand": orig_brand,
+                        "original_model": orig_model,
+                        "brand": temp_result["final_brand"],
+                        "model": temp_result["final_product"],
+                        "is_standard_brand": temp_result.get("is_standard_brand", False),
+                        "is_standard_product": temp_result.get("is_standard_product", False),
+                    })
 
                 if label_type == "telephone":
                     for item in result:

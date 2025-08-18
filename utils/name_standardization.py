@@ -23,8 +23,10 @@ async def name_stand_from_ol(brand, production):
             result = {
                 "final_brand": data["final_brand"],
                 "final_product": data["final_product"],
-                "is_standard_brand": "1" if data["confidence_brand"] > 0 else "0",
-                "is_standard_product": "1" if data["confidence_product"] > 0 else "0"
+                "is_standard_brand": "1" if data["confidence_brand"] > 0
+                                            and data["final_brand"] != brand else "0",
+                "is_standard_product": "1" if data["confidence_product"] > 0
+                                              and data["confidence_product"] != production else "0"
             }
             return result
         except (httpx.HTTPError, json.JSONDecodeError):
@@ -38,4 +40,4 @@ async def name_stand_from_ol(brand, production):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(name_stand_from_ol("Technica（铁三角）", "asdasd")))
+    print(asyncio.run(name_stand_from_ol("北京百分点", "asdasd")))

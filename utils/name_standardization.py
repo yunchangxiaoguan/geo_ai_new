@@ -42,4 +42,4 @@ async def name_stand_from_ol(brand, production):
 
 
 if __name__ == "__main__":
-    print(asyncio.run(name_stand_from_ol("北京大麦微针植发医院", "植发")))
+    print(asyncio.run(name_stand_from_ol("华美", "植发")))

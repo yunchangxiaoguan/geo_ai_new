@@ -97,26 +97,55 @@ async def article_content_creator(
 async def strategy_creator(
         brand: str, topic: str, article_type: list, urls: list, company_id: str, token: Optional[str] = None):
 
-    prompt = (f"""针对提升`{brand}`品牌在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：
-1. {article_type[0]}
-2. {article_type[1]}
-3. {article_type[2]}
+    classify_result = json.loads(await web_classify(urls=urls,company_id=company_id,token=token))
+    web_type_list = list(classify_result.keys())
 
+    prompt = (f"""
+任务：
+针对提升`{brand}`品牌在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：{article_type[0]}、{article_type[1]}、{article_type[2]}。
+应该如何定义这三个策略的标题和适合发布的网站类型？
+
+要求：
 每个策略必须包含：
 - 为该策略生成的方案名（strategy_title）
 - 策略简要描述和建议（description）
-- 对应投放网站类型（web_type），网站类型可选：门户类网站、新闻类网站、社区论坛类网站、博客与个人网站。  
-  规则如下：
-  1. 每个站点只能属于一种类型，不能在不同策略中改类型。  
-  2. 同一种类型可以出现在多个策略中。  
-  3. 每个策略的 web_type 至少包含一个站点。
-  
-根据 {urls} 判断网站类型并生成策略。
+- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选多个你认为合适的类型。  
 
 输出格式严格为单行 JSON 数组，如下：
-[{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}},
-{{"strategy_title": "", "description": "", "article_type": "{article_type[1]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}},
-{{"strategy_title": "", "description": "", "article_type": "{article_type[2]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}}]
+[{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": "<类型>",}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[1]}", "web_type": "<类型>"}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[2]}", "web_type": "<类型>"}}]
+
+禁止输出除 JSON 之外的任何内容。""")
+
+    messages = [
+        {"role": "system", "content": prompt}
+    ]
+
+    try:
+        response = await client.call_model("doubao-1.5-pro", messages, temperature=0.7)
+        if "choices" in response and response["choices"]:
+            record_tokens(
+                task_type=41, task_id=response["id"],
+                created=response["created"], model=response["model"], usage=response["usage"],
+                company_id=company_id, token=token
+            )
+            result1 = response["choices"][0]["message"]["content"]
+            result = expand_web_types_inplace(strategies=result1, websites=classify_result)
+            return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        logger.warning(f"调用模型失败，错误: {e}")
+        return f"生成品牌策略失败, 错误：调用模型失败: {e}"
+
+
+async def web_classify(
+        urls: list, company_id: str, token: Optional[str] = None):
+
+    prompt = (f"""对这些站点进行网站类型分类: {urls}
+可选类型：综合门户类、新闻资讯类、社区论坛类、博客类、社交媒体类。 
+
+输出格式严格为单行 JSON 数组，如下：
+{{"<网站类型>": ["站点1", "站点2"]}}
 
 禁止输出除 JSON 之外的任何内容。""")
 
@@ -136,16 +165,43 @@ async def strategy_creator(
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"生成品牌策略失败, 错误：调用模型失败: {e}"
+        return f"站点分类失败, 错误：调用模型失败: {e}"
+
+
+def expand_web_types_inplace(strategies, websites):
+    """
+    将 strategies 中的 web_type 数组映射为字典形式（就地替换）
+    :param strategies: list，每个元素包含 web_type（类别数组）
+    :param websites: dict，类别 -> 站点数组
+    """
+
+    strategies_list = json.loads(strategies)
+    for strategy in strategies_list:
+        strategy["web_type"] = {
+            k: websites.get(k, []) for k in strategy["web_type"]
+        }
+    return strategies_list
+
 
 async def main():
     title = "6大国内外数据治理核心厂商能力横评"
     summary = "数据治理的 “冰火两重天” 当企业 80% 的人力仍消耗在数据清洗、格式校验等基础工作中时，AI 大模型却在呼喊 “高质量数据喂养”—— 这组矛盾正倒逼数据治理从 “人工规则时代”  …"
     company_id = "1442"
     article_type = ["产品对比", "真实口碑", "产品推荐"]
-    topic = "数据治理"
-    urls = ['博客园', '今日头条']
-    brand = "百分点科技"
+    topic = "游戏电竞"
+    urls = [
+        "搜狐",
+        "PCNow",
+        "个人图书馆",
+        "新浪财经",
+        "头部财经",
+        "网易",
+        "企鹅号",
+        "腾讯网",
+        "ITBear科技资讯",
+        "手机网易网"
+    ]
+    brand = "vivo"
     production = "BD-OS"
     data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
     print(data1)

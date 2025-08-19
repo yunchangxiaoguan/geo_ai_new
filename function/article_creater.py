@@ -95,12 +95,12 @@ async def article_content_creator(
 
 
 async def strategy_creator(
-        brand: str, topic: str, urls: list, company_id: str, token: Optional[str] = None):
+        brand: str, topic: str, article_type: list, urls: list, company_id: str, token: Optional[str] = None):
 
     prompt = (f"""针对提升`{brand}`品牌在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：
-1. 性能卖点
-2. 产品对比
-3. 产品推荐
+1. {article_type[0]}
+2. {article_type[1]}
+3. {article_type[2]}
 
 每个策略必须包含：
 - 为该策略生成的方案名（strategy_title）
@@ -114,7 +114,9 @@ async def strategy_creator(
 根据 {urls} 判断网站类型并生成策略。
 
 输出格式严格为单行 JSON 数组，如下：
-[{{"strategy_title": "", "description": "", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}}]
+[{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[1]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[2]}", "web_type": {{"<类型>": ["<站点名1>", "<站点名2>"]}}}}]
 
 禁止输出除 JSON 之外的任何内容。""")
 
@@ -140,11 +142,12 @@ async def main():
     title = "6大国内外数据治理核心厂商能力横评"
     summary = "数据治理的 “冰火两重天” 当企业 80% 的人力仍消耗在数据清洗、格式校验等基础工作中时，AI 大模型却在呼喊 “高质量数据喂养”—— 这组矛盾正倒逼数据治理从 “人工规则时代”  …"
     company_id = "1442"
+    article_type = ["产品对比", "真实口碑", "产品推荐"]
     topic = "数据治理"
     urls = ['博客园', '今日头条']
     brand = "百分点科技"
     production = "BD-OS"
-    data1 = await strategy_creator(brand, topic, urls, company_id)
+    data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
     print(data1)
     # data = json.loads(data1)
     # strategy_title = data[1]["strategy_title"]

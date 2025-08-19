@@ -39,6 +39,7 @@ class ArticleClassifyRequest(BaseModel):
 class StrategyRequest(BaseModel):
     brand: str
     topic: str
+    article_type: list
     urls: list
     companyId: str
 
@@ -129,9 +130,10 @@ async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
 # 生成优化策略标题接口
 @app.post("/create_strategy_info")
 async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
+
     try:
         result = await strategy_creator(
-            brand=req.brand, topic=req.topic, urls=req.urls, company_id=req.companyId, token=token
+            brand=req.brand, topic=req.topic, article_type=req.article_type, urls=req.urls, company_id=req.companyId, token=token
         )
 
         return {"code": 0, "data": result}

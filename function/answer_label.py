@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from typing import Any
 
 from config.client import ModelClient
@@ -22,6 +23,7 @@ class TextLabeler:
     async def text_label(self, label_type, text: str,  company_id, token = None) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
         prompt = self.prompts.get(label_type)
+        text = re.sub(r"\[.*?\]", "", text)
         messages = [
             # {"role": "system", "content": prompt + " no_think"},  ## 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},
@@ -29,7 +31,7 @@ class TextLabeler:
         ]
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.6)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
             return f"{text}, 调用模型失败: {e}"
 

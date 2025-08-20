@@ -41,7 +41,6 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
-                print(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
@@ -77,6 +76,9 @@ class TextLabeler:
                 return {}
         except Exception as e:
             raise RuntimeError("数据打标失败。") from e
+
+
+# async def clean_text(text):
 
 
 async def main():

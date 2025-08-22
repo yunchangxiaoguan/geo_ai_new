@@ -1,4 +1,4 @@
-# geo项目：对大模型的回答内容进行信息提取和打标
+# geo项目：对大模型的回答内容进行信息提取和打标-主服务
 
 import asyncio
 import json
@@ -7,13 +7,14 @@ from typing import Any
 
 from config.client import ModelClient
 from utils.name_standardization import name_stand_from_ol
-from utils.normalize_tags import normalize_tags, extract_brand
+from utils.normalize_all import normalize_tags, extract_brand
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
+from function.text_sentiment import reason_2_tags, reason_sent
 
 
 class TextLabeler:
-    """文本打标"""
+    """答案文本打标"""
     MODEL_NAME = "doubao-1.5-pro"
 
     def __init__(self):
@@ -23,9 +24,9 @@ class TextLabeler:
     async def text_label(self, label_type, text: str,  company_id, token = None) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
         prompt = self.prompts.get(label_type)
-        text = re.sub(r"\[.*?\]", "", text)
+        text = re.sub(r"\[.*?\]", "", text)  # 清洗掉答案文本中的[...]内容
         messages = [
-            # {"role": "system", "content": prompt + " no_think"},  ## 调用qwen3接口    使用这行。
+            # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},
             {"role": "user", "content": text}
         ]
@@ -54,15 +55,22 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
                 for item in result:
                     orig_brand, orig_model = item["brand"], item["model"]
-                    temp_result = await name_stand_from_ol(orig_brand, orig_model)
+                    temp_brand_result = await name_stand_from_ol(orig_brand, orig_model) # 品牌产品归一处理
+                    temp_tags_result = await reason_2_tags(item['reason'], company_id, token)
+                    if '@@负' in temp_tags_result:
+                        temp_reason_sent_result = 1
+                    else:
+                        temp_reason_sent_result =  await reason_sent(item['reason'], company_id, token) # 提及理由情感分类
 
                     item.update({
                         "original_brand": orig_brand,
                         "original_model": orig_model,
-                        "brand": temp_result["final_brand"],
-                        "model": temp_result["final_product"],
-                        "is_standard_brand": temp_result.get("is_standard_brand", False),
-                        "is_standard_product": temp_result.get("is_standard_product", False),
+                        "brand": temp_brand_result["final_brand"],
+                        "model": temp_brand_result["final_product"],
+                        "is_standard_brand": temp_brand_result.get("is_standard_brand", False),
+                        "is_standard_product": temp_brand_result.get("is_standard_product", False),
+                        "tags": json.loads(temp_tags_result),
+                        "sent": temp_reason_sent_result
                     })
 
                 if label_type == "telephone":

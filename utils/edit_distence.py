@@ -1,3 +1,5 @@
+# 暂未启用，有些逻辑还有问题
+
 def edit_distance(s1: str, s2: str) -> int:
     """
     计算两个字符串的编辑距离（Levenshtein Distance）
@@ -27,8 +29,8 @@ def edit_distance(s1: str, s2: str) -> int:
     return dp[m][n]
 
 
-s1 = "大麦"
-s2 = "大麦"
+s1 = "德明利"
+s2 = "明德"
 
 dist = edit_distance(s1, s2)
 similarity = 1 - dist / max(len(s1), len(s2))  # 归一化相似度（0~1之间）

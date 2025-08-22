@@ -1,3 +1,6 @@
+import re
+
+
 # 标签文字到ID的映射字典
 TAG_MAPPING = {"旗舰机型":"101","中端机型":"102","中低端机型":"103","千元机型":"104","预算有限":"105","性价比高":"106",
                "性能强劲":"107","屏幕清晰":"108","护眼":"109","商务人士":"110","中老年群体":"111","学生群体":"112",
@@ -62,7 +65,7 @@ def extract_brand(model: str, brand_type: str = "telephone") -> str:
         "元保保险": ["元保"],
         "和睦家": ["北京和睦家"],
         "美中宜和": ["北京美中宜和", "北京美中宜和妇儿医院"],
-        "中国平安": ["平安"],
+        "中国平安": ["平安", "平安集团"],
         "众安保险": ["众安"]
     }
 
@@ -75,3 +78,46 @@ def extract_brand(model: str, brand_type: str = "telephone") -> str:
                 return brand
 
     return model
+
+# 暂未使用！
+def normalize_brand(text: str) -> str:
+    text = text.strip()
+    remove_pattern = r'[®™©]+'
+    text = re.sub(remove_pattern, '', text)
+
+    # 规则1：空格保留条件：英文-英文 / 数字-英文 / 英文-数字
+    def space_rule(match):
+        left, right = match.group(1), match.group(2)
+        if (re.match(r'[A-Za-z]', left) and re.match(r'[A-Za-z]', right)) \
+           or (re.match(r'\d', left) and re.match(r'[A-Za-z]', right)) \
+           or (re.match(r'[A-Za-z]', left) and re.match(r'\d', right)):
+            return f"{left} {right}"   # 保留空格
+        else:
+            return f"{left}{right}"    # 去掉空格
+
+    text = re.sub(r'(\S)\s+(\S)', space_rule, text)
+
+    # 规则2 & 3：英文单词首字母大写，单独字母大写
+    def format_word(word):
+        if len(word) == 1 and word.isalpha():  # 单个字母
+            return word.upper()
+        elif word.isalpha():  # 英文单词
+            return word.capitalize()
+        else:
+            return word
+
+    tokens = re.split(r'(\W+)', text)  # 保留分隔符
+    tokens = [format_word(tok) if tok.isalpha() else tok for tok in tokens]
+
+    return "".join(tokens)
+
+
+if __name__ == "__main__":
+    examples = [
+        "vivo z70 ultra",
+        "VIVOZ70 Ultra"
+    ]
+
+    for ex in examples:
+        print(f"原始: {ex}")
+        print(f"规整: {normalize_brand(ex)}\n")

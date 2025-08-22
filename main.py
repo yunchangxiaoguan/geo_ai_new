@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.tag_sentiment import tag_sent
+from function.text_sentiment import tag_sent
 from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.article_creater import strategy_creator, article_content_creator
@@ -28,7 +28,7 @@ class BrandRequest(BaseModel):
     companyId: str
 
 class TagSentRequest(BaseModel):
-    tag: str
+    tags: list
     companyId: str
 
 class ArticleClassifyRequest(BaseModel):
@@ -75,7 +75,7 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
 @app.post("/tag_sent")
 async def tag_sent_endpoint(req: TagSentRequest, token: Optional[str] = None):
     try:
-        result = await tag_sent(req.tag, req.companyId, token)
+        result = await tag_sent(tags=req.tags, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

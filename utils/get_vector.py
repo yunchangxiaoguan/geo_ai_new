@@ -9,7 +9,7 @@ url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 async def get_text_embedding(
     text: str,
     input_id: str = "temp_id",
-    max_retries: int = 3,
+    max_retries: int = 4,
     base_delay: float = 1.0
 ) -> Optional[Any]:
     headers = {"Content-Type": "application/json"}
@@ -42,5 +42,7 @@ async def get_text_embedding(
     # return None
     raise last_exception
 
+async def compute_similarity_from_qdrant(vector: list, collection: str, top_k: int, threshold: int):
+    
 if __name__ == "__main__":
     print(asyncio.run(get_text_embedding("抖音 asdD", "hayy123")))

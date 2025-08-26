@@ -2,6 +2,7 @@ from cgi import print_environ
 import asyncio
 import re
 from contextlib import nullcontext
+from utils.get_vector import get_text_embedding
 
 import httpx
 import json
@@ -42,6 +43,9 @@ async def name_standard_from_ol(brand, production):
 async def name_standard_local(brand, production):
     brand = normalize_text(brand)
     production = normalize_text(production)
+    brand_embed = get_text_embedding(brand)
+    final_brand = 123
+    production_embed = get_text_embedding(production)
 
 
     return brand, production

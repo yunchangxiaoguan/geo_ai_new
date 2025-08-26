@@ -11,7 +11,7 @@ class ModelClient:
         with open(config_file, "r", encoding="utf-8") as f:
             self.config = json.load(f)["models"]
 
-    async def call_model(self, model_name: str, messages: list, temperature: float = 0.7, max_tokens: int = 8192):
+    async def call_model(self, model_name: str, messages: list, temperature: float = None, max_tokens: int = 8192):
         # 非流式调用，一次性返回结果
         if model_name not in self.config:
             raise ValueError(f"模型 {model_name} 不存在配置中")

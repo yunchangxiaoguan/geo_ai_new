@@ -1,16 +1,14 @@
 from cgi import print_environ
 import asyncio
+import re
+from contextlib import nullcontext
+
 import httpx
 import json
-# import numpy as np
-# from qdrant_client import QdrantClient
-# from qdrant_client.grpc import PayloadSchemaType
-# from qdrant_client.http.models import ScalarQuantizationConfig, ScalarType, ScalarQuantization
-# from qdrant_client.models import Distance, VectorParams
 
 url = "http://10.0.32.225:10010/standardize"
 
-async def name_stand_from_ol(brand, production):
+async def name_standard_from_ol(brand, production):
     headers = {"Content-Type": "application/json"}
     payload = {
         "brand": brand,
@@ -41,5 +39,36 @@ async def name_stand_from_ol(brand, production):
             return result
 
 
+async def name_standard_local(brand, production):
+    brand = normalize_text(brand)
+    production = normalize_text(production)
+
+
+    return brand, production
+
+
+def normalize_text(text: str) -> str:
+    # 数字到汉字的映射表
+    num_map = {
+        '0': '零', '1': '一', '2': '二', '3': '三', '4': '四',
+        '5': '五', '6': '六', '7': '七', '8': '八', '9': '九'
+    }
+
+    # 1. 替换数字
+    def replace_num(match):
+        return ''.join(num_map[ch] for ch in match.group())
+
+    text = re.sub(r'\d+', replace_num, text)
+
+    # 2. 英文统一转小写
+    text = text.lower()
+
+    # 3. 去掉所有空格
+    text = text.replace(" ", "")
+
+    return text
+
+
+
 if __name__ == "__main__":
-    print(asyncio.run(name_stand_from_ol("抖音", "植发")))
+    print(asyncio.run(name_standard_local("抖音 asdD", "植发 ABC")))

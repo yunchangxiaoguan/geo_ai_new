@@ -152,7 +152,7 @@ async def strategy_creator(
 每个策略必须包含：
 - 为该策略生成的方案名（strategy_title）
 - 策略简要描述和建议（description）
-- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选多个你认为合适的类型。  
+- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选一个或多个合适的类型。  
 
 输出格式严格为单行 JSON 数组，如下：
 [{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": "<类型>",}},
@@ -185,19 +185,22 @@ async def web_classify(
         urls: list, company_id: str, token: Optional[str] = None):
 
     prompt = (f"""对这些站点进行网站类型分类: {urls}
-可选类型：综合门户类、新闻资讯类、社区论坛类、博客类、社交媒体类。 
+
+可选key值：{{"综合门户类", "新闻资讯类", "社区论坛类", "博客个人网站类", "社交媒体类", "工具类网站"}}
 
 输出格式严格为单行 JSON 数组，如下：
-{{"<网站类型>": ["站点1", "站点2"]}}
+{{key: ["站点1", "站点2"]}}
 
-禁止输出除 JSON 之外的任何内容。""")
+注意：
+- 每个站点只能被分到最符合的**一种**网站类型里；
+- 禁止输出除 JSON 外的任何内容。""")
 
     messages = [
         {"role": "system", "content": prompt}
     ]
 
     try:
-        response = await client.call_model("doubao-1.5-pro", messages, temperature=0.7)
+        response = await client.call_model("doubao-1.5-pro", messages)
         if "choices" in response and response["choices"]:
             record_tokens(
                 task_type=41, task_id=response["id"],
@@ -205,6 +208,8 @@ async def web_classify(
                 company_id=company_id, token=token
             )
             result = response["choices"][0]["message"]["content"]
+            result = {k: v for k, v in json.loads(result).items() if v}  # 去除偶现的空value
+
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
@@ -232,23 +237,25 @@ async def main():
     company_id = "1442"
     article_type = ["测评比较", "真实口碑", "产品推荐"]
     topic = "知识付费"
-    urls = [
-        "搜狐",
-        "企鹅号",
-        "手机网易网",
-        "百家号",
-        "网易",
-        "中华网",
-        "极客网",
-        "哔哩哔哩",
-        "iu9软件商店",
-        "互站网"
+    urls =  [
+    "今日头条",
+    "搜狐网",
+    "安卓软件园",
+    "网易",
+    "排行榜123网",
+    "数码E评",
+    "数码世界",
+    "K哥的严选好物",
+    "什么值得买",
+    "阿毛评测"
     ]
     brand = "百分点"
     production = "BD-OS"
     # data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
+    data1 = await web_classify(urls, "1442")
     data = [{"strategy_title":"百分点知识付费产品测评大比拼","description":"对百分点知识付费产品与市场上其他竞品从课程质量、价格、服务等多方面进行详细测评比较，突出百分点的优势与特色，吸引用户关注。建议在测评中使用客观数据和实际体验，增强可信度。","article_type":"测评比较","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"],"社区论坛类":["哔哩哔哩"]}},{"strategy_title":"真实用户分享：百分点知识付费的惊人效果","description":"收集真实用户使用百分点知识付费产品的体验和评价，以故事的形式呈现出来，让潜在用户感受到产品的实际效果和价值。可以采访不同类型的用户，使口碑更具多样性。","article_type":"真实口碑","web_type":{"社区论坛类":["哔哩哔哩"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}},{"strategy_title":"必选！百分点知识付费产品深度推荐","description":"全面介绍百分点知识付费产品的功能、适用人群、学习收益等，详细阐述产品能为用户带来的好处，引导用户购买。推荐时结合具体案例，让推荐更有说服力。","article_type":"产品推荐","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}}]
-    # print(data1)
+    print(data1)
+    exit(0)
     # data = json.loads(data1)
     strategy_title = data[1]["strategy_title"]
     suggestion = data[1]["description"]

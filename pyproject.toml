@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.10"
 dependencies = [
+    "aiofiles>=24.1.0",
     "bs4>=0.0.2",
     "fastapi~=0.115.6",
     "httpx~=0.28.1",
@@ -12,7 +13,7 @@ dependencies = [
     "pandas~=2.2.3",
     "pydantic~=2.10.4",
     "pymysql>=1.1.2",
-    "qdrant-client>=1.15.1",
+    "qdrant-client==1.12.1",
     "requests>=2.32.4",
     "uvicorn~=0.34.0",
 ]

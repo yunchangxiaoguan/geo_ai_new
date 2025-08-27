@@ -29,8 +29,8 @@ def edit_distance(s1: str, s2: str) -> int:
     return dp[m][n]
 
 
-s1 = "德明利"
-s2 = "明德"
+s1 = "西安大麦"
+s2 = "北京大麦"
 
 dist = edit_distance(s1, s2)
 similarity = 1 - dist / max(len(s1), len(s2))  # 归一化相似度（0~1之间）

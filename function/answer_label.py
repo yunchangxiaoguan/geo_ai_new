@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from config.client import ModelClient
-from utils.name_standardization import name_standard_from_ol
+from utils.name_standardization import name_standard_from_ol, name_standard_local
 from utils.normalize_all import normalize_tags, extract_brand
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
@@ -55,7 +55,8 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
                 for item in result:
                     orig_brand, orig_model = item["brand"], item["model"]
-                    temp_brand_result = await name_standard_from_ol(orig_brand, orig_model)  # 品牌产品归一处理
+                    # temp_brand_result = await name_standard_from_ol(orig_brand, orig_model)  # 品牌产品归一处理
+                    temp_brand_result = await name_standard_local(brand = orig_brand, production=orig_model)
                     temp_tags_result = await reason_2_tags(item['reason'], company_id, token)
                     if '@@负' in temp_tags_result:
                         temp_reason_sent_result = 1

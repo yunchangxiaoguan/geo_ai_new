@@ -138,15 +138,33 @@ async def article_content_creator(
 
 
 async def strategy_creator(
-        brand: str, topic: str, article_type: list, urls: list, company_id: str, token: Optional[str] = None):
+        brand: str, topic: str, article_type: list, urls: list, company_id: str, product: Optional[str] = None, token: Optional[str] = None):
 
     classify_result = json.loads(await web_classify(urls=urls,company_id=company_id,token=token))
     web_type_list = [k for k, v in classify_result.items() if v]
+    if product:
+        prompt = (f"""
+任务：
+针对提升`{brand}`品牌下的产品`{product}`在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：{article_type[0]}、{article_type[1]}、{article_type[2]}。
+应该如何定义这三个策略的标题和确定每个策略适合发布的网站类型？
 
-    prompt = (f"""
+要求：
+每个策略必须包含：
+- 为该策略生成的方案名（strategy_title）
+- 策略简要描述和建议（description）
+- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选一个或多个合适的类型。  
+
+输出格式严格为单行 JSON 数组，如下：
+[{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": "<类型>",}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[1]}", "web_type": "<类型>"}},
+{{"strategy_title": "", "description": "", "article_type": "{article_type[2]}", "web_type": "<类型>"}}]
+
+禁止输出除 JSON 之外的任何内容。""")
+    else:
+        prompt = (f"""
 任务：
 针对提升`{brand}`品牌在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：{article_type[0]}、{article_type[1]}、{article_type[2]}。
-应该如何定义这三个策略的标题和适合发布的网站类型？
+应该如何定义这三个策略的标题和确定每个策略适合发布的网站类型？
 
 要求：
 每个策略必须包含：

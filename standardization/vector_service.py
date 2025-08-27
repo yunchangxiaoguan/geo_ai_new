@@ -7,7 +7,7 @@ class VectorService:
         self.api_url = api_url
         self.logger = logger
 
-    def get_vector(self, input_id, text: str):
+    def get_vector(self, text: str, input_id: str = "112233", ):
         if not text or not text.strip():
             self.logger.warning("输入文本为空，无法生成向量。")
             return None

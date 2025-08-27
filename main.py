@@ -1,6 +1,7 @@
 import asyncio
 from typing import Any, Optional
-
+import traceback
+import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -56,7 +57,7 @@ class ArticleCreateRequest(BaseModel):
     customer_request: Optional[str] = None
     companyId: str
 
-
+logger = logging.getLogger(__name__)
 
 # 答案信息抽取
 @app.post("/label")
@@ -65,10 +66,13 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
         result = await labeler.text_label(req.label_type, req.text, req.companyId, token)
         return {"code": 0, "data": result}
     except ValueError as ve:
+        logger.error(f"ValueError: {ve}\n{traceback.format_exc()}")
         raise HTTPException(status_code=400, detail=str(ve))
     except RuntimeError as re:
+        logger.error(f"RuntimeError: {re}\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=str(re))
     except Exception as e:
+        logger.error(f"Unexpected error: {e}\n{traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 
 # 标签情感分类接口
@@ -167,4 +171,4 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8999, help="服务端口，默认8999")
     args = parser.parse_args()
 
-    uvicorn.run("main:app", host="0.0.0.0", port=args.port)
+    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="debug")

@@ -53,10 +53,11 @@ class TextLabeler:
                 # 校验字段合法性
                 if not isinstance(result, list):
                     raise ValueError("JSON 须为列表类型")
+                result = merge_results(result)
                 for item in result:
                     orig_brand, orig_model = item["brand"], item["model"]
                     # temp_brand_result = await name_standard_from_ol(orig_brand, orig_model)  # 品牌产品归一处理
-                    temp_brand_result = await name_standard_local(brand = orig_brand, production=orig_model)
+                    temp_brand_result = await name_standard_local(brand=orig_brand, production=orig_model)
                     temp_tags_result = await reason_2_tags(item['reason'], company_id, token)
                     if '@@负' in temp_tags_result:
                         temp_reason_sent_result = 1
@@ -89,7 +90,26 @@ class TextLabeler:
             raise RuntimeError("数据打标失败。") from e
 
 
-# async def clean_text(text):
+def merge_results(results):
+    merged = {}
+    for item in results:
+        key = (item["brand"], item["model"])
+        if key not in merged:
+            merged[key] = {
+                "brand": item["brand"],
+                "model": item["model"],
+                "reason": [item["reason"]]
+            }
+        else:
+            merged[key]["reason"].append(item["reason"])
+
+    # 拼接 reason
+    final_results = []
+    for v in merged.values():
+        v["reason"] = "；".join(v["reason"])
+        final_results.append(v)
+
+    return final_results
 
 
 async def main():

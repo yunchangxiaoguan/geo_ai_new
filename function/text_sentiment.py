@@ -41,7 +41,7 @@ async def tag_sent(tags: list, company_id: str, token: Optional[str] = None):
         raise RuntimeError('标签情感判断失败') from e
 
 # 从reason提取tags并判断情感
-async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None) -> list:
+async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None):
     prompt = "任务1：从输入文本中提炼1-6个合适的标签词，标签内容可以是特征、优点、缺点,（数组，元素为字符串，最多6个，去重）。\n任务2：判断每个标签词的情感属于`正/中/负`哪一类，并与标签词用`@@`分隔\n要求：\n1. 输出必须是一个单行json数组；\n2. 禁止输出其他多余内容。"
     messages = [
         {"role": "system", "content": prompt},

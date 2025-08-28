@@ -55,8 +55,9 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
                 result = merge_results(result)
                 for item in result:
-                    orig_brand, orig_model = item["brand"], item["model"]
-                    # temp_brand_result = await name_standard_from_ol(orig_brand, orig_model)  # 品牌产品归一处理
+                    orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
+                    orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
+                    # 名字归一处理
                     temp_brand_result = await name_standard_local(brand=orig_brand, production=orig_model)
                     temp_tags_result = await reason_2_tags(item['reason'], company_id, token)
                     if '@@负' in temp_tags_result:

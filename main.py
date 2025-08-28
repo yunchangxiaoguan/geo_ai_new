@@ -57,6 +57,7 @@ class StrategyRequest(BaseModel):
     article_type: list
     urls: list
     companyId: str
+    product: Optional[str] = None
 
 class ArticleCreateRequest(BaseModel):
     brand: str
@@ -151,7 +152,7 @@ async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
 
     try:
         result = await strategy_creator(
-            brand=req.brand, topic=req.topic, article_type=req.article_type, urls=req.urls, company_id=req.companyId, token=token
+            brand=req.brand, topic=req.topic, article_type=req.article_type, urls=req.urls, product= req.product, company_id=req.companyId, token=token
         )
 
         return {"code": 0, "data": result}

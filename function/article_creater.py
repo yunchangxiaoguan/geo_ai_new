@@ -140,7 +140,7 @@ async def article_content_creator(
 async def strategy_creator(
         brand: str, topic: str, article_type: list, urls: list, company_id: str, product: Optional[str] = None, token: Optional[str] = None):
 
-    classify_result = json.loads(await web_classify(urls=urls,company_id=company_id,token=token))
+    classify_result = await web_classify(urls=urls, company_id=company_id, token=token)
     web_type_list = [k for k, v in classify_result.items() if v]
     if product:
         prompt = (f"""

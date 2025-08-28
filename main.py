@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from contextlib import asynccontextmanager
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
@@ -12,8 +13,21 @@ from function.text_sentiment import tag_sent
 from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.article_creater import strategy_creator, article_content_creator
+from scheduler import start_scheduler_on_startup
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # 启动定时任务
+    scheduler = start_scheduler_on_startup()
+    logger.info("FastAPI 启动完成，定时任务已注册")
+    try:
+        yield
+    finally:
+        # 可以在这里做关闭前的清理工作
+        logger.info("FastAPI 正在关闭，清理资源...")
+
+app = FastAPI(lifespan=lifespan)
+
 labeler = TextLabeler()
 brands_creator = BrandCreator()
 questions_creator = QuestionCreator()
@@ -166,14 +180,10 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
 if __name__ == "__main__":
     import uvicorn
     import argparse
-    from scheduler import start_scheduler
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8999, help="服务端口，默认8999")
     args = parser.parse_args()
 
-    # 启动定时任务调度器
-    start_scheduler()
-
     # 启动接口服务
-    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="info", reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="info")

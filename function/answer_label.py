@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from config.client import ModelClient
-from utils.name_standardization import name_standard_from_ol, name_standard_local
+from utils.name_standardization import name_standard_local
 from utils.normalize_all import normalize_tags, extract_brand
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens

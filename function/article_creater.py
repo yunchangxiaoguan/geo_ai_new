@@ -134,7 +134,7 @@ async def article_content_creator(
 
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        raise RuntimeError(f"生成例文失败, 错误：调用模型失败: {e}")
+        raise RuntimeError('生成例文失败') from e
 
 
 async def strategy_creator(
@@ -196,7 +196,8 @@ async def strategy_creator(
             return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"生成品牌策略失败, 错误：调用模型失败: {e}"
+        # return f"生成品牌策略失败, 错误：调用模型失败: {e}"
+        raise RuntimeError('生成品牌策略失败') from e
 
 
 async def web_classify(
@@ -231,7 +232,7 @@ async def web_classify(
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"站点分类失败, 错误：调用模型失败: {e}"
+        raise RuntimeError ('生成网站类型失败') from e
 
 
 def expand_web_types_inplace(strategies, websites):

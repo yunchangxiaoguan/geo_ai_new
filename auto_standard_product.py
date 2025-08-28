@@ -1,22 +1,40 @@
 import asyncio
 import json
 import os
+import uuid
+import pymysql
 from datetime import datetime, timedelta
-from utils.get_vector import get_text_embedding
 from function.auto_standard import production_auto_standard
-from utils.name_standardization import name_standard_local, normalize_text
+from utils.name_standardization import name_standard_local
+from insert_product_doris2qdrant import insert_vectors_from_doris
 
 
 FAILED_PRODUCT_LOG = "logs/failed_product_records.log"
-PRODUCT_COLLECTION= "product_aliases_0827"
+PRODUCT_TABLE = "geo_product_aliases_test"
 
+# Doris 连接配置
+doris_config = {
+    "host": "192.168.67.140",
+    "port": 9030,  # 默认 MySQL 协议端口
+    "user": "data_product",
+    "password": "data_product@create",
+    "database": "mf_data_product_test"
+}
+
+
+# Qdrant 连接配置
+qdrant_config = {
+        "host": "192.168.67.131",
+        "port": 6333,
+        "collection": "brand_aliases_0828"
+    }
 
 async def auto_insert_failed_products():
     """
     自动读取前一天的失败产品，归一后入库
     """
-    # 计算前一天的日期字符串，例如 "2025-08-26"
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    today = (datetime.now()).strftime("%Y-%m-%d")
 
     if not os.path.exists(FAILED_PRODUCT_LOG):
         print(f"未找到日志文件 {FAILED_PRODUCT_LOG}")
@@ -44,33 +62,78 @@ async def auto_insert_failed_products():
             unique_records[key] = r
 
     print(f"准备处理 {len(unique_records)} 条归一失败的产品记录")
+
+    conn = pymysql.connect(**doris_config)
+    cursor = conn.cursor()
+
     for (input_brand, input_product), record in unique_records.items():
-        speculated_products = [res["payload"]["standard_product"] for res in record.get("top_results", [])]
+        # 跳过空品牌或空产品
+        if not input_brand or not input_product:
+            print(f"[跳过] 品牌或产品字段为空: brand='{input_brand}', product='{input_product}'")
+            continue
+
+        speculated_products = [
+            res.get("payload", {}).get("standard_name")
+            for res in record.get("top_results", [])
+            if res.get("payload") and "standard_name" in res["payload"]
+        ]
+
         try:
-            # 调用归一接口，拿到标准品牌名
-            if input_brand:
-                temp = await name_standard_local(input_brand, production="")
-                final_brand = temp["final_brand"]
-                final_product = await production_auto_standard(final_brand, input_product, speculated_products)
-                # 生成向量
-                product_vector = await get_text_embedding(normalize_text(f"{final_brand} {final_product}"))
-                # 写入向量库（input_brand 作为 alias, final_brand 作为标准名）
-                payload = {
-                    "brand": final_brand,
-                    "standard_product": final_product,
-                    "is_standard": 0
-                }
-                # await insert_into_qdrant(
-                #     collection=BRAND_COLLECTION,
-                #     vector=product_vector,
-                #     payload=payload
-                # )
-                print(f"[成功] {input_product} → {final_product} 已入库")
-            else:
-                print(f"[跳过] 品牌字段为空")
+            # 调用归一接口获取标准品牌名
+            temp = await name_standard_local(input_brand, production="")
+            final_brand = temp.get("final_brand", "").strip()
+            if not final_brand:
+                print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'")
+                continue
+
+            # 调用产品自动归一接口
+            final_product = await production_auto_standard(final_brand, input_product, speculated_products)
+
+            # 检查 alias_name 是否已存在
+            check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s"
+            cursor.execute(check_sql, (input_product,))
+            exists = cursor.fetchone()[0]
+
+            if exists > 0:
+                print(f"[跳过] {input_product} 已存在于 Doris，跳过插入")
+                continue
+
+            # Doris 插入数据
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            insert_sql = f"""
+                INSERT INTO {PRODUCT_TABLE}
+                (uuid, brand_name, alias_name, standard_name, source, is_active, create_time, update_time)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            values = (
+                str(uuid.uuid4()),  # uuid
+                final_brand,  # 标准品牌名
+                input_product,  # alias_name
+                final_product,  # standard_name
+                "自动",  # source
+                1,  # is_active
+                now,  # create_time
+                now  # update_time
+            )
+            cursor.execute(insert_sql, values)
+            conn.commit()
+
+            print(f"[成功] {input_product} → {final_product} 已写入 Doris")
 
         except Exception as e:
-            print(f"[失败] 处理 {input_brand} 出错: {e}")
+            print(f"[错误] 处理 {input_brand} / {input_product} 时出错: {e}")
+
+
+    await insert_vectors_from_doris(
+        doris_config,
+        table_name="geo_product_aliases_test",
+        vector_collection="product_aliases_0828",
+        qdrant_config=qdrant_config,
+        update_date=today
+    )
+
+    cursor.close()
+    conn.close()
 
 
 if __name__ == "__main__":

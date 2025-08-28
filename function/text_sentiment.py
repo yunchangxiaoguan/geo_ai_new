@@ -37,7 +37,8 @@ async def tag_sent(tags: list, company_id: str, token: Optional[str] = None):
             return merged
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"打标失败: {e}"
+        # return f"打标失败: {e}"
+        raise RuntimeError('标签情感判断失败') from e
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None) -> list:
@@ -58,7 +59,8 @@ async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"提取标签失败: {e}"
+        # return f"提取标签失败: {e}"
+        raise RuntimeError('提取标签失败') from e
 
 # 判断reason情感
 async def reason_sent(reason: str, company_id: str, token: Optional[str] = None):
@@ -80,7 +82,8 @@ async def reason_sent(reason: str, company_id: str, token: Optional[str] = None)
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"提及理由情感判断失败: {e}"
+        # return f"提及理由情感判断失败: {e}"
+        raise RuntimeError('提及理由情感判断失败') from e
 
 async def main():
     tags = ["全网监测", "质量不好", "质量一般"]

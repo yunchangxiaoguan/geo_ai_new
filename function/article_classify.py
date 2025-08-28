@@ -51,7 +51,8 @@ key是类型名，value是关于此类型的文章的一些解释说明和定义
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
+        # return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
+        raise RuntimeError('检查品牌及url有效性失败') from e
 
 async def main():
     title = "拍人好看的拍照手机排行榜：2025年用户真实口碑"

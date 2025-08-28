@@ -166,9 +166,14 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
 if __name__ == "__main__":
     import uvicorn
     import argparse
+    from scheduler import start_scheduler
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8999, help="服务端口，默认8999")
     args = parser.parse_args()
 
-    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="debug")
+    # 启动定时任务调度器
+    start_scheduler()
+
+    # 启动接口服务
+    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="info", reload=True)

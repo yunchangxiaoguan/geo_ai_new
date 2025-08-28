@@ -1,21 +1,39 @@
 import asyncio
 import json
 import os
+import uuid
+import pymysql
 from datetime import datetime, timedelta
-from utils.get_vector import get_text_embedding
 from function.auto_standard import brand_auto_standard
-from utils.name_standardization import name_standard_local, normalize_text
+from insert_brand_doris2qdrant import insert_vectors_from_doris
 
 FAILED_BRAND_LOG = "logs/failed_brand_records.log"
-BRAND_COLLECTION = "brand_aliases_0827"
+BRAND_TABLE = "geo_brand_aliases_test"
+
+# Doris 连接配置
+doris_config = {
+    "host": "192.168.67.140",
+    "port": 9030,  # 默认 MySQL 协议端口
+    "user": "data_product",
+    "password": "data_product@create",
+    "database": "mf_data_product_test"
+}
+
+
+# Qdrant 连接配置
+qdrant_config = {
+        "host": "192.168.67.131",
+        "port": 6333,
+        "collection": "brand_aliases_0828"
+    }
 
 
 async def auto_insert_failed_brands():
     """
-    自动读取前一天的失败品牌日志，归一后入库
+    自动读取前一天的失败品牌日志，归一后入库到 Doris
     """
-    # 计算前一天的日期字符串，例如 "2025-08-26"
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    today = datetime.now().strftime("%Y-%m-%d")
 
     if not os.path.exists(FAILED_BRAND_LOG):
         print(f"未找到日志文件 {FAILED_BRAND_LOG}")
@@ -27,8 +45,6 @@ async def auto_insert_failed_brands():
         for line in f:
             try:
                 data = json.loads(line.strip())
-                print(data)
-                # 筛选前一天的记录 + type == "brand"
                 if data.get("time", "").startswith(yesterday) and data.get("type") == "brand":
                     records.append(data)
             except Exception as e:
@@ -46,33 +62,61 @@ async def auto_insert_failed_brands():
 
     print(f"准备处理 {len(unique_records)} 条归一失败的品牌记录")
 
-    # 逐条处理
-    for input_brand, record in unique_records.items():
-        speculated_brands = [res["payload"]["standard_brand"] for res in record.get("top_results", [])]
+    conn = pymysql.connect(**doris_config)
+    cursor = conn.cursor()
 
+    for input_brand, record in unique_records.items():
+        speculated_brands = [res["payload"]["standard_name"] for res in record.get("top_results", [])]
         try:
             # 调用归一接口，拿到标准品牌名
             final_brand = await brand_auto_standard(input_brand, speculated_brands)
 
-            # 生成向量
-            brand_vector = await get_text_embedding(normalize_text(f"{final_brand}"))
+            # 先查询 alias_name 是否已存在
+            check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s"
+            cursor.execute(check_sql, (input_brand,))
+            exists = cursor.fetchone()[0]
 
-            # 写入向量库（input_brand 作为 alias, final_brand 作为标准名）
-            payload = {
-                "alias": input_brand,
-                "standard_brand": final_brand,
-                "is_standard": 0
-            }
-            # await insert_into_qdrant(
-            #     collection=BRAND_COLLECTION,
-            #     vector=brand_vector,
-            #     payload=payload
-            # )
-            print(input_brand, final_brand)
-            print(f"[成功] {input_brand} → {final_brand} 已入库")
+            if exists > 0:
+                print(f"[跳过] {input_brand} 已存在于 Doris，跳过插入")
+                continue
+
+            # Doris 插入数据
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            insert_sql = f"""
+                INSERT INTO {BRAND_TABLE}
+                (uuid, alias_name, standard_name, keep_region, source, is_active, create_time, update_time)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            values = (
+                str(uuid.uuid4()),  # uuid
+                input_brand,  # alias_name
+                final_brand,  # standard_name
+                0,  # keep_region 默认 0
+                "自动",  # source
+                1,  # is_active 默认 1
+                now,  # create_time
+                now  # update_time
+            )
+            cursor.execute(insert_sql, values)
+            conn.commit()
+
+            print(f"[成功] {input_brand} → {final_brand} 已写入 Doris")
 
         except Exception as e:
             print(f"[失败] 处理 {input_brand} 出错: {e}")
+
+    # 从doris中读取并写入当前使用的向量库中
+    await insert_vectors_from_doris(doris_config,
+        table_name="geo_brand_aliases_test",
+        vector_collection="brand_aliases_0828",
+        qdrant_config=qdrant_config,
+        update_date= today
+    )
+
+    cursor.close()
+    conn.close()
+
+
 
 
 if __name__ == "__main__":

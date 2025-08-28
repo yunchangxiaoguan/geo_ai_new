@@ -70,7 +70,7 @@ async def name_standard_local(
         brand_vector = await get_text_embedding(brand_norm)
         brand_top_res = await compute_similarity_from_qdrant(
             brand_vector,
-            "brand_aliases_0821",
+            "brand_aliases_0828",
             top_k=3
         )
 
@@ -82,11 +82,11 @@ async def name_standard_local(
         confidence_brand = top_score
 
         if top_score >= brand_threshold:
-            final_brand = brand_top_res[0]["payload"]["standard_brand"]
+            final_brand = brand_top_res[0]["payload"]["standard_name"]
             brand_passed = True
 
         elif top_score >= 0.85:
-            candidate_brands = [res["payload"].get("standard_brand") for res in brand_top_res]
+            candidate_brands = [res["payload"].get("standard_name") for res in brand_top_res]
             if len(set(candidate_brands)) == 1:
                 final_brand = candidate_brands[0]
                 brand_passed = True
@@ -108,16 +108,16 @@ async def name_standard_local(
     final_production = production if production else ""
 
     if production:
-        production_norm = normalize_text(f"{final_brand} {production}")
+        production_norm = normalize_text(final_brand) + " " + normalize_text(production)
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             production_vector,
-            "brand_products1_0821"
+            "product_aliases_0828"
         )
         # print(production_top_res)
 
         if production_top_res and production_top_res[0]['score'] >= production_threshold:
-            final_production = production_top_res[0]['payload']["standard_product"]
+            final_production = production_top_res[0]['payload']["standard_name"]
             confidence_product = production_top_res[0]['score']
             product_passed = True
         else:
@@ -169,5 +169,5 @@ def normalize_text(text: str) -> str:
 
 
 if __name__ == "__main__":
-    print(asyncio.run(name_standard_local("卓岳宝宝益生菌", "")))
+    print(asyncio.run(name_standard_local("郑州大麦", "NHT植入CSND技术")))
     #print(asyncio.run(name_standard_from_ol("碧莲盛", "植发")))

@@ -26,7 +26,8 @@ async def check_brand_url(brand, url):
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
+        # return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
+        raise RuntimeError('查品牌及url有效性失败') from e
 
 async def main():
     brand = "百分点科技集团"

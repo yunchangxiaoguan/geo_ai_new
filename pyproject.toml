@@ -5,6 +5,7 @@ description = "Add your description here"
 requires-python = ">=3.10"
 dependencies = [
     "aiofiles>=24.1.0",
+    "apscheduler>=3.11.0",
     "bs4>=0.0.2",
     "fastapi~=0.115.6",
     "httpx~=0.28.1",

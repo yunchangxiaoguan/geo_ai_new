@@ -176,7 +176,8 @@ async def get_brand_product_info(brand, company_id, token = None, product = None
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        return f"获取品牌/产品信息失败, 错误：调用模型失败: {e}"
+        # return f"获取品牌/产品信息失败, 错误：调用模型失败: {e}"
+        raise RuntimeError('获取品牌/产品信息失败') from e
 
 
 async def main():

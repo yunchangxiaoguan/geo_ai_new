@@ -14,9 +14,9 @@ BRAND_TABLE = "geo_brand_aliases_test"
 doris_config = {
     "host": "192.168.67.140",
     "port": 9030,  # 默认 MySQL 协议端口
-    "user": "data_product",
-    "password": "data_product@create",
-    "database": "mf_data_product_test"
+    "user": "bfd_geo_normal",
+    "password": "bfd_geo@data",
+    "database": "mf_data_brand_test"
 }
 
 

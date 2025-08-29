@@ -10,14 +10,13 @@ doris_config = {
         "host": "192.168.67.140",
         "port": 9030,
         "user": "data_product",
-        "password": "data_product@create",
-        "database": "mf_data_product_test"
+        "password": "bfd_geo@data",
+        "database": "mf_data_brand_test"
     }
 qdrant_config = {
         "host": "192.168.67.131",
         "port": 6333
     }
-
 
 async def insert_vectors_from_doris(
     doris_config: dict,

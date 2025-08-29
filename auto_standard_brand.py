@@ -16,7 +16,7 @@ doris_config = {
     "port": 9030,  # 默认 MySQL 协议端口
     "user": "bfd_geo_normal",
     "password": "bfd_geo@data",
-    "database": "mf_data_brand_test"
+    "database": "mf_data_product_test"
 }
 
 

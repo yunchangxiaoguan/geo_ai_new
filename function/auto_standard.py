@@ -16,10 +16,11 @@ async def brand_auto_standard(original_brand, speculated_brands):
 任务：
 - 先判断向量库匹配的三个标准品牌名中是否有适合的标准品牌名，如果有，则输出你认为合适的标准品牌名，如果不合适，则联网搜索并给出你认为合适的标准品牌名；
 - 原始品牌名也可以作为标准品牌名输出；
+- 同时基于品牌名再生成一一些可能会出现的别名
 - 如果输入的不是一个品牌名，则必须输出为`null`。
 
 输出：
-{{"stand_name": <标准品牌名>}}
+{{"stand_name": <标准品牌名>, "aliases": [<别名1>,<别名2>,<别名3>]}}
 
 注意：你的输出必须是规定的json，禁止输出除json外其他名字。
 
@@ -32,7 +33,7 @@ async def brand_auto_standard(original_brand, speculated_brands):
     ]
 
     try:
-        response = await client.call_model("doubao-online", messages, temperature=0.8, max_tokens=20)
+        response = await client.call_model("doubao-online", messages, temperature=0.8, max_tokens=100)
         # if "choices" in response and response["choices"]:
         #     record_tokens(
         #         task_type=41, task_id=response["id"],
@@ -47,6 +48,7 @@ async def brand_auto_standard(original_brand, speculated_brands):
         if response["choices"][0]["message"]["content"] == "null":
             logger.warning(f"品牌：`{original_brand}` 自动归一失败，")
             return None
+        print(response["choices"][0]["message"]["content"])
         result = json.loads(response["choices"][0]["message"]["content"])["stand_name"]
         return result
     except Exception as e:

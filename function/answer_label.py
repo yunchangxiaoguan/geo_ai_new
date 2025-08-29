@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 from typing import Any
+import time
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
@@ -53,8 +54,10 @@ class TextLabeler:
                 # 校验字段合法性
                 if not isinstance(result, list):
                     raise ValueError("JSON 须为列表类型")
+
                 result = merge_results(result)
                 for item in result:
+                    print(time.time())
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
                     # 名字归一处理

@@ -4,7 +4,6 @@ import json
 import random
 from typing import Any, Optional
 from qdrant_client import AsyncQdrantClient
-from qdrant_client.models import PointStruct, Filter, FieldCondition, MatchValue
 
 # 获取文本向量接口地址
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"

@@ -42,7 +42,17 @@ async def tag_sent(tags: list, company_id: str, token: Optional[str] = None):
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None):
-    prompt = "任务1：从输入文本中提炼1-6个合适的标签词，标签内容可以是特征、优点、缺点,（数组，元素为字符串，最多6个，去重）。\n任务2：判断每个标签词的情感属于`正/中/负`哪一类，并与标签词用`@@`分隔\n要求：\n1. 输出必须是一个单行json数组；\n2. 禁止输出其他多余内容。"
+    prompt = f"""任务1：从输入文本中提炼1-6个合适的标签词，标签内容可以是特征、优点、缺点,（数组，元素为字符串，最多6个，去重）；
+
+任务2：判断每个标签词的情感属于`正面/中性/负面`哪一类词汇，并与标签词用`@@`分隔；
+
+输出：
+["tag1@@情感"]
+
+要求：
+1. 输出必须是一个单行json数组；
+2. 禁止输出其他多余内容。
+"""
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": reason}
@@ -59,7 +69,6 @@ async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"提取标签失败: {e}"
         raise RuntimeError('提取标签失败') from e
 
 # 判断reason情感
@@ -87,7 +96,7 @@ async def reason_sent(reason: str, company_id: str, token: Optional[str] = None)
 
 async def main():
     tags = ["全网监测", "质量不好", "质量一般"]
-    reason = "采用NHT不剃发植发技术和BHT加密种植技术，适合追求自然发际线设计的用户，尤其是女性或不愿剃发的群体；部分分院医生（如青岛的李雪亭、武汉的孙锐）口碑较好，用户反馈术后效果自然；不剃发技术价格较高（约25 - 40元/单位），适合预算充足且不愿剃发的用户；部分用户反馈术后护理较好，但个别案例存在毛囊存活率争议，机构承诺未达标可免费补种或部分退款；多数用户对发际线调整和加密效果满意，但部分案例存在术后毛囊炎问题；适合追求不剃发技术、自然发际线设计，且预算较高的用户。"
+    reason = "第三代骁龙8+AI优化，2亿像素主摄兼顾拍照，但价格较高"
     company_id = "1442"
     print(await reason_2_tags(reason, company_id))
 

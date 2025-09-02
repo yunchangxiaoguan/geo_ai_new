@@ -6,6 +6,7 @@ import pymysql
 from datetime import datetime, timedelta
 from function.auto_standard import brand_auto_standard
 from insert_brand_doris2qdrant import insert_vectors_from_doris
+from utils.name_standardization import name_standard_local
 
 FAILED_BRAND_LOG = "logs/failed_brand_records.log"
 BRAND_TABLE = "geo_brand_aliases_test"
@@ -64,10 +65,15 @@ async def auto_insert_failed_brands():
     cursor = conn.cursor()
 
     for input_brand, record in unique_records.items():
-        speculated_brands = [res["payload"]["standard_name"] for res in record.get("top_results", [])]
+        # speculated_brands = [res["payload"]["standard_name"] for res in record.get("top_results", [])]
+        brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
+        speculated_brands = brand_top_res["brand_top_results"]
         try:
             # 调用归一接口，拿到标准品牌名
             final_brand = await brand_auto_standard(input_brand, speculated_brands)
+            if final_brand == "null":
+                print(f"[跳过] {input_brand} 生成标准品牌失败。")
+                continue
 
             # 先查询 alias_name 是否已存在
             check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s"

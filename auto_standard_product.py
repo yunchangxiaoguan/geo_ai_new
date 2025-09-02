@@ -70,16 +70,13 @@ async def auto_insert_failed_products():
             print(f"[跳过] 品牌或产品字段为空: brand='{input_brand}', product='{input_product}'")
             continue
 
-        speculated_products = [
-            res.get("payload", {}).get("standard_name")
-            for res in record.get("top_results", [])
-            if res.get("payload") and "standard_name" in res["payload"]
-        ]
+        product_top_res = await name_standard_local(input_brand, production=input_product, log_failed=False)
+        speculated_products = product_top_res["product_top_results"]
+        final_brand = product_top_res.get("final_brand", "").strip()
 
         try:
             # 调用归一接口获取标准品牌名
-            temp = await name_standard_local(input_brand, production="")
-            final_brand = temp.get("final_brand", "").strip()
+
             if not final_brand:
                 print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'")
                 continue

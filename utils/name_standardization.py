@@ -62,21 +62,19 @@ async def name_standard_local(
     brand,
     production,
     brand_threshold: float = 0.9,
-    production_threshold: float = 0.85
+    production_threshold: float = 0.87,
+    log_failed: bool = True  # 是否记录失败日志
 ):
     # ================= 品牌标准化 =================
     if brand:
         brand_norm = normalize_text(brand)
         brand_vector = await get_text_embedding(brand_norm)
         brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,
-            "brand_aliases_0828",
-            top_k=3
+            brand_vector,"brand_aliases_0828", top_k=3
         )
 
         final_brand = brand  # 默认是输入
         brand_passed = False
-
 
         top_score = brand_top_res[0]["score"]
         confidence_brand = top_score
@@ -94,7 +92,7 @@ async def name_standard_local(
             final_brand = brand
             confidence_brand = 0
 
-        if not brand_passed and brand:
+        if not brand_passed and brand and log_failed:
             await log_failed_record(BRAND_LOG_FILE, {
                 "type": "brand",
                 "input_brand": brand,
@@ -102,6 +100,7 @@ async def name_standard_local(
             })
     else:
         final_brand = ""
+        brand_top_res = []
         confidence_brand = 0
 
     # ================= 产品标准化 =================
@@ -124,7 +123,7 @@ async def name_standard_local(
             product_passed = False
             confidence_product = 0
 
-        if not product_passed and production:
+        if not product_passed and production and log_failed:
             await log_failed_record(PRODUCT_LOG_FILE, {
                 "type": "product",
                 "input_brand": final_brand,
@@ -134,10 +133,13 @@ async def name_standard_local(
     else:
         final_production = ""
         confidence_product = 0
+        production_top_res = []
 
     return {
         "final_brand": final_brand,
         "final_product": final_production,
+        "brand_top_results": [item["payload"]["standard_name"] for item in brand_top_res[:3]],
+        "product_top_results": [item["payload"]["standard_name"] for item in production_top_res[:3]],
         "is_standard_brand": 1 if (final_brand != brand or confidence_brand >= brand_threshold) else 0,
         "is_standard_product": 1 if (final_production != production or confidence_product >= production_threshold) else 0,
         "confidence_brand": confidence_brand,
@@ -169,5 +171,6 @@ def normalize_text(text: str) -> str:
 
 
 if __name__ == "__main__":
-    print(asyncio.run(name_standard_local("郑州大麦", "NHT植入CSND技术")))
-    #print(asyncio.run(name_standard_from_ol("碧莲盛", "植发")))
+    #result = asyncio.run(name_standard_local("", "", log_failed=False))
+    #print(result)
+    print(asyncio.run(name_standard_from_ol("北京中德植发", "植发")))

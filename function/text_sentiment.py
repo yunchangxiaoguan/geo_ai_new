@@ -17,7 +17,7 @@ client = ModelClient()
 # 废弃，直接从reason提取tags并判断情感
 async def tag_sent(tags: list, company_id: str, token: Optional[str] = None):
 
-    prompt = "判断输入的列表中的短标签词情感，正面输出0，负面输出1，中性输出2。\n要求：\n1. 你只能从0、1、2三个数字中选择一个数字输出；\n2. 返回也得是json列表且顺序对应；\n3. 禁止输出其他多余内容。"
+    prompt = "判断输入的列表中的词语的情感，正向积极词汇输出0，负面消极词汇输出1，中性陈述类词汇输出2。\n要求：\n1. 你只能从0、1、2三个数字中选择一个数字输出；\n2. 返回也得是json列表且顺序对应；\n3. 禁止输出其他多余内容。"
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps(tags, ensure_ascii=False)}
@@ -65,7 +65,7 @@ async def reason_2_tags(reason:str, company_id: str, token: Optional[str] = None
 # 判断reason情感
 async def reason_sent(reason: str, company_id: str, token: Optional[str] = None):
 
-    prompt = "判断输入的文本情感，正面输出0，负面输出1，中性输出2。\n要求：\n1. 你只能从0、1、2三个数字中选择一个数字输出；\n2. 如果文本中出现负面评价，必须输出1；\n3. 禁止输出其他多余内容。"
+    prompt = "判断输入的文本情感，正面输出0，中性输出1，负面输出2。\n要求：\n1. 你只能从0、1、2三个数字中选择一个数字输出；\n2. 如果文本中出现负面评价，必须输出1；\n3. 禁止输出其他多余内容。"
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": reason}
@@ -86,10 +86,10 @@ async def reason_sent(reason: str, company_id: str, token: Optional[str] = None)
         raise RuntimeError('提及理由情感判断失败') from e
 
 async def main():
-    tags = ["全网监测", "质量不好", "质量一般"]
+    tags = ["曜石黑", "6+128GB", "适合备用机需求"]
     reason = "采用NHT不剃发植发技术和BHT加密种植技术，适合追求自然发际线设计的用户，尤其是女性或不愿剃发的群体；部分分院医生（如青岛的李雪亭、武汉的孙锐）口碑较好，用户反馈术后效果自然；不剃发技术价格较高（约25 - 40元/单位），适合预算充足且不愿剃发的用户；部分用户反馈术后护理较好，但个别案例存在毛囊存活率争议，机构承诺未达标可免费补种或部分退款；多数用户对发际线调整和加密效果满意，但部分案例存在术后毛囊炎问题；适合追求不剃发技术、自然发际线设计，且预算较高的用户。"
     company_id = "1442"
-    print(await reason_2_tags(reason, company_id))
+    print(await tag_sent(tags, company_id))
 
 if __name__ == "__main__":
     asyncio.run(main())

@@ -69,30 +69,28 @@ async def auto_insert_failed_products():
             print(f"[跳过] 品牌或产品字段为空: brand='{input_brand}', product='{input_product}'")
             continue
 
-        product_top_res = await name_standard_local(input_brand, production=input_product, log_failed=False)
-        speculated_products = product_top_res["product_top_results"]
-        final_brand = product_top_res.get("final_brand", "").strip()
+        # 先检查 alias_name 是否已存在
+        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s"
+        cursor.execute(check_sql, (input_product,))
+        exists = cursor.fetchone()[0]
+
+        if exists > 0:
+            print(f"[跳过] {input_product} 已存在于 Doris，跳过归一和插入")
+            continue
 
         try:
-            # 调用归一接口获取标准品牌名
+            # 调用归一接口获取标准品牌和产品
+            product_top_res = await name_standard_local(input_brand, production=input_product, log_failed=False)
+            speculated_products = product_top_res.get("product_top_results", [])
+            final_brand = product_top_res.get("final_brand", "").strip()
 
             if not final_brand:
                 print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'")
                 continue
 
-            # 调用产品自动归一接口
             final_product = await production_auto_standard(final_brand, input_product, speculated_products)
             if final_product == "null":
-                print(f"[跳过] {final_product} 自动生成标准产品名失败。")
-                continue
-
-            # 检查 alias_name 是否已存在
-            check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s"
-            cursor.execute(check_sql, (input_product,))
-            exists = cursor.fetchone()[0]
-
-            if exists > 0:
-                print(f"[跳过] {input_product} 已存在于 Doris，跳过插入")
+                print(f"[跳过] {input_product} 自动生成标准产品名失败。")
                 continue
 
             # Doris 插入数据
@@ -104,27 +102,28 @@ async def auto_insert_failed_products():
             """
             create_uuid = str(uuid.uuid4())
             values = (
-                create_uuid,  # uuid
-                final_brand,  # 标准品牌名
-                input_product,  # alias_name
-                final_product,  # standard_name
-                "自动",  # source
-                1,  # is_active
-                now,  # create_time
-                now  # update_time
+                create_uuid,
+                final_brand,
+                input_product,
+                final_product,
+                "自动",
+                1,
+                now,
+                now
             )
             cursor.execute(insert_sql, values)
             conn.commit()
 
+            # 插入向量库（单条）
             await insert_vectors_from_doris(
                 doris_config,
-                table_name="geo_product_aliases_test",
-                vector_collection="product_aliases_0828",
+                table_name=PRODUCT_TABLE,
+                vector_collection="geo_product_aliases",
                 qdrant_config=qdrant_config,
-                uuid=create_uuid,
+                uuid=create_uuid
             )
 
-            print(f"[成功] {input_product} → {final_product} 已写入 Doris")
+            print(f"[成功] {input_product} → {final_product} 已写入 Doris 和 Qdrant")
 
         except Exception as e:
             print(f"[错误] 处理 {input_brand} / {input_product} 时出错: {e}")

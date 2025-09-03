@@ -64,23 +64,23 @@ async def auto_insert_failed_brands():
     cursor = conn.cursor()
 
     for input_brand, record in unique_records.items():
-        # speculated_brands = [res["payload"]["standard_name"] for res in record.get("top_results", [])]
-        brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
-        speculated_brands = brand_top_res["brand_top_results"]
+        # 先查询 alias_name 是否已存在
+        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s"
+        cursor.execute(check_sql, (input_brand,))
+        exists = cursor.fetchone()[0]
+
+        if exists > 0:
+            print(f"[跳过] {input_brand} 已存在于 Doris，跳过归一和插入")
+            continue  # 已存在，直接跳过
+
         try:
             # 调用归一接口，拿到标准品牌名
+            brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
+            speculated_brands = brand_top_res.get("brand_top_results", [])
             final_brand = await brand_auto_standard(input_brand, speculated_brands)
+
             if final_brand == "null":
                 print(f"[跳过] {input_brand} 自动生成标准品牌失败。")
-                continue
-
-            # 先查询 alias_name 是否已存在
-            check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s"
-            cursor.execute(check_sql, (input_brand,))
-            exists = cursor.fetchone()[0]
-
-            if exists > 0:
-                print(f"[跳过] {input_brand} 已存在于 Doris，跳过插入")
                 continue
 
             # Doris 插入数据
@@ -92,23 +92,26 @@ async def auto_insert_failed_brands():
             """
             create_uuid = str(uuid.uuid4())
             values = (
-                create_uuid,  # uuid
-                input_brand,  # alias_name
-                final_brand,  # standard_name
-                0,  # keep_region 默认 0
-                "自动",  # source
-                1,  # is_active 默认 1
-                now,  # create_time
-                now  # update_time
+                create_uuid,
+                input_brand,
+                final_brand,
+                0,
+                "自动",
+                1,
+                now,
+                now
             )
             cursor.execute(insert_sql, values)
             conn.commit()
 
-            await insert_vectors_from_doris(doris_config, table_name="geo_brand_aliases_test",
-                                            vector_collection="brand_aliases_0828",
-                                            qdrant_config=qdrant_config,
-                                            uuid= create_uuid
-                                            )
+            # 插入向量库（单条）
+            await insert_vectors_from_doris(
+                doris_config,
+                table_name=BRAND_TABLE,
+                vector_collection="geo_brand_aliases",
+                qdrant_config=qdrant_config,
+                uuid=create_uuid
+            )
 
             print(f"[成功] {input_brand} → {final_brand} 已写入 Doris 和 Qdrant")
 

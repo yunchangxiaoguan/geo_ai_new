@@ -171,6 +171,6 @@ def normalize_text(text: str) -> str:
 
 
 if __name__ == "__main__":
-    #result = asyncio.run(name_standard_local("", "", log_failed=False))
-    #print(result)
-    print(asyncio.run(name_standard_from_ol("北京中德植发", "植发")))
+    result = asyncio.run(name_standard_local("作业帮app", "", log_failed=False))
+    print(result)
+    # print(asyncio.run(name_standard_from_ol("北京中德植发", "植发")))

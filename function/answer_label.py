@@ -4,7 +4,6 @@ import asyncio
 import json
 import re
 from typing import Any
-import time
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
@@ -56,16 +55,14 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
-                print(result)
                 for item in result:
-                    print(time.time())
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
                     # 名字归一处理
                     temp_brand_result = await name_standard_local(brand=orig_brand, production=orig_model)
                     temp_tags_result = await reason_2_tags(item['reason'], company_id, token)
                     if '@@负' in temp_tags_result:
-                        temp_reason_sent_result = 1
+                        temp_reason_sent_result = 2
                     else:
                         temp_reason_sent_result =  await reason_sent(item['reason'], company_id, token) # 提及理由情感分类
 

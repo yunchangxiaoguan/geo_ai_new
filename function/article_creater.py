@@ -145,14 +145,14 @@ async def strategy_creator(
     if product:
         prompt = (f"""
 任务：
-针对提升`{brand}`品牌下的产品`{product}`在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：{article_type[0]}、{article_type[1]}、{article_type[2]}。
+针对提升`{brand}`品牌下的产品`**{product}**`在`{topic}`主题的可见性目标，请生成三个策略，分别从以下方向制定：{article_type[0]}、{article_type[1]}、{article_type[2]}。
 应该如何定义这三个策略的标题和确定每个策略适合发布的网站类型？
 
 要求：
 每个策略必须包含：
 - 为该策略生成的方案名（strategy_title）
 - 策略简要描述和建议（description）
-- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选一个或多个合适的类型。  
+- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略只能选一个最合适网站类型。  
 
 输出格式严格为单行 JSON 数组，如下：
 [{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": "<类型>",}},
@@ -170,7 +170,7 @@ async def strategy_creator(
 每个策略必须包含：
 - 为该策略生成的方案名（strategy_title）
 - 策略简要描述和建议（description）
-- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略可选一个或多个合适的类型。  
+- 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略只能选一个最合适网站类型。
 
 输出格式严格为单行 JSON 数组，如下：
 [{{"strategy_title": "", "description": "", "article_type": "{article_type[0]}", "web_type": "<类型>",}},
@@ -196,7 +196,6 @@ async def strategy_creator(
             return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"生成品牌策略失败, 错误：调用模型失败: {e}"
         raise RuntimeError('生成品牌策略失败') from e
 
 
@@ -245,7 +244,7 @@ def expand_web_types_inplace(strategies, websites):
     strategies_list = json.loads(strategies)
     for strategy in strategies_list:
         strategy["web_type"] = {
-            k: websites.get(k, []) for k in strategy["web_type"]
+            k: websites.get(k, [])[:3] for k in strategy["web_type"]
         }
     return strategies_list
 
@@ -270,8 +269,8 @@ async def main():
     ]
     brand = "百分点"
     production = "BD-OS"
-    # data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
-    data1 = await web_classify(urls, "1442")
+    data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
+    # data1 = await web_classify(urls, "1442")
     data = [{"strategy_title":"百分点知识付费产品测评大比拼","description":"对百分点知识付费产品与市场上其他竞品从课程质量、价格、服务等多方面进行详细测评比较，突出百分点的优势与特色，吸引用户关注。建议在测评中使用客观数据和实际体验，增强可信度。","article_type":"测评比较","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"],"社区论坛类":["哔哩哔哩"]}},{"strategy_title":"真实用户分享：百分点知识付费的惊人效果","description":"收集真实用户使用百分点知识付费产品的体验和评价，以故事的形式呈现出来，让潜在用户感受到产品的实际效果和价值。可以采访不同类型的用户，使口碑更具多样性。","article_type":"真实口碑","web_type":{"社区论坛类":["哔哩哔哩"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}},{"strategy_title":"必选！百分点知识付费产品深度推荐","description":"全面介绍百分点知识付费产品的功能、适用人群、学习收益等，详细阐述产品能为用户带来的好处，引导用户购买。推荐时结合具体案例，让推荐更有说服力。","article_type":"产品推荐","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}}]
     print(data1)
     exit(0)

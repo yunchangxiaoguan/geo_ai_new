@@ -2,7 +2,6 @@
 import asyncio
 import logging
 import json
-from typing import Optional
 
 from config.client import ModelClient
 from utils.token_recorder import record_tokens
@@ -18,6 +17,16 @@ async def brand_auto_standard(original_brand, speculated_brands):
 - 原始品牌名也可以作为标准品牌名输出；
 - 同时基于品牌名再生成一一些可能会出现的别名
 - 如果输入的不是一个品牌名，则必须输出为`null`。
+
+标准品牌名规范：
+-联网搜索品牌名称时，优先参考该品牌的官网里使用的名称；
+-标准品牌名优先输出中文的名称，尤其是中国品牌；
+-如果该品牌为非中国的品牌，其标准品牌名为外文名称，首先搜索是否有官方的中文的标准品牌名称。如果有，则优先输出官方的中文标准名称，且不需要在括号内注释英文，如Apple输出为苹果。如果没有，再输出官方的英文或外文标准名称。
+-如果品牌的常用品牌名称同时包含中文和英文（或其他外文），则保证中文在前，且中文和英文之间没有空格、括号、逗号等其他符号，如蜻蜓FM；
+-标准品牌名中不要有集团、有限公司、分公司等字眼，仅输出品牌名称即可。如三星集团输出三星，美的集团输出美的；
+-标准品牌名中不要有品牌的母公司、父品牌、所属集团等的名称，仅输出品牌名称即可。如玩家国度ROG，而不是华硕玩家国度。
+-标准品牌名中不要包含地域、地点方面的信息。
+-标准品牌名中不要有曾用名等信息。
 
 输出：
 {{"stand_name": <标准品牌名>, "aliases": [<别名1>,<别名2>,<别名3>]}}
@@ -48,7 +57,6 @@ async def brand_auto_standard(original_brand, speculated_brands):
         if response["choices"][0]["message"]["content"] == "null":
             logger.warning(f"品牌：`{original_brand}` 自动归一失败，")
             return None
-        print(response["choices"][0]["message"]["content"])
         result = json.loads(response["choices"][0]["message"]["content"])["stand_name"]
         return result
     except Exception as e:

@@ -9,9 +9,9 @@ from contextlib import asynccontextmanager
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.text_sentiment import tag_sent
 from function.article_classify import article_classify
 from function.answer_label import TextLabeler
+from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
 from scheduler import start_scheduler_on_startup
 
@@ -42,8 +42,9 @@ class BrandRequest(BaseModel):
     url: str
     companyId: str
 
-class TagSentRequest(BaseModel):
-    tags: list
+class ArticleSentRequest(BaseModel):
+    title: str
+    summary: str
     companyId: str
 
 class ArticleClassifyRequest(BaseModel):
@@ -91,10 +92,10 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 
 # 标签情感分类接口
-@app.post("/tag_sent")
-async def tag_sent_endpoint(req: TagSentRequest, token: Optional[str] = None):
+@app.post("/article_sent")
+async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None):
     try:
-        result = await tag_sent(tags=req.tags, company_id=req.companyId, token=token)
+        result = await article_sent(title=req.title, summary= req.summary, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

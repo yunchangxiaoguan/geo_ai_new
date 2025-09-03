@@ -16,8 +16,8 @@ PRODUCT_TABLE = "geo_product_aliases_test"
 doris_config = {
     "host": "192.168.67.140",
     "port": 9030,  # 默认 MySQL 协议端口
-    "user": "bfd_geo_normal",
-    "password": "bfd_geo@data",
+    "user": "data_product",
+    "password": "data_product@create",
     "database": "mf_data_product_test"
 }
 
@@ -32,7 +32,6 @@ async def auto_insert_failed_products():
     自动读取前一天的失败产品，归一后入库
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
-    today = (datetime.now()).strftime("%Y-%m-%d")
 
     if not os.path.exists(FAILED_PRODUCT_LOG):
         print(f"未找到日志文件 {FAILED_PRODUCT_LOG}")
@@ -83,6 +82,9 @@ async def auto_insert_failed_products():
 
             # 调用产品自动归一接口
             final_product = await production_auto_standard(final_brand, input_product, speculated_products)
+            if final_product == "null":
+                print(f"[跳过] {final_product} 自动生成标准产品名失败。")
+                continue
 
             # 检查 alias_name 是否已存在
             check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s"
@@ -100,8 +102,9 @@ async def auto_insert_failed_products():
                 (uuid, brand_name, alias_name, standard_name, source, is_active, create_time, update_time)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """
+            create_uuid = str(uuid.uuid4())
             values = (
-                str(uuid.uuid4()),  # uuid
+                create_uuid,  # uuid
                 final_brand,  # 标准品牌名
                 input_product,  # alias_name
                 final_product,  # standard_name
@@ -113,19 +116,19 @@ async def auto_insert_failed_products():
             cursor.execute(insert_sql, values)
             conn.commit()
 
+            await insert_vectors_from_doris(
+                doris_config,
+                table_name="geo_product_aliases_test",
+                vector_collection="product_aliases_0828",
+                qdrant_config=qdrant_config,
+                uuid=create_uuid,
+            )
+
             print(f"[成功] {input_product} → {final_product} 已写入 Doris")
 
         except Exception as e:
             print(f"[错误] 处理 {input_brand} / {input_product} 时出错: {e}")
 
-
-    await insert_vectors_from_doris(
-        doris_config,
-        table_name="geo_product_aliases_test",
-        vector_collection="product_aliases_0828",
-        qdrant_config=qdrant_config,
-        update_date=today
-    )
 
     cursor.close()
     conn.close()

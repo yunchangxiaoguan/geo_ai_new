@@ -14,10 +14,10 @@ BRAND_TABLE = "geo_brand_aliases_test"
 # Doris 连接配置
 doris_config = {
     "host": "192.168.67.140",
-    "port": 9030,  # 默认 MySQL 协议端口
-    "user": "bfd_geo_normal",
-    "password": "bfd_geo@data",
-    "database": "mf_data_brand_test"
+    "port": 9030,
+    "user": "data_product",
+    "password": "data_product@create",
+    "database": "mf_data_product_test"
 }
 
 # Qdrant 连接配置
@@ -32,7 +32,6 @@ async def auto_insert_failed_brands():
     自动读取前一天的失败品牌日志，归一后入库到 Doris
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
-    today = datetime.now().strftime("%Y-%m-%d")
 
     if not os.path.exists(FAILED_BRAND_LOG):
         print(f"未找到日志文件 {FAILED_BRAND_LOG}")
@@ -72,7 +71,7 @@ async def auto_insert_failed_brands():
             # 调用归一接口，拿到标准品牌名
             final_brand = await brand_auto_standard(input_brand, speculated_brands)
             if final_brand == "null":
-                print(f"[跳过] {input_brand} 生成标准品牌失败。")
+                print(f"[跳过] {input_brand} 自动生成标准品牌失败。")
                 continue
 
             # 先查询 alias_name 是否已存在
@@ -91,8 +90,9 @@ async def auto_insert_failed_brands():
                 (uuid, alias_name, standard_name, keep_region, source, is_active, create_time, update_time)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """
+            create_uuid = str(uuid.uuid4())
             values = (
-                str(uuid.uuid4()),  # uuid
+                create_uuid,  # uuid
                 input_brand,  # alias_name
                 final_brand,  # standard_name
                 0,  # keep_region 默认 0
@@ -104,18 +104,16 @@ async def auto_insert_failed_brands():
             cursor.execute(insert_sql, values)
             conn.commit()
 
-            print(f"[成功] {input_brand} → {final_brand} 已写入 Doris")
+            await insert_vectors_from_doris(doris_config, table_name="geo_brand_aliases_test",
+                                            vector_collection="brand_aliases_0828",
+                                            qdrant_config=qdrant_config,
+                                            uuid= create_uuid
+                                            )
+
+            print(f"[成功] {input_brand} → {final_brand} 已写入 Doris 和 Qdrant")
 
         except Exception as e:
             print(f"[失败] 处理 {input_brand} 出错: {e}")
-
-    # 从doris中读取并写入当前使用的向量库中
-    await insert_vectors_from_doris(doris_config,
-        table_name="geo_brand_aliases_test",
-        vector_collection="brand_aliases_0828",
-        qdrant_config=qdrant_config,
-        update_date= today
-    )
 
     cursor.close()
     conn.close()

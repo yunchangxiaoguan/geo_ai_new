@@ -124,9 +124,9 @@ if __name__ == "__main__":
     doris_config_test = {
         "host": "192.168.67.140",
         "port": 9030,  # 默认 MySQL 协议端口
-        "user": "data_product",
-        "password": "data_product@create",
-        "database": "mf_data_product_test"
+        "user": "bfd_bmf_test",
+        "password": "bfd_ibg_mf@168",
+        "database": "bfd_geo_data_v1"
     }
 
     qdrant_config_test = {
@@ -137,8 +137,8 @@ if __name__ == "__main__":
     # 全量插入
     asyncio.run(insert_vectors_from_doris(
         doris_config = doris_config_test,
-        table_name="geo_brand_aliases_test",
-        vector_collection="brand_aliases_0903",
+        table_name="geo_brand_aliases",
+        vector_collection="geo_brand_aliases",
         qdrant_config=qdrant_config_test
     ))
 

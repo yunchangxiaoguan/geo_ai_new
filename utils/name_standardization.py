@@ -70,7 +70,7 @@ async def name_standard_local(
         brand_norm = normalize_text(brand)
         brand_vector = await get_text_embedding(brand_norm)
         brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,"brand_aliases_0828", top_k=3
+            brand_vector,"geo_brand_aliases", top_k=3
         )
 
         final_brand = brand  # 默认是输入
@@ -111,7 +111,7 @@ async def name_standard_local(
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             production_vector,
-            "product_aliases_0828"
+            "geo_product_aliases"
         )
         # print(production_top_res)
 
@@ -171,6 +171,6 @@ def normalize_text(text: str) -> str:
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_standard_local("作业帮app", "", log_failed=False))
+    result = asyncio.run(name_standard_local("作业帮", "", log_failed=False))
     print(result)
     # print(asyncio.run(name_standard_from_ol("北京中德植发", "植发")))

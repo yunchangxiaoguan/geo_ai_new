@@ -11,14 +11,14 @@ logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
 async def brand_auto_standard(original_brand, speculated_brands):
-    prompt = (f"""你是一位对各行各业品牌知识都非常了解的人，现在给你一个原始的品牌名和向量库匹配的top3标准品牌名。
+    prompt = (f"""你是一位对各行各业品牌知识都非常了解的人，现在给你一个原始的品牌或者产品名和向量库匹配的top3标准品牌名。
 任务：
 - 先判断向量库匹配的三个标准品牌名中是否有适合的标准品牌名，如果有，则输出你认为合适的标准品牌名，如果不合适，则联网搜索并给出你认为合适的标准品牌名；
 - 原始品牌名也可以作为标准品牌名输出；
 - 同时基于品牌名再生成一一些可能会出现的别名
 - 如果输入的不是一个品牌名，则必须输出为`null`。
 
-标准品牌名规范：
+标准品牌名称规范：
 -联网搜索品牌名称时，优先参考该品牌的官网里使用的名称；
 -标准品牌名优先输出中文的名称，尤其是中国品牌；
 -如果该品牌为非中国的品牌，其标准品牌名为外文名称，首先搜索是否有官方的中文的标准品牌名称。如果有，则优先输出官方的中文标准名称，且不需要在括号内注释英文，如Apple输出为苹果。如果没有，再输出官方的英文或外文标准名称。
@@ -33,7 +33,7 @@ async def brand_auto_standard(original_brand, speculated_brands):
 
 注意：你的输出必须是规定的json，禁止输出除json外其他名字。
 
-原始品牌名：{original_brand}, 向量库匹配的标准品牌名：{speculated_brands}
+原始品牌或产品名：{original_brand}, 向量库匹配的标准品牌名：{speculated_brands}
 """)
 
     messages = [

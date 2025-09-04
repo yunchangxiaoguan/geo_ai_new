@@ -19,7 +19,7 @@ client = ModelClient()
 # 从reason提取tags并判断情感
 async def reason_2_tags(reason: str, company_id: str, token: Optional[str] = None):
     prompt = """任务1：从输入文本中提炼 1-6 个合适的标签词，标签内容可以是特征、优点或缺点。
-任务2：判断每个标签词的情感，分类为 正面 / 中性 / 负面，并与标签词用 @@ 分隔。
+任务2：从品牌传播的角度，判断每个标签词的情感，分类为 正/中/负，并与标签词用 @@ 分隔。
 
 输出要求：
   1. 严格输出 单行 JSON 数组，数组元素为字符串；
@@ -29,7 +29,7 @@ async def reason_2_tags(reason: str, company_id: str, token: Optional[str] = Non
   5. 如果无法提炼标签，输出 []。
 
 输出示例：
-["高效稳定@@正面", "曲面屏@@中性", "昂贵@@负面"]
+["高效稳定@@正", "曲面屏@@中", "昂贵@@负"]
 """
 
     messages = [

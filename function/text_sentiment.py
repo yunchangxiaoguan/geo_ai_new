@@ -137,7 +137,11 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
         raise RuntimeError('提及理由情感判断失败') from e
 
 async def article_sent(title: str, summary: str, company_id: str, token: Optional[str] = None):
-    prompt = "从品牌传播分析的角度判断输入的标题和摘要对文本中出现的品牌或产品的情感，正面输出0，中性输出1，负面输出2。\n要求：\n1. 你只能从0、1、2三个数字中选择一个数字输出；\n2. 如果文本中出现负面评价，必须输出1；\n3. 禁止输出其他多余内容。"
+    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对文本中出现的品牌或产品的情感，正面输出0，中性输出1，负面输出2。
+要求：
+1. 你只能从0、1、2三个数字中选择一个数字输出；
+2. 如果文本中出现负面评价，必须输出1；
+3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"标题：{title}\n摘要：{summary}"}

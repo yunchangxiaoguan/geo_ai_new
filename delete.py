@@ -1,0 +1,74 @@
+# 读取doris中is_active = 0 的数据，并删除向量库里的对应数据
+import asyncio
+import pymysql
+from qdrant_client import QdrantClient
+from qdrant_client.http import models as rest
+
+# Doris 配置
+doris_config = {
+    "host": "192.168.67.140",
+    "port": 9030,
+    "user": "bfd_bmf_test",
+    "password": "bfd_ibg_mf@168",
+    "database": "bfd_geo_data_v1"
+}
+
+# Qdrant 配置
+qdrant_config = {
+        "host": "192.168.67.131",
+        "port": 6333
+    }
+
+async def get_inactive_uuids():
+    """从 Doris 查询 is_active=0 的 uuid"""
+    conn = pymysql.connect(
+        host=doris_config["host"],
+        port=doris_config["port"],
+        user=doris_config["user"],
+        password=doris_config["password"],
+        database=doris_config["database"]
+    )
+    try:
+        with conn.cursor() as cursor:
+            sql = "SELECT uuid FROM geo_brand_aliases WHERE is_active = 0"
+            cursor.execute(sql)
+            results = cursor.fetchall()
+            uuids = [row[0] for row in results]
+            return uuids
+    finally:
+        conn.close()
+
+async def delete_vectors_by_uuids(uuids):
+    """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
+    client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
+    collection = "geo_brand_aliases"
+
+    # 构造 Filter
+    delete_filter = rest.Filter(
+        must=[
+            rest.FieldCondition(
+                key="brand_id",
+                match=rest.MatchAny(any=uuids)
+            )
+        ]
+    )
+
+    client.delete(
+        collection_name=collection,
+        points_selector=delete_filter
+    )
+    print(f"批量删除 {len(uuids)} 条向量 (brand_id in uuids)")
+
+
+
+async def main():
+    uuids = await get_inactive_uuids()
+    if not uuids:
+        print("没有需要删除的 uuid")
+        return
+    print(f"待删除 {len(uuids)} 条 uuid")
+    await delete_vectors_by_uuids(uuids)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

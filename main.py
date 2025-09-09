@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.article_content_classify import article_classify
+from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator

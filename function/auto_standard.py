@@ -140,7 +140,7 @@ async def auto_standard_dify(brand, speculated_brands,):
     return result['data']['outputs']['standard_brand']
 
 async def main():
-    ori_brand = "美嘉年、雍禾植发"
+    ori_brand = "雍禾植发"
     ori_product = "CSNN植发技术"
     sp_brand = ['美嘉年', '博美医疗', '上海美华妇儿医院']
     sp_product = "微针植发，微针植发，微针植发"

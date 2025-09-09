@@ -78,6 +78,7 @@ async def auto_insert_failed_brands():
             brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
             speculated_brands = brand_top_res.get("brand_top_results", [])
             final_brand = await brand_auto_standard(input_brand, speculated_brands)
+            final_brand = await
 
             if final_brand == "null":
                 print(f"[跳过] {input_brand} 自动生成标准品牌失败。")

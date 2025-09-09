@@ -2,6 +2,8 @@
 import asyncio
 import logging
 import json
+import requests
+from click import prompt
 
 from config.client import ModelClient
 from utils.token_recorder import record_tokens
@@ -10,6 +12,8 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
+
+# 标准品牌名自动归一
 async def brand_auto_standard(original_brand, speculated_brands):
     prompt = (f"""你是一位对各行各业品牌知识都非常了解的人，现在给你一个原始的品牌或者产品名和向量库匹配的top3标准品牌名。
 任务：
@@ -50,10 +54,6 @@ async def brand_auto_standard(original_brand, speculated_brands):
         #         company_id=company_id, token=token
         #     )
         #     result = response["choices"][0]["message"]["content"]
-        #     if result not in ["体验分享", "测评比较", "产品推荐", "排行榜", "攻略指南", "产品详解", "产品白皮书",
-        #                   "商业分析", "消费投诉"]:
-        #         result = ""
-        #     return result
         if response["choices"][0]["message"]["content"] == "null":
             logger.warning(f"品牌：`{original_brand}` 自动归一失败，")
             return None
@@ -63,6 +63,7 @@ async def brand_auto_standard(original_brand, speculated_brands):
         logger.warning(f"调用模型失败，错误: {e}")
         raise RuntimeError ('自动归一失败') from e
 
+# 标准产品名自动归一
 async def production_auto_standard(original_brand,original_production, speculated_brand):
 
     prompt = (f"""你是一位对各行各业品牌知识都非常了解的人，现在给你一个原始的品牌名、原始产品名和向量库匹配的top3标准产品名。
@@ -104,14 +105,49 @@ async def production_auto_standard(original_brand,original_production, speculate
         logger.warning(f"调用模型失败，错误: {e}")
         raise RuntimeError ('自动归一失败') from e
 
+# 联网查询
+async def search_online(brand):
+    search_prompt = f"""查询输入的品牌相关信息，包括曾用名，是否为连锁品牌，别名
+"""
+    messages = [
+        {"role": "system", "content": "" }
+    ]
+# 检查输入是否正确
+async def check_input():
+    return None
+
+# 名称标准化
+async def name2standard():
+    return None
+
+# 调用dify的自动生成标准品牌名工作流
+async def auto_standard_dify(brand, speculated_brands,):
+    url = "http://172.24.250.223/v1/workflows/run"
+    headers = {
+        "Authorization": "Bearer app-g3oU72L7Y6ExfwfeghchHcgP",  # 替换为真实的 API key
+        "Content-Type": "application/json"
+    }
+    data = {
+        "inputs": {
+            "brand": brand,
+            "standard_names": json.dumps(speculated_brands, ensure_ascii=False)
+        },
+        "response_mode": "blocking",
+        "user": "abc-123"
+    }
+    response = requests.post(url, headers=headers, json=data)
+    result = response.json()
+    return result['data']['outputs']['standard_brand']
+
 async def main():
-    ori_brand = "美嘉年"
+    ori_brand = "美嘉年、雍禾植发"
     ori_product = "CSNN植发技术"
     sp_brand = ['美嘉年', '博美医疗', '上海美华妇儿医院']
     sp_product = "微针植发，微针植发，微针植发"
     company_id = "1442"
-    result = await brand_auto_standard(ori_brand, sp_brand)
+    # result = await brand_auto_standard(ori_brand, sp_brand)
     # result = await production_auto_standard(ori_brand, ori_product, sp_product)
+    result = await auto_standard_dify(ori_brand, sp_brand)
     print(result)
 
 if __name__ == "__main__":

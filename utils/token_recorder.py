@@ -45,8 +45,8 @@ def record_tokens(task_type, model, created, task_id, usage, company_id=None, to
     except requests.exceptions.RequestException as e:
         check_log_file('token_record')
         token_record_logger.error(f'token消耗监控接口请求失败：{e}')
-        # raise RuntimeError(f'token消耗监控接口请求失败')  from e
         return None
+
 
 '''
 {

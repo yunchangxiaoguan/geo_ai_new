@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.article_content_classify import article_content_classify
+from function.article_content_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
@@ -104,7 +104,7 @@ async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None
 @app.post("/article_classify")
 async def article_content_classify(req: ArticleClassifyRequest, token: Optional[str] = None):
     try:
-        result = await article_content_classify(req.title, req.summary, req.companyId, token)
+        result = await article_classify(req.title, req.summary, req.companyId, token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

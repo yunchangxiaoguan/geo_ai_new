@@ -178,8 +178,9 @@ async def article_content_creator(
 async def strategy_creator(
         brand: str, topic: str, article_type: list, urls: list, company_id: str, product: Optional[str] = None, token: Optional[str] = None):
 
-    classify_result = await web_classify(urls=urls, company_id=company_id, token=token)
-    web_type_list = [k for k, v in classify_result.items() if v]
+    classify_result = await web_classify(brand= brand, urls=urls, company_id=company_id, token=token)
+    exclude = {"未知类型", "竞品品牌官方网站类"} # 暂时不使用这俩类
+    web_type_list = [k for k, v in classify_result.items() if v and k not in exclude]
     if product:
         prompt = (f"""
 任务：
@@ -238,11 +239,11 @@ async def strategy_creator(
 
 
 async def web_classify(
-        urls: list, company_id: str, token: Optional[str] = None):
+        brand: str, urls: list, company_id: str, token: Optional[str] = None):
 
-    prompt = (f"""对这些站点进行网站类型分类: {urls}
+    prompt = (f"""现在要针对品牌`{brand}`发稿，首先要对这些站点进行网站类型分类: {urls}
 
-可选key值：{{"综合门户类", "新闻资讯类", "社区论坛类", "博客个人网站类", "社交媒体类", "工具类网站"}}
+可选key值：{{"综合门户类", "新闻资讯类", "社区论坛类", "博客个人网站类", "社交媒体类", "工具类网站", "竞品品牌官方网站类", "未知类型"}}
 
 输出格式严格为单行 JSON 数组，如下：
 {{key: ["站点1", "站点2"]}}
@@ -273,17 +274,17 @@ async def web_classify(
 
 
 def expand_web_types_inplace(strategies, websites):
-    """
-    将 strategies 中的 web_type 数组映射为字典形式（就地替换）
-    :param strategies: list，每个元素包含 web_type（类别数组）
-    :param websites: dict，类别 -> 站点数组
-    """
-
     strategies_list = json.loads(strategies)
     for strategy in strategies_list:
-        strategy["web_type"] = {
-            k: websites.get(k, [])[:3] for k in strategy["web_type"]
-        }
+        web_type = strategy["web_type"]
+        # 如果是单个字符串
+        if isinstance(web_type, str):
+            strategy["web_type"] = {web_type: websites.get(web_type, [])[:3]}
+        # 如果已经是数组
+        elif isinstance(web_type, list):
+            strategy["web_type"] = {
+                k: websites.get(k, [])[:3] for k in web_type
+            }
     return strategies_list
 
 
@@ -291,25 +292,25 @@ async def main():
     title = "6大国内外数据治理核心厂商能力横评"
     summary = "数据治理的 “冰火两重天” 当企业 80% 的人力仍消耗在数据清洗、格式校验等基础工作中时，AI 大模型却在呼喊 “高质量数据喂养”—— 这组矛盾正倒逼数据治理从 “人工规则时代”  …"
     company_id = "1442"
-    article_type = ["测评比较", "真实口碑", "产品推荐"]
-    topic = "知识付费"
+    article_type = ["排行榜", "产品推荐", "攻略指南"]
+    topic = "Generforce"
     urls =  [
-    "今日头条",
     "搜狐网",
-    "安卓软件园",
-    "网易",
-    "排行榜123网",
-    "数码E评",
-    "数码世界",
-    "K哥的严选好物",
-    "什么值得买",
-    "阿毛评测"
+    "腾讯云",
+    "识微科技",
+    "蚁坊软件",
+    "CSDN博客",
+    "网易手机网",
+    "网易新闻",
+    "m.eefung.com",
+    "大众科技",
+    "沃观Wovision"
     ]
-    brand = "百分点"
+    brand = "百分点科技"
     production = "BD-OS"
     data1 = await strategy_creator(brand, topic, article_type,urls, company_id)
     # data1 = await web_classify(urls, "1442")
-    data = [{"strategy_title":"百分点知识付费产品测评大比拼","description":"对百分点知识付费产品与市场上其他竞品从课程质量、价格、服务等多方面进行详细测评比较，突出百分点的优势与特色，吸引用户关注。建议在测评中使用客观数据和实际体验，增强可信度。","article_type":"测评比较","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"],"社区论坛类":["哔哩哔哩"]}},{"strategy_title":"真实用户分享：百分点知识付费的惊人效果","description":"收集真实用户使用百分点知识付费产品的体验和评价，以故事的形式呈现出来，让潜在用户感受到产品的实际效果和价值。可以采访不同类型的用户，使口碑更具多样性。","article_type":"真实口碑","web_type":{"社区论坛类":["哔哩哔哩"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}},{"strategy_title":"必选！百分点知识付费产品深度推荐","description":"全面介绍百分点知识付费产品的功能、适用人群、学习收益等，详细阐述产品能为用户带来的好处，引导用户购买。推荐时结合具体案例，让推荐更有说服力。","article_type":"产品推荐","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}}]
+    # data = [{"strategy_title":"百分点知识付费产品测评大比拼","description":"对百分点知识付费产品与市场上其他竞品从课程质量、价格、服务等多方面进行详细测评比较，突出百分点的优势与特色，吸引用户关注。建议在测评中使用客观数据和实际体验，增强可信度。","article_type":"测评比较","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"],"社区论坛类":["哔哩哔哩"]}},{"strategy_title":"真实用户分享：百分点知识付费的惊人效果","description":"收集真实用户使用百分点知识付费产品的体验和评价，以故事的形式呈现出来，让潜在用户感受到产品的实际效果和价值。可以采访不同类型的用户，使口碑更具多样性。","article_type":"真实口碑","web_type":{"社区论坛类":["哔哩哔哩"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}},{"strategy_title":"必选！百分点知识付费产品深度推荐","description":"全面介绍百分点知识付费产品的功能、适用人群、学习收益等，详细阐述产品能为用户带来的好处，引导用户购买。推荐时结合具体案例，让推荐更有说服力。","article_type":"产品推荐","web_type":{"综合门户类":["搜狐","网易","中华网"],"新闻资讯类":["企鹅号","手机网易网","百家号"]}}]
     print(data1)
     exit(0)
     # data = json.loads(data1)

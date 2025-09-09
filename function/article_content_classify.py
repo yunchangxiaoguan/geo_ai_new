@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
-async def article_classify(title: str, summary: str, company_id: str, token: Optional[str] = None):
+async def article_content_classify(title: str, summary: str, company_id: str, token: Optional[str] = None):
 
     prompt = (f"""任务：
 判断输入文章所属的内容类型，从以下类型中选择：
@@ -58,7 +58,7 @@ async def main():
     title = "拍人好看的拍照手机排行榜：2025年用户真实口碑"
     summary = "在当今社交媒体时代,手机拍照能力(CamMark)已成为消费者选购设备的重要标准。尤其对于追求人像摄影的用户而言,如何选择一台“拍人好看”的手机至关重要。本文从2025年热门机型中筛选出同价位段表现突出的拍照手机,结合人像摄影核心功能进行横向评测,为你推荐最适合的拍照神器。  1. 荣耀400 Pro:人像摄影的全能王者  在本次榜单中,荣耀400 Pro以绝对优势登顶。其人像摄影能力不仅体现在硬"
     company_id = "1442"
-    result = await article_classify(title, summary, company_id)
+    result = await article_content_classify(title, summary, company_id)
     print(result)
 
 if __name__ == "__main__":

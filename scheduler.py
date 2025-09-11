@@ -4,6 +4,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import subprocess
 import os
 import time
+import asyncio
 
 # ========== 日志配置 ==========
 LOG_DIR = "logs"
@@ -48,3 +49,21 @@ def start_scheduler_on_startup():
     scheduler.start()
     logger.info("定时任务调度器已启动")
     return scheduler
+
+
+# ========== main 入口 ==========
+async def main():
+    logger.info("以独立模式启动 Scheduler...")
+    scheduler = start_scheduler_on_startup()
+
+    try:
+        # 阻塞运行
+        while True:
+            await asyncio.sleep(3600)
+    except (KeyboardInterrupt, SystemExit):
+        logger.info("Scheduler 被手动停止")
+        scheduler.shutdown()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

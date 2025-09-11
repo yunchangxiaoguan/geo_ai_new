@@ -7,7 +7,7 @@ from typing import Optional
 
 from config.client import ModelClient
 from utils.token_recorder import record_tokens
-from utils.tokenize import count_tokens_remote
+from utils.tokenize_count import count_tokens_remote
 from function.brand_creator import get_brand_product_info
 
 logger = logging.getLogger(__name__)

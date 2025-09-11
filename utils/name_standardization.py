@@ -83,12 +83,6 @@ async def name_standard_local(
             final_brand = brand_top_res[0]["payload"]["standard_name"]
             brand_passed = True
 
-        # elif top_score >= 0.85:
-        #     candidate_brands = [res["payload"].get("standard_name") for res in brand_top_res]
-        #     if len(set(candidate_brands)) == 1:
-        #         final_brand = candidate_brands[0]
-        #         brand_passed = True
-
         else:
             final_brand = brand
             confidence_brand = 0

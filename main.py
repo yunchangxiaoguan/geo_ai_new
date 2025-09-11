@@ -13,20 +13,9 @@ from function.article_content_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
-from scheduler import start_scheduler_on_startup
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # 启动定时任务
-    scheduler = start_scheduler_on_startup()
-    logger.info("FastAPI 启动完成，定时任务已注册")
-    try:
-        yield
-    finally:
-        # 可以在这里做关闭前的清理工作
-        logger.info("FastAPI 正在关闭，清理资源...")
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI()
 
 labeler = TextLabeler()
 brands_creator = BrandCreator()

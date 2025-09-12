@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
-# 废弃，直接从reason提取tags并判断情感
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, token: Optional[str] = None):
@@ -69,8 +68,11 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             repair_prompt = f"""你刚刚的输出不是合法JSON数组。
 请严格按照以下要求对原始输出内容进行重新修复：
 1. 输出必须是单行JSON数组；
-2. 每个元素格式为 "标签@@情感"；
+2. 每个元素格式为 "标签@@情感"，情感有正/中/负；
 3. 不要输出任何解释或说明。
+
+输出示例：
+["高效稳定@@正", "曲面屏@@中", "昂贵@@负"]
 
 原始输出内容是：
 {result}
@@ -119,7 +121,7 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
   3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"品牌产品：`{brand} {product}`, 提及理由：`{reason}`"}
+        {"role": "user", "content": f"品牌产品：`{brand} {product}`, 它的提及理由：`{reason}`"}
     ]
     try:
         response = await client.call_model("doubao-1.5-pro", messages, temperature=0.2, max_tokens=2)
@@ -130,6 +132,7 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
                 company_id=company_id, token=token
             )
             result = response["choices"][0]["message"]["content"]
+            result = map_sent(result)
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
@@ -140,7 +143,7 @@ async def article_sent(title: str, summary: str, company_id: str, token: Optiona
     prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对文本中出现的品牌或产品的情感，正面输出0，中性输出1，负面输出2。
 要求：
 1. 你只能从0、1、2三个数字中选择一个数字输出；
-2. 如果文本中出现负面评价，必须输出1；
+2. 如果文本中出现负面评价，必须输出2；
 3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
@@ -155,11 +158,23 @@ async def article_sent(title: str, summary: str, company_id: str, token: Optiona
                 company_id=company_id, token=token
             )
             result = response["choices"][0]["message"]["content"]
+            result = map_sent(result)
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"提及理由情感判断失败: {e}"
         raise RuntimeError('提及理由情感判断失败') from e
+
+
+def map_sent(text):
+    if "0" in text:
+        return "0"
+    if "1" in text:
+        return "1"
+    if "2" in text:
+        return "2"
+    else:
+        return "1"
+
 
 async def main():
     tags = ["曜石黑", "6+128GB", "适合备用机需求"]

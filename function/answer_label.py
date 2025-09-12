@@ -63,10 +63,6 @@ class TextLabeler:
                     temp_tags_result = await reason_2_tags(temp_brand_result.get("final_brand", ""),
                                                            temp_brand_result.get("final_product", ""),
                                                            item['reason'], company_id, token)
-                    # if '@@负' in temp_tags_result:
-                    #     temp_reason_sent_result = 2
-                    # else:
-                    #     temp_reason_sent_result =  await reason_sent(item['reason'], company_id, token) # 提及理由情感分类
                     temp_reason_sent_result = await reason_sent(temp_brand_result.get("final_brand", ""),
                                                            temp_brand_result.get("final_product", ""),
                                                            item['reason'], company_id, token)  # 提及理由情感分类

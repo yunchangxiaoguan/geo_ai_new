@@ -102,7 +102,7 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             return "[]"
 
     except Exception as e:
-        logger.warning(f"调用模型失败，错误: {e}")
+        logger.error(f"调用模型失败，错误: {e}")
         raise RuntimeError('提取标签失败') from e
 
 # 判断reason情感
@@ -135,8 +135,7 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
             result = map_sent(result)
             return result
     except Exception as e:
-        logger.warning(f"调用模型失败，错误: {e}")
-        # return f"提及理由情感判断失败: {e}"
+        logger.error(f"调用模型失败，错误: {e}")
         raise RuntimeError('提及理由情感判断失败') from e
 
 async def article_sent(title: str, summary: str, company_id: str, token: Optional[str] = None):
@@ -161,8 +160,8 @@ async def article_sent(title: str, summary: str, company_id: str, token: Optiona
             result = map_sent(result)
             return result
     except Exception as e:
-        logger.warning(f"调用模型失败，错误: {e}")
-        raise RuntimeError('提及理由情感判断失败') from e
+        logger.error(f"调用模型失败，错误: {e}")
+        raise RuntimeError('文章情感判断失败') from e
 
 
 def map_sent(text):

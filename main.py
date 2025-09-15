@@ -3,7 +3,7 @@ from typing import Any, Optional
 import traceback
 import logging
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
@@ -94,9 +94,12 @@ async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None
 async def article_content_classify(req: ArticleClassifyRequest, token: Optional[str] = None):
     try:
         result = await article_classify(req.title, req.summary, req.companyId, token)
-        return {"code": 0, "data": result}
+        return {"code": 0, "message": "Success", "data": result}
     except Exception as e:
+
         raise HTTPException(status_code=500, detail=str(e))
+        # return JSONResponse(content={"code": 500, "message": str(e), "data": ""})
+        # return {"code": 500, "message": str(e), "data": ""}
 
 # 品牌问题生成接口
 @app.post("/brands_questions")
@@ -128,10 +131,6 @@ async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
         }
 
         return {"code": 0, "data": result}
-    except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
-    except RuntimeError as re:
-        return {"code": 500, "msg": str(re)}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 
@@ -163,7 +162,7 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
             ):
                 yield chunk
         except Exception as e:
-            yield f"data: 生成例文失败: {e}\n\n"
+            yield f"data: 生成例文失败: {e}"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 

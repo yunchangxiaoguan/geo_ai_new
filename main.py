@@ -94,7 +94,7 @@ async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None
 async def article_content_classify(req: ArticleClassifyRequest, token: Optional[str] = None):
     try:
         result = await article_classify(req.title, req.summary, req.companyId, token)
-        return {"code": 0, "message": "Success", "data": result}
+        return {"code": 0, "data": result}
     except Exception as e:
 
         raise HTTPException(status_code=500, detail=str(e))

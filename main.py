@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
-from contextlib import asynccontextmanager
+from starlette.middleware.cors import CORSMiddleware
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
@@ -16,6 +16,16 @@ from function.article_creater import strategy_creator, article_content_creator
 
 
 app = FastAPI()
+
+# 注册中间件  解决跨域问题
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 labeler = TextLabeler()
 brands_creator = BrandCreator()

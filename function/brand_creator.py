@@ -119,19 +119,19 @@ class BrandCreator:
                 except Exception as e:
                     logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
                     competitors = []
+                formatted_competitors = []
+                if isinstance(competitors, list):
+                    for c in competitors:
+                        if not isinstance(c, dict):
+                            continue
+                        formatted_competitors.append({
+                            "competitorBrand": c.get("competitorBrand", ""),
+                            "competitorProduct": c.get("competitorProduct", ""),
+                            "price": c.get("price", ""),
+                            "mainFeatures": c.get("mainFeatures", "")
+                        })
             else:
-                competitors = []
-            formatted_competitors = []
-            if isinstance(competitors, list):
-                for c in competitors:
-                    if not isinstance(c, dict):
-                        continue
-                    formatted_competitors.append({
-                        "competitorBrand": c.get("competitorBrand", ""),
-                        "competitorProduct": c.get("competitorProduct", ""),
-                        "price": c.get("price", ""),
-                        "mainFeatures": c.get("mainFeatures", "")
-                    })
+                formatted_competitors =[]
 
             return {
                 "productName": product_name,

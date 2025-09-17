@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import logging
 from typing import Any, Union, Optional
 
@@ -44,7 +45,7 @@ class BrandCreator:
         logger.debug(f"生成的 prompt: {final_prompt}")
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
 
         except Exception as e:
             logger.warning(f"调用模型失败，模板: {template_key}, 错误: {e}")
@@ -60,11 +61,12 @@ class BrandCreator:
                     company_id = company_id, token= token
                 )
                 result = response["choices"][0]["message"]["content"]
-                try:
-                    parsed_result = json.loads(result)
-                except json.JSONDecodeError:
-                    raise ValueError("返回内容不是合法的 JSON 格式")
-                return parsed_result
+                result = await extract_json_array(result)
+                # try:
+                #     parsed_result = json.loads(result)
+                # except json.JSONDecodeError:
+                #     raise ValueError("返回内容不是合法的 JSON 格式")
+                return result
         except Exception as e:
             raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
 
@@ -177,8 +179,18 @@ async def get_brand_product_info(brand, company_id, token = None, product = None
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"获取品牌/产品信息失败, 错误：调用模型失败: {e}"
         raise RuntimeError('获取品牌/产品信息失败') from e
+
+# 正则提取数组
+async def extract_json_array(text: str):
+    match = re.search(r"\[.*\]", text, re.S)  # re.S 允许跨行
+    if not match:
+        return []
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        logger.error(f"json解析失败，文本为:{text}")
+        return []
 
 
 async def main():

@@ -34,7 +34,8 @@ class TextLabeler:
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
-            return f"{text}, 调用模型失败: {e}"
+            #return f"{text}, 调用模型失败: {e}"
+            raise RuntimeError(f"调用模型失败: {e}")
 
         try:
             if "choices" in response and response["choices"]:
@@ -63,10 +64,6 @@ class TextLabeler:
                     temp_tags_result = await reason_2_tags(temp_brand_result.get("final_brand", ""),
                                                            temp_brand_result.get("final_product", ""),
                                                            item['reason'], company_id, token)
-                    # if '@@负' in temp_tags_result:
-                    #     temp_reason_sent_result = 2
-                    # else:
-                    #     temp_reason_sent_result =  await reason_sent(item['reason'], company_id, token) # 提及理由情感分类
                     temp_reason_sent_result = await reason_sent(temp_brand_result.get("final_brand", ""),
                                                            temp_brand_result.get("final_product", ""),
                                                            item['reason'], company_id, token)  # 提及理由情感分类

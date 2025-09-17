@@ -16,9 +16,9 @@ PRODUCT_TABLE = "geo_product_aliases_test"
 doris_config = {
     "host": "192.168.67.140",
     "port": 9030,  # 默认 MySQL 协议端口
-    "user": "bfd_geo_normal",
-    "password": "bfd_geo@data",
-    "database": "mf_data_product_test"
+    "user": "bfd_bmf_test",
+    "password": "bfd_ibg_mf@168",
+    "database": "bfd_geo_data_v1"
 }
 
 # Qdrant 连接配置
@@ -118,7 +118,7 @@ async def auto_insert_failed_products():
             await insert_vectors_from_doris(
                 doris_config,
                 table_name=PRODUCT_TABLE,
-                vector_collection="product_aliases_0828",
+                vector_collection="geo_product_aliases",
                 qdrant_config=qdrant_config,
                 uuid=create_uuid
             )

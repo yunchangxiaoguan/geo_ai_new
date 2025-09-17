@@ -62,10 +62,6 @@ class BrandCreator:
                 )
                 result = response["choices"][0]["message"]["content"]
                 result = await extract_json_array(result)
-                # try:
-                #     parsed_result = json.loads(result)
-                # except json.JSONDecodeError:
-                #     raise ValueError("返回内容不是合法的 JSON 格式")
                 return result
         except Exception as e:
             raise RuntimeError("抱歉，品牌和产品自动生成失败，请重试或者手动配置。") from e

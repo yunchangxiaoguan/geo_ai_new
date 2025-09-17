@@ -43,8 +43,8 @@ class BrandRequest(BaseModel):
 
 class ArticleSentRequest(BaseModel):
     brand: str
-    title: str
-    summary: str
+    title: Optional[str] = None
+    summary: Optional[str] = None
     companyId: str
 
 class ArticleClassifyRequest(BaseModel):
@@ -94,6 +94,8 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
 # 标签情感分类接口
 @app.post("/article_sent")
 async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None):
+    if req.summary is None and req.title is None:
+        return {"code": 0, "data": "1"}
     try:
         result = await article_sent(brand=req.brand ,title=req.title, summary= req.summary, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}

@@ -85,17 +85,6 @@ async def production_auto_standard(original_brand,original_production, speculate
 
     try:
         response = await client.call_model("doubao-online", messages, temperature=0.8, max_tokens=20)
-        # if "choices" in response and response["choices"]:
-        #     record_tokens(
-        #         task_type=41, task_id=response["id"],
-        #         created=response["created"], model=response["model"], usage=response["usage"],
-        #         company_id=company_id, token=token
-        #     )
-        #     result = response["choices"][0]["message"]["content"]
-        #     if result not in ["体验分享", "测评比较", "产品推荐", "排行榜", "攻略指南", "产品详解", "产品白皮书",
-        #                   "商业分析", "消费投诉"]:
-        #         result = ""
-        #     return result
         if response["choices"][0]["message"]["content"] == "null":
             logger.warning(f"品牌：`{original_brand}`, 产品`{original_production}` 自动归一失败，")
             return None
@@ -122,9 +111,9 @@ async def name2standard():
 
 # 调用dify的自动生成标准品牌名工作流
 async def auto_standard_dify(brand, speculated_brands,):
-    url = "http://172.24.250.223/v1/workflows/run"
+    url = "http://172.18.2.16/v1/workflows/run"
     headers = {
-        "Authorization": "Bearer app-g3oU72L7Y6ExfwfeghchHcgP",  # 替换为真实的 API key
+        "Authorization": "Bearer app-UlvCuAFqHJSvDXcC2fBfyeZ1",  # 替换为真实的 API key
         "Content-Type": "application/json"
     }
     data = {
@@ -133,7 +122,7 @@ async def auto_standard_dify(brand, speculated_brands,):
             "standard_names": json.dumps(speculated_brands, ensure_ascii=False)
         },
         "response_mode": "blocking",
-        "user": "abc-123"
+        "user": "1442"
     }
     response = requests.post(url, headers=headers, json=data)
     result = response.json()

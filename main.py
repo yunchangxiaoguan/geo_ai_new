@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.article_content_classify import article_classify
+from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
@@ -32,6 +32,7 @@ class BrandRequest(BaseModel):
     companyId: str
 
 class ArticleSentRequest(BaseModel):
+    brand: str
     title: str
     summary: str
     companyId: str
@@ -84,7 +85,7 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
 @app.post("/article_sent")
 async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None):
     try:
-        result = await article_sent(title=req.title, summary= req.summary, company_id=req.companyId, token=token)
+        result = await article_sent(brand=req.brand ,title=req.title, summary= req.summary, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

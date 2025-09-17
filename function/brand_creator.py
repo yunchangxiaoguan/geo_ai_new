@@ -78,7 +78,7 @@ class BrandCreator:
         dict, list, str]:
         return await self._call_model_with_prompt(brand_type, {"production": production, "num": str(num)}, company_id, token)
 
-    async def generate_all_brand_info(self, brand: str, company_id, token = None, cmp_brands_num: int = 3,
+    async def generate_all_brand_info(self, brand: str, company_id, token=None, cmp_brands_num: int = 3,
                                       cmp_production_num: int = 3, production_num: int = 8) -> dict[str, Any]:
         """
         总控制函数：并发生成品牌竞品和品牌产品，为每个产品异步获取竞品产品，并统一组装返回结构。
@@ -97,10 +97,10 @@ class BrandCreator:
                 if not isinstance(item, dict):
                     continue
                 competitor_brands.append({
-                    "competitorName": item.get("brand") or "",
-                    "competitorWebsite": item.get("website") or "",
-                    "mainProducts": item.get("production") or "",
-                    "marketPosition": item.get("position") or ""
+                    "competitorName": item.get("competing_brand_name") or "",
+                    "competitorWebsite": item.get("competing_brand_website") or "",
+                    "mainProducts": item.get("competing_production") or "",
+                    "marketPosition": item.get("competing_brand_position") or ""
                 })
 
         # step2 + step3: 构建每个产品并发任务（包括打包 step3 逻辑）
@@ -109,15 +109,16 @@ class BrandCreator:
                 return None
 
             product_name = prod.get("name") or ""
-            try:
-                competitors = await self.computing_production_creator(
-                    brand_type="step-3", production=product_name, company_id=company_id,
-                    token=token, num=cmp_production_num)
-            except Exception as e:
-                logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
+            if product_name:
+                try:
+                    competitors = await self.computing_production_creator(
+                        brand_type="step-3", production=product_name, company_id=company_id,
+                        token=token, num=cmp_production_num)
+                except Exception as e:
+                    logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
+                    competitors = []
+            else:
                 competitors = []
-
-            # step3: 转换竞品结构
             formatted_competitors = []
             if isinstance(competitors, list):
                 for c in competitors:

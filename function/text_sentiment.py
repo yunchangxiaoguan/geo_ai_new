@@ -136,11 +136,11 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
         # return f"提及理由情感判断失败: {e}"
         raise RuntimeError('提及理由情感判断失败') from e
 
-async def article_sent(title: str, summary: str, company_id: str, token: Optional[str] = None):
-    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对文本中出现的品牌或产品的情感，正面输出0，中性输出1，负面输出2。
+async def article_sent(brand:str, title: str, summary: str, company_id: str, token: Optional[str] = None):
+    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对于{brand}的情感，正面输出0，未提及品牌/中性输出1，负面输出2。
 要求：
 1. 你只能从0、1、2三个数字中选择一个数字输出；
-2. 如果文本中出现负面评价，必须输出1；
+2. 如果文本中出现关于品牌{brand}的负面评价，必须输出2；
 3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
@@ -167,8 +167,8 @@ async def main():
     title = '万益蓝早B晚S第一周 拉屎自由+下午不嘴馋的“减脂隐形外挂？” Week 1 第..._什么值得买'
     summary = '2025年07月26日-大体重减脂医学指南：像清濑灰二一样科学跑步0 0 #夏断食一个月瘦了30斤# 宝子们，这种极端减肥法真的达咩！🙅♀️#在微博过暑假##家庭营养关注计划# 我知道夏天穿小裙子焦虑，但一个月掉30斤掉的都是水分和肌肉啊！代谢直接垮掉，反弹分分钟的事，还会0 0 已收藏 去我的收藏夹'
     company_id = "1442"
-    # print(await article_sent(title=title, summary=summary, company_id=company_id))
-    print(await reason_2_tags(brand= "万益蓝", product="", reason=reason, company_id=company_id))
+    print(await article_sent(brand="万益蓝", title=title, summary=summary, company_id=company_id))
+    # print(await reason_2_tags(brand= "万益蓝", product="", reason=reason, company_id=company_id))
 
 if __name__ == "__main__":
     asyncio.run(main())

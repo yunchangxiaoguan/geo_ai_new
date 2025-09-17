@@ -68,7 +68,7 @@ class BrandCreator:
                 #     raise ValueError("返回内容不是合法的 JSON 格式")
                 return result
         except Exception as e:
-            raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
+            raise RuntimeError("抱歉，品牌和产品自动生成失败，请重试或者手动配置。") from e
 
     async def competing_brands_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
         return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)

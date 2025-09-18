@@ -9,7 +9,7 @@ from qdrant_client import AsyncQdrantClient
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 
 # 初始化 Qdrant 异步客户端
-client = AsyncQdrantClient("http://192.168.67.131:6333")
+client = AsyncQdrantClient("http://192.168.67.132:6333")
 
 async def get_text_embedding(
     text: str,

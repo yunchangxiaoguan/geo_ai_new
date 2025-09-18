@@ -27,6 +27,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 labeler = TextLabeler()
 brands_creator = BrandCreator()
 questions_creator = QuestionCreator()

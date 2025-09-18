@@ -4,7 +4,7 @@ import os
 import uuid
 import pymysql
 from datetime import datetime, timedelta
-from function.auto_standard import brand_auto_standard, auto_standard_dify
+from function.auto_standard import auto_standard_dify
 from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
 
@@ -14,7 +14,7 @@ BRAND_TABLE = "geo_brand_aliases"
 # Doris 连接配置
 doris_config = {
     "host": "192.168.67.140",
-    "port": 9030,  # 默认 MySQL 协议端口
+    "port": 9030,
     "user": "bfd_bmf_test",
     "password": "bfd_ibg_mf@168",
     "database": "bfd_geo_data_v1"
@@ -77,7 +77,6 @@ async def auto_insert_failed_brands():
             # 调用归一接口，拿到标准品牌名
             brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
             speculated_brands = brand_top_res.get("brand_top_results", [])
-            # final_brand = await brand_auto_standard(input_brand, speculated_brands)
             final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
             if final_brand == "null":

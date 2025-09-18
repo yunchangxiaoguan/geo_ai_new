@@ -9,7 +9,7 @@ from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
 
 FAILED_BRAND_LOG = "logs/failed_brand_records.log"
-BRAND_TABLE = "geo_brand_aliases_test"
+BRAND_TABLE = "geo_brand_aliases"
 
 # Doris 连接配置
 doris_config = {

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 from typing import Union, Optional, Any
 
 from jinja2 import Template
@@ -29,7 +30,7 @@ def render_prompt(template_str: str, variables: dict) -> str:
 
 class QuestionCreator:
     """问题生成"""
-    MODEL_NAME = "doubao-1.5-pro"
+    MODEL_NAME = "doubao-online"
 
     def __init__(self):
         self.client = ModelClient()
@@ -60,19 +61,18 @@ class QuestionCreator:
 
         try:
             if "choices" in response and response["choices"]:
+                usage = response.get("bot_usage", {}).get("model_usage", [{}])[0]
                 record_tokens(
-                    task_type=41, task_id=response["id"],
-                    created=response["created"], model=response["model"], usage=response["usage"],
-                    company_id = company_id, token= token
+                    task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
+                    usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
+                           'completion_tokens': usage.get('completion_tokens', 0)},
+                    company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
-                try:
-                    parsed_result = json.loads(result)
-                except json.JSONDecodeError:
-                    raise ValueError("返回内容不是合法的 JSON 格式")
-                return parsed_result
+                result = await extract_json_array(result)
+                return result
         except Exception as e:
-            raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
+            raise RuntimeError("抱歉，问题自动生成失败，请重试或者手动配置问题。") from e
 
     async def questions_creator(
             self,
@@ -86,6 +86,16 @@ class QuestionCreator:
             template_key=brand_type, variables={"brand": brand, "url": url},
             company_id=company_id, token=token)
 
+
+async def extract_json_array(text: str):
+    match = re.search(r"\[.*\]", text, re.S)  # re.S 允许跨行
+    if not match:
+        raise RuntimeError("正则匹配失败")
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        logger.error(f"json解析失败，文本为:{text}")
+        raise RuntimeError("json解析失败")
 
 async def main():
     question = QuestionCreator()

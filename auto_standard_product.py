@@ -15,7 +15,7 @@ PRODUCT_TABLE = "geo_product_aliases"
 # Doris 连接配置
 doris_config = {
     "host": "192.168.67.140",
-    "port": 9030,  # 默认 MySQL 协议端口
+    "port": 9030,
     "user": "bfd_bmf_test",
     "password": "bfd_ibg_mf@168",
     "database": "bfd_geo_data_v1"

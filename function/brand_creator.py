@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import logging
 from typing import Any, Union, Optional
 
@@ -44,7 +45,7 @@ class BrandCreator:
         logger.debug(f"生成的 prompt: {final_prompt}")
 
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
 
         except Exception as e:
             logger.warning(f"调用模型失败，模板: {template_key}, 错误: {e}")
@@ -60,13 +61,10 @@ class BrandCreator:
                     company_id = company_id, token= token
                 )
                 result = response["choices"][0]["message"]["content"]
-                try:
-                    parsed_result = json.loads(result)
-                except json.JSONDecodeError:
-                    raise ValueError("返回内容不是合法的 JSON 格式")
-                return parsed_result
+                result = await extract_json_array(result)
+                return result
         except Exception as e:
-            raise RuntimeError("结果解析失败，请检查输入是否为正确的品牌。") from e
+            raise RuntimeError("抱歉，品牌和产品自动生成失败，请重试或者手动配置。") from e
 
     async def competing_brands_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
         return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
@@ -78,7 +76,7 @@ class BrandCreator:
         dict, list, str]:
         return await self._call_model_with_prompt(brand_type, {"production": production, "num": str(num)}, company_id, token)
 
-    async def generate_all_brand_info(self, brand: str, company_id, token = None, cmp_brands_num: int = 3,
+    async def generate_all_brand_info(self, brand: str, company_id, token=None, cmp_brands_num: int = 3,
                                       cmp_production_num: int = 3, production_num: int = 8) -> dict[str, Any]:
         """
         总控制函数：并发生成品牌竞品和品牌产品，为每个产品异步获取竞品产品，并统一组装返回结构。
@@ -97,10 +95,10 @@ class BrandCreator:
                 if not isinstance(item, dict):
                     continue
                 competitor_brands.append({
-                    "competitorName": item.get("brand") or "",
-                    "competitorWebsite": item.get("website") or "",
-                    "mainProducts": item.get("production") or "",
-                    "marketPosition": item.get("position") or ""
+                    "competitorName": item.get("competing_brand_name") or "",
+                    "competitorWebsite": item.get("competing_brand_website") or "",
+                    "mainProducts": item.get("competing_production") or "",
+                    "marketPosition": item.get("competing_brand_position") or ""
                 })
 
         # step2 + step3: 构建每个产品并发任务（包括打包 step3 逻辑）
@@ -109,26 +107,27 @@ class BrandCreator:
                 return None
 
             product_name = prod.get("name") or ""
-            try:
-                competitors = await self.computing_production_creator(
-                    brand_type="step-3", production=product_name, company_id=company_id,
-                    token=token, num=cmp_production_num)
-            except Exception as e:
-                logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
-                competitors = []
-
-            # step3: 转换竞品结构
-            formatted_competitors = []
-            if isinstance(competitors, list):
-                for c in competitors:
-                    if not isinstance(c, dict):
-                        continue
-                    formatted_competitors.append({
-                        "competitorBrand": c.get("competitorBrand", ""),
-                        "competitorProduct": c.get("competitorProduct", ""),
-                        "price": c.get("price", ""),
-                        "mainFeatures": c.get("mainFeatures", "")
-                    })
+            if product_name:
+                try:
+                    competitors = await self.computing_production_creator(
+                        brand_type="step-3", production=product_name, company_id=company_id,
+                        token=token, num=cmp_production_num)
+                except Exception as e:
+                    logger.warning(f"生成产品 {product_name} 的竞品失败：{e}")
+                    competitors = []
+                formatted_competitors = []
+                if isinstance(competitors, list):
+                    for c in competitors:
+                        if not isinstance(c, dict):
+                            continue
+                        formatted_competitors.append({
+                            "competitorBrand": c.get("competitorBrand", ""),
+                            "competitorProduct": c.get("competitorProduct", ""),
+                            "price": c.get("price", ""),
+                            "mainFeatures": c.get("mainFeatures", "")
+                        })
+            else:
+                formatted_competitors =[]
 
             return {
                 "productName": product_name,
@@ -176,8 +175,18 @@ async def get_brand_product_info(brand, company_id, token = None, product = None
             return result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"获取品牌/产品信息失败, 错误：调用模型失败: {e}"
         raise RuntimeError('获取品牌/产品信息失败') from e
+
+# 正则提取数组
+async def extract_json_array(text: str):
+    match = re.search(r"\[.*\]", text, re.S)  # re.S 允许跨行
+    if not match:
+        return []
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        logger.error(f"json解析失败，文本为:{text}")
+        return []
 
 
 async def main():

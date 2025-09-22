@@ -3,13 +3,14 @@ from typing import Any, Optional
 import traceback
 import logging
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse, JSONResponse
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+
 from starlette.middleware.cors import CORSMiddleware
 
 from function.brand_creator import BrandCreator
 from function.question_creater import QuestionCreator
-from function.article_content_classify import article_classify
+from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
@@ -42,8 +43,9 @@ class BrandRequest(BaseModel):
     companyId: str
 
 class ArticleSentRequest(BaseModel):
-    title: str
-    summary: str
+    brand: str
+    title: Optional[str] = None
+    summary: Optional[str] = None
     companyId: str
 
 class ArticleClassifyRequest(BaseModel):
@@ -93,8 +95,10 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
 # 标签情感分类接口
 @app.post("/article_sent")
 async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None):
+    if req.summary is None and req.title is None:
+        return {"code": 0, "data": "1"}
     try:
-        result = await article_sent(title=req.title, summary= req.summary, company_id=req.companyId, token=token)
+        result = await article_sent(brand=req.brand ,title=req.title, summary= req.summary, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -106,22 +110,17 @@ async def article_content_classify(req: ArticleClassifyRequest, token: Optional[
         result = await article_classify(req.title, req.summary, req.companyId, token)
         return {"code": 0, "data": result}
     except Exception as e:
-
         raise HTTPException(status_code=500, detail=str(e))
-        # return JSONResponse(content={"code": 500, "message": str(e), "data": ""})
-        # return {"code": 500, "message": str(e), "data": ""}
 
 # 品牌问题生成接口
 @app.post("/brands_questions")
 async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
     try:
-        result1_task = brands_creator.generate_all_brand_info(brand=req.brand, company_id=req.companyId, token=token)
-        result2_task = questions_creator.questions_creator(
+        result1 = await brands_creator.generate_all_brand_info(brand=req.brand, company_id=req.companyId, token=token)
+        result2 = await questions_creator.questions_creator(
             brand_type="step-1", brand=req.brand, url=req.url,
             company_id=req.companyId, token=token
         )
-
-        result1, result2 = await asyncio.gather(result1_task, result2_task)
 
         result = {
             "companyId": req.companyId,
@@ -141,6 +140,10 @@ async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
         }
 
         return {"code": 0, "data": result}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except RuntimeError as re:
+        raise HTTPException(status_code=400, detail=str(re))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"未知错误: {e}")
 
@@ -172,7 +175,7 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
             ):
                 yield chunk
         except Exception as e:
-            yield f"data: 生成例文失败: {e}"
+            yield f"data: 生成例文失败: {e}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 

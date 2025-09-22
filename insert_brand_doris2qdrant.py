@@ -135,18 +135,18 @@ if __name__ == "__main__":
     }
 
     # 全量插入
-    asyncio.run(insert_vectors_from_doris(
-        doris_config = doris_config_test,
-        table_name="geo_brand_aliases",
-        vector_collection="geo_brand_aliases",
-        qdrant_config=qdrant_config_test
-    ))
+    # asyncio.run(insert_vectors_from_doris(
+    #     doris_config = doris_config_test,
+    #     table_name="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases",
+    #     qdrant_config=qdrant_config_test
+    # ))
 
     # 单条插入（uuid方式）
-    # asyncio.run(insert_vectors_from_doris(
-    #     doris_config,
-    #     table_name="geo_brand_aliases_test",
-    #     vector_collection="brand_aliases_0903",
-    #     qdrant_config=qdrant_config,
-    #     uuid="0014d9d7-aec9-45d4-9d83-3c424a9c9c48"
-    # ))
+    asyncio.run(insert_vectors_from_doris(
+        doris_config_test,
+        table_name="geo_brand_aliases",
+        vector_collection="geo_brand_aliases",
+        qdrant_config=qdrant_config_test,
+        uuid="aaeb5b62-06a4-4956-973d-04f543430813"
+    ))

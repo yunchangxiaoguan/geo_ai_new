@@ -132,23 +132,23 @@ if __name__ == "__main__":
     }
 
     qdrant_config_test = {
-        "host": "192.168.67.131",
+        "host": "192.168.67.132",
         "port": 6333
     }
 
     # 全量插入
+    # asyncio.run(insert_vectors_from_doris(
+    #     doris_config_test,
+    #     table_name="geo_product_aliases",
+    #     vector_collection="geo_product_aliases",
+    #     qdrant_config=qdrant_config_test
+    # ))
+
+    # 单条插入（uuid方式）
     asyncio.run(insert_vectors_from_doris(
         doris_config_test,
         table_name="geo_product_aliases",
         vector_collection="geo_product_aliases",
-        qdrant_config=qdrant_config_test
+        qdrant_config=qdrant_config_test,
+        uuid="ba221e2c-d5de-4979-bf72-1604c2e3a695"
     ))
-
-    # 单条插入（uuid方式）
-    # asyncio.run(insert_vectors_from_doris(
-    #     doris_config,
-    #     table_name="geo_product_aliases_test",
-    #     vector_collection="product_aliases_0903",
-    #     qdrant_config=qdrant_config,
-    #     uuid="0014d9d7-aec9-45d4-9d83-3c424a9c9c48"
-    # ))

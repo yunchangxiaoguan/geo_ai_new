@@ -112,6 +112,17 @@ def normalize_brand(text: str) -> str:
     return "".join(tokens)
 
 
+def map_sent(text):
+    if "0" in text:
+        return "0"
+    if "1" in text:
+        return "1"
+    if "2" in text:
+        return "2"
+    else:
+        return "1"
+
+
 if __name__ == "__main__":
     examples = [
         "vivo z70 ultra",

@@ -34,7 +34,8 @@ class TextLabeler:
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
-            raise RuntimeError('模型调用失败') from e
+            #return f"{text}, 调用模型失败: {e}"
+            raise RuntimeError(f"调用模型失败: {e}")
 
         try:
             if "choices" in response and response["choices"]:

@@ -8,6 +8,7 @@ from idlelib.window import add_windows_to_menu
 
 from config.client import ModelClient
 from utils.token_recorder import record_tokens
+from utils.normalize_all import map_sent
 from typing import Optional
 
 
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
+# 废弃，直接从reason提取tags并判断情感
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, token: Optional[str] = None):
@@ -68,11 +70,8 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             repair_prompt = f"""你刚刚的输出不是合法JSON数组。
 请严格按照以下要求对原始输出内容进行重新修复：
 1. 输出必须是单行JSON数组；
-2. 每个元素格式为 "标签@@情感"，情感有正/中/负；
+2. 每个元素格式为 "标签@@情感"；
 3. 不要输出任何解释或说明。
-
-输出示例：
-["高效稳定@@正", "曲面屏@@中", "昂贵@@负"]
 
 原始输出内容是：
 {result}
@@ -102,7 +101,7 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             return "[]"
 
     except Exception as e:
-        logger.error(f"调用模型失败，错误: {e}")
+        logger.warning(f"调用模型失败，错误: {e}")
         raise RuntimeError('提取标签失败') from e
 
 # 判断reason情感
@@ -121,7 +120,7 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
   3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"品牌产品：`{brand} {product}`, 它的提及理由：`{reason}`"}
+        {"role": "user", "content": f"品牌产品：`{brand} {product}`, 提及理由：`{reason}`"}
     ]
     try:
         response = await client.call_model("doubao-1.5-pro", messages, temperature=0.2, max_tokens=2)
@@ -135,14 +134,15 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
             result = map_sent(result)
             return result
     except Exception as e:
-        logger.error(f"调用模型失败，错误: {e}")
+        logger.warning(f"调用模型失败，错误: {e}")
         raise RuntimeError('提及理由情感判断失败') from e
 
-async def article_sent(title: str, summary: str, company_id: str, token: Optional[str] = None):
-    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对文本中出现的品牌或产品的情感，正面输出0，中性输出1，负面输出2。
+# 判断文章情感
+async def article_sent(brand:str, title: str, summary: str, company_id: str, token: Optional[str] = None):
+    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对于品牌`{brand}`的情感，正面输出0，未提及品牌/中性输出1，负面输出2。
 要求：
 1. 你只能从0、1、2三个数字中选择一个数字输出；
-2. 如果文本中出现负面评价，必须输出2；
+2. 如果文本中出现关于品牌{brand}的负面评价，必须输出2；
 3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
@@ -160,20 +160,8 @@ async def article_sent(title: str, summary: str, company_id: str, token: Optiona
             result = map_sent(result)
             return result
     except Exception as e:
-        logger.error(f"调用模型失败，错误: {e}")
+        logger.warning(f"调用模型失败，错误: {e}")
         raise RuntimeError('文章情感判断失败') from e
-
-
-def map_sent(text):
-    if "0" in text:
-        return "0"
-    if "1" in text:
-        return "1"
-    if "2" in text:
-        return "2"
-    else:
-        return "1"
-
 
 async def main():
     tags = ["曜石黑", "6+128GB", "适合备用机需求"]
@@ -181,8 +169,8 @@ async def main():
     title = '万益蓝早B晚S第一周 拉屎自由+下午不嘴馋的“减脂隐形外挂？” Week 1 第..._什么值得买'
     summary = '2025年07月26日-大体重减脂医学指南：像清濑灰二一样科学跑步0 0 #夏断食一个月瘦了30斤# 宝子们，这种极端减肥法真的达咩！🙅♀️#在微博过暑假##家庭营养关注计划# 我知道夏天穿小裙子焦虑，但一个月掉30斤掉的都是水分和肌肉啊！代谢直接垮掉，反弹分分钟的事，还会0 0 已收藏 去我的收藏夹'
     company_id = "1442"
-    # print(await article_sent(title=title, summary=summary, company_id=company_id))
-    print(await reason_2_tags(brand= "万益蓝", product="", reason=reason, company_id=company_id))
+    print(await article_sent(brand="万益蓝", title=title, summary=summary, company_id=company_id))
+    # print(await reason_2_tags(brand= "万益蓝", product="", reason=reason, company_id=company_id))
 
 if __name__ == "__main__":
     asyncio.run(main())

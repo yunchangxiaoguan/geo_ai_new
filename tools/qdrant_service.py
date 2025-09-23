@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as qmodels
 from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
-from config.config import PRODUCT_QDRANT_CONFIG as QDRANT_CONFIG
+from config.config import QDRANT_CONFIG as QDRANT_CONFIG
 
 
 Vector = Union[List[float], Tuple[float, ...]]

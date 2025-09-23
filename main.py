@@ -14,6 +14,7 @@ from function.article_classify import article_classify
 from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
+from function.industry_classify import industry_classify
 
 
 app = FastAPI()
@@ -33,6 +34,8 @@ brands_creator = BrandCreator()
 questions_creator = QuestionCreator()
 
 class LabelRequest(BaseModel):
+    brand: str
+    product: str = ""
     label_type: str
     text: str
     companyId: str
@@ -74,13 +77,20 @@ class ArticleCreateRequest(BaseModel):
     customer_request: Optional[str] = None
     companyId: str
 
+class IndustryClassifyRequest(BaseModel):
+    brand: str
+    companyId: str
+
 logger = logging.getLogger(__name__)
 
 # 答案信息抽取
 @app.post("/label")
 async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
-        result = await labeler.text_label(req.label_type, req.text, req.companyId, token)
+        result = await labeler.text_label(
+            brand=req.brand, product=req.product, label_type=req.label_type, text=req.text,
+            company_id=req.companyId, token=token
+        )
         return {"code": 0, "data": result}
     except ValueError as ve:
         logger.error(f"ValueError: {ve}\n{traceback.format_exc()}")
@@ -138,7 +148,6 @@ async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
                 for item in result2
             ]
         }
-
         return {"code": 0, "data": result}
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -151,14 +160,12 @@ async def create_brands(req: BrandRequest, token: Optional[str] = None) -> Any:
 # 生成优化策略标题接口
 @app.post("/create_strategy_info")
 async def create_strategy(req: StrategyRequest, token: Optional[str] = None):
-
     try:
         result = await strategy_creator(
             brand=req.brand, topic=req.topic, article_type=req.article_type, urls=req.urls, product= req.product, company_id=req.companyId, token=token
         )
 
         return {"code": 0, "data": result}
-
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -179,6 +186,14 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
+@app.post("/industry_classify")
+async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str] = None):
+    print(req.brand)
+    try:
+        result = await industry_classify(brand=req.brand, company_id=req.companyId, token=token)
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

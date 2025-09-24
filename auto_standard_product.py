@@ -10,8 +10,7 @@ from insert_product_doris2qdrant import insert_vectors_from_doris
 
 
 FAILED_PRODUCT_LOG = "logs/failed_product_records.log"
-# PRODUCT_TABLE = "geo_product_aliases"
-PRODUCT_TABLE = "geo_product_aliases_test"
+PRODUCT_TABLE = "geo_product_aliases"
 
 # Doris 连接配置
 # doris_config = {

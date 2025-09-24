@@ -186,9 +186,9 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
+
 @app.post("/industry_classify")
 async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str] = None):
-    print(req.brand)
     try:
         result = await industry_classify(brand=req.brand, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}

@@ -89,7 +89,7 @@ key是行业名，value是行业解释。
 
 
 async def main():
-    brand = "支云"
+    brand = "德州仪器"
     company_id = "1442"
     result = await industry_classify(brand, company_id)
     print(result)

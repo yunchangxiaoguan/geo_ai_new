@@ -24,7 +24,7 @@ class TextLabeler:
     async def text_label(self, label_type, text: str,  company_id, token = None) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
         prompt = self.prompts.get(label_type)
-        text = re.sub(r"\[.*?\]", "", text)  # 清洗掉答案文本中的[...]内容
+        text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
         messages = [
             # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},

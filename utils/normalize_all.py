@@ -123,6 +123,28 @@ def map_sent(text):
         return "1"
 
 
+def fill_brand(results: list[dict]) -> list[dict]:
+    """
+    如果 brand 为空，则用 model 的值填充 brand
+    :param results: [{'brand': '', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
+    :return: [{'brand': '氨曲南-阿维巴坦', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
+    """
+    for item in results:
+        if not item.get("brand"):  # 判断 brand 是否为空字符串/None
+            item["brand"] = item.get("model", "")
+    return results
+
+
+def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
+    for item in results:
+        print(item)
+        if item.get("model") in [
+            "注射用氨曲南阿维巴坦钠", "氨曲南阿维巴坦钠", "氨曲南-阿维巴坦", "氨曲南与阿维巴坦的复方制剂（思福诺®）",
+            "氨曲南阿维巴坦（思福诺®）", "氨曲南阿维巴坦", "辉瑞氨曲南阿维巴坦", "氨曲南 - 阿维巴坦"]:
+            item["brand"] = "辉瑞"
+    return results
+
+
 if __name__ == "__main__":
     examples = [
         "vivo z70 ultra",

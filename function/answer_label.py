@@ -7,7 +7,7 @@ from typing import Any
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import normalize_tags, extract_brand
+from utils.normalize_all import normalize_tags, extract_brand, fill_brand_huirui
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -34,7 +34,6 @@ class TextLabeler:
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
-            #return f"{text}, 调用模型失败: {e}"
             raise RuntimeError(f"调用模型失败: {e}")
 
         try:
@@ -56,6 +55,7 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
+                result = fill_brand_huirui(result) # 辉瑞品牌特供
                 for item in result:
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")

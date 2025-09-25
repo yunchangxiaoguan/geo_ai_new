@@ -126,7 +126,7 @@ def map_sent(text):
 def map_industry(text: str) -> str:
     industry_map = ["餐饮","酒店住宿","潮流玩具","传媒","家居","自媒体","服装饰品","消费电子","物流运输","汽车","教育培训","金融机构",
                     "互联网金融","美妆日化","母婴","食品饮料","医疗服务","医药制造","文旅产业","法律咨询","公益","硬件","IT服务",
-                    "互联网","游戏","工业制造"]
+                    "互联网","游戏","工业制造","宠物食品/用品","宠物服务"]
     for industry in industry_map:
         if industry in text:
             return industry

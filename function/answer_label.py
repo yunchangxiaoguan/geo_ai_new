@@ -38,8 +38,6 @@ class TextLabeler:
         """根据预设标签对文本进行打标"""
         prompt_template = self.prompts.get(label_type, self.prompts.get("default"))
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product})
-
-        # text = re.sub(r"\[.*?]", "", text).strip()  # 清洗掉答案文本中的[...]内容
         text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip() # 清洗掉答案文本中的[...]内容
         messages = [
             # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
@@ -60,8 +58,6 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
-                print(result)
-                # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
                 except json.JSONDecodeError:

@@ -204,4 +204,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # 启动接口服务
-    uvicorn.run("main:app", host="0.0.0.0", port=args.port, log_level="info")
+    uvicorn.run("main:app", host="0.0.0.0", port=args.port, reload=True, log_level="info")

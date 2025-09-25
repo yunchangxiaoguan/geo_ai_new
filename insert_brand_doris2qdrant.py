@@ -148,5 +148,5 @@ if __name__ == "__main__":
         table_name="geo_brand_aliases",
         vector_collection="geo_brand_aliases",
         qdrant_config=qdrant_config_test,
-        uuid="aaeb5b62-06a4-4956-973d-04f543430813"
+        uuid="2c76b09c-8600-4a98-9230-08224578e1e6"
     ))

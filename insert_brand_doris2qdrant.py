@@ -142,11 +142,19 @@ if __name__ == "__main__":
     #     qdrant_config=qdrant_config_test
     # ))
 
-    # 单条插入（uuid方式）
-    asyncio.run(insert_vectors_from_doris(
-        doris_config_test,
-        table_name="geo_brand_aliases",
-        vector_collection="geo_brand_aliases",
-        qdrant_config=qdrant_config_test,
-        uuid="aaeb5b62-06a4-4956-973d-04f543430813"
-    ))
+    input_list = [
+        "81db9281-9951-4139-ab5a-e623cfd43b65",
+        "38239d78-8092-4434-bac1-1da526cb5046",
+        "edef8168-bfbc-438b-b976-b380b19deb0c",
+        "14fc7411-72e8-4358-8d1b-f2d22e04c3bd"
+    ]
+
+    for input_item in input_list:
+        # 单条插入（uuid方式）
+        asyncio.run(insert_vectors_from_doris(
+            doris_config_test,
+            table_name="geo_brand_aliases",
+            vector_collection="geo_brand_aliases",
+            qdrant_config=qdrant_config_test,
+            uuid=input_item
+        ))

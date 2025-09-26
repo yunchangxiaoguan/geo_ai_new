@@ -137,20 +137,38 @@ def fill_brand(results: list[dict]) -> list[dict]:
 
 def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
     for item in results:
-        print(item)
         if item.get("model") in [
-            "注射用氨曲南阿维巴坦钠", "氨曲南阿维巴坦钠", "氨曲南-阿维巴坦", "氨曲南与阿维巴坦的复方制剂（思福诺®）",
-            "氨曲南阿维巴坦（思福诺®）", "氨曲南阿维巴坦", "辉瑞氨曲南阿维巴坦", "氨曲南 - 阿维巴坦"]:
+            "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
+            "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
+            "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
+            "氨曲南/阿维巴坦复方制剂", "氨曲南-阿维巴坦（Aztreonam-Avibactam）", "氨曲南阿维巴坦（思福诺®）",
+            "氨曲南-阿维巴坦（思福诺®）", "氨曲南阿维巴坦固定复方制剂", "氨曲南-阿维巴坦固定复方制剂",
+            "氨曲南阿维巴坦钠（思福诺®）", "氨曲南与阿维巴坦的复方制剂（思福诺®）", "辉瑞氨曲南阿维巴坦", "思福诺（注射用氨曲南阿维巴坦钠）"
+        ]:
             item["brand"] = "辉瑞"
+        elif item.get("model") in [
+            "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
+            "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
+            "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
+            "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
+        ]:
+            item["brand"] = "默沙东"
+        elif item.get("model") in [
+            "依拉环素",
+            "依拉环素（Eravacycline）"
+        ]:
+            item["brand"] = "云顶新耀"
+        elif item.get("model") in [
+            "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
+            "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
+        ]:
+            item["model"] = "头孢他啶阿维巴坦"
     return results
 
 
 if __name__ == "__main__":
     examples = [
-        "vivo z70 ultra",
-        "VIVOZ70 Ultra"
+        {"brand": "", "model":"亚胺培南西司他丁瑞来巴坦"}
     ]
 
-    for ex in examples:
-        print(f"原始: {ex}")
-        print(f"规整: {normalize_brand(ex)}\n")
+    print(fill_brand_huirui(examples))

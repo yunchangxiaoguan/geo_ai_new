@@ -41,6 +41,6 @@ def insert_brand(aliases, standard_name):
     conn.close()
 
 if __name__ == "__main__":
-    aliases = "辉瑞氨曲南阿维巴坦"
-    standard_name = "辉瑞"
+    aliases = "云顶新耀医药科技有限公司（EVEREST MEDICINES）"
+    standard_name = "云顶新耀"
     insert_brand(aliases, standard_name)

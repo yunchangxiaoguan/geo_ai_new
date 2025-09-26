@@ -122,9 +122,9 @@
       "prompt": "任务目标：\n1. 检索出“{{ production }}”的 {{ num }} 个竞争产品，并给出每个竞品的品牌、价格和产品特点，竞品必须与输入产品不同品牌。\n\n请严格按照以下 JSON 压缩格式输出（无换行）：\n[{\"competitorBrand\": \"（竞品所属品牌）\", \"competitorProduct\": \"（竞品名）\", \"price\": \"（竞品价格）\", \"mainFeatures\": \"（该竞品的主要特点）\"}]\n\n输出要求：\n- 所有字段必须严格按照顺序：competitorBrand, competitorProduct, price, mainFeatures；\n- price 字段格式为：\"¥xxxx\"（人民币符号 + 数字），如：\"¥3999\"，若无价格信息，请填写空字符串 \"\"；\n- mainFeatures 字段请用5-15个字简洁描述产品特质；\n- 仅返回 JSON 字符串本体，不能有任何解释说明或额外文本；\n- 输出必须是合法的 JSON 单行字符串，结构正确、字段完整；\n- 如无法找到足够数量的真实竞品，仅返回实际存在的竞品，如果一个都没找到，则保持要求字段并返回空值，禁止伪造信息。"
     },
     {
-      "name": "get_info",
-      "note": "获取产品信息",
-      "prompt": ""
+      "name": "get_brand_info",
+      "note": "根据品牌、官网和行业获取相关信息",
+      "prompt": "已知{{ industry }}行业的 {{ brand }} 品牌官网为：{{ brand_url }}。\n\n请根据所提供的信息，给出此品牌的以下信息，并严格按照以下 JSON 压缩格式输出（无换行）：\n[{\"chineseName\": \"（品牌中文名）\", \"englishName\": \"（品牌英文名）\", \"desc\": \"（品牌行业定位、主要业务等，30~50字）\", \"aliasesLists\": \"（品牌别名，别名之间用`、` 隔开）\"}]\n\n输出要求：\n- 所有字段必须严格按照顺序：competitorBrand, competitorProduct, price, \n- 如果没有中文名，则保持要求zh_name字段并返回空值，禁止伪造信息；\n- 如果没有英文名，则保持要求en_name字段并返回空值，禁止伪造信息；\n- 仅返回 JSON 字符串本体，不能有任何解释说明或额外文本。"
     }
   ],
   "question": [

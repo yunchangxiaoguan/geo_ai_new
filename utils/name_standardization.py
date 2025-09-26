@@ -8,6 +8,7 @@ import aiofiles
 import httpx
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
+from utils.normalize_all import normalize_text
 
 url = "http://10.0.32.225:10010/standardize"
 
@@ -63,15 +64,17 @@ async def name_standard_local(
     production,
     brand_threshold: float = 0.9,
     production_threshold: float = 0.87,
-    log_failed: bool = True  # 是否记录失败日志
+    log_failed: bool = True,  # 是否记录失败日志
+    limit: int = 3,
 ):
     # ================= 品牌标准化 =================
     if brand:
         brand_norm = normalize_text(brand)
         brand_vector = await get_text_embedding(brand_norm)
         brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,"brand_aliases_0828", top_k=3
+            brand_vector,"geo_brand_aliases", top_k=limit
         )
+        print(brand_top_res)
 
         brand_passed = False
 
@@ -105,9 +108,8 @@ async def name_standard_local(
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             production_vector,
-            "product_aliases_0828"
+            "geo_product_aliases"
         )
-        # print(production_top_res)
 
         if production_top_res and production_top_res[0]['score'] >= production_threshold:
             final_production = production_top_res[0]['payload']["standard_name"]
@@ -141,29 +143,6 @@ async def name_standard_local(
     }
 
 
-def normalize_text(text: str) -> str:
-    # 数字到汉字的映射表
-    num_map = {
-        '0': '零', '1': '一', '2': '二', '3': '三', '4': '四',
-        '5': '五', '6': '六', '7': '七', '8': '八', '9': '九'
-    }
-
-    # 1. 替换数字
-    def replace_num(match):
-        return ''.join(num_map[ch] for ch in match.group())
-
-    text = re.sub(r'\d+', replace_num, text)
-
-    # 2. 英文统一转小写
-    text = text.lower()
-
-    # 3. 去掉所有空格
-    text = text.replace(" ", "")
-
-    return text
-
-
-
 if __name__ == "__main__":
-    result = asyncio.run(name_standard_local("思福诺", "氨曲南/阿维巴坦", log_failed=False))
+    result = asyncio.run(name_standard_local("云顶新耀医药科技有限公司", "氨曲南/阿维巴坦", log_failed=False))
     print(result)

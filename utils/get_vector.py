@@ -3,7 +3,7 @@ import httpx
 import json
 import random
 from typing import Any, Optional
-from qdrant_client import AsyncQdrantClient
+from qdrant_client import AsyncQdrantClient, models
 
 # 获取文本向量接口地址
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
@@ -48,23 +48,38 @@ async def get_text_embedding(
     raise last_exception
 
 
-async def compute_similarity_from_qdrant(vector: list, collection: str, top_k: int = 3, threshold: float = 0.0):
+async def compute_similarity_from_qdrant(
+        vector: list, collection: str, top_k: int = 3, threshold: float = 0.0, industry_code: int = None
+):
     """
     在 qdrant 中查询最相似的向量
     :param vector: 查询向量
     :param collection: 查询的集合名
     :param top_k: 返回前 k 个结果
     :param threshold: 相似度阈值，过滤低于该分数的结果
+    :param industry_code: 行业代码
     :return: 满足条件的相似结果列表
     """
-    response = await client.query_points(
-        collection_name=collection,
-        query=vector,
-        limit=top_k,
-        with_payload = True,
+    query_filter = None
+
+    if industry_code :
+        query_filter = models.Filter(
+            must=[
+            models.FieldCondition(
+                key="brand_id",
+                match=models.MatchValue(value=industry_code)  # 这里填具体的 industry_code
+            )
+        ]
     )
 
-    results = response.points
+    response = await client.search(
+        collection_name=collection,
+        query_vector=vector,
+        limit=top_k,
+        with_payload = True,
+        query_filter=query_filter
+    )
+    results = response
     formatted = [
         {
             "id": r.id,
@@ -77,8 +92,38 @@ async def compute_similarity_from_qdrant(vector: list, collection: str, top_k: i
     return formatted
 
 
+async def find_similar_brands(brand: str, brands: list[str], top_k: int = 5):
+    """
+    根据品牌名找最相似的品牌列表
+    :param brand: 待查询的品牌名
+    :param brands: 已有品牌列表
+    :param top_k: 返回相似品牌数量
+    :return: List[str] 最相似品牌列表
+    """
+    # 1. 获取向量
+    all_texts = [brand] + brands
+    vectors = await get_text_embedding()  # shape: (len(all_texts), dim)
 
-    
+    # 2. 计算余弦相似度（brand vs brands）
+    query_vector = vectors[0:1]        # brand 的向量
+    candidates_vectors = vectors[1:]   # brands 的向量
+    sims = cosine_similarity(query_vector, candidates_vectors)[0]  # shape: (len(brands),)
+
+    # 3. 排序取 top_k
+    top_indices = np.argsort(-sims)[:top_k]
+    similar_brands = [brands[i] for i in top_indices]
+
+    return similar_brands
+
+
+async def compute_similarity_from_vectors(
+        texts: list
+):
+    vectors = await get_text_embedding()
+
+
+
+
 if __name__ == "__main__":
     vector = [
             3.7382753e-11,
@@ -850,7 +895,7 @@ if __name__ == "__main__":
             3.7382753e-11,
             0.0035052034
         ]
-    collection: str = "brand_aliases_0821"
+    collection: str = "geo_brand_aliases"
     top_k = 3
     new_vector = asyncio.run(get_text_embedding("Samsung", "hayy123"))
     print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0)))

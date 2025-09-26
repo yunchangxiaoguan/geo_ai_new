@@ -49,7 +49,7 @@ class BrandCreator:
 
         except Exception as e:
             logger.warning(f"调用模型失败，模板: {template_key}, 错误: {e}")
-            return f"{variables}, 调用模型失败: {e}"
+            raise RuntimeError(f"{variables}, 调用模型失败: {e}")
 
         try:
             if "choices" in response and response["choices"]:
@@ -66,15 +66,26 @@ class BrandCreator:
         except Exception as e:
             raise RuntimeError("抱歉，品牌和产品自动生成失败，请重试或者手动配置。") from e
 
+    async def brand_info(self, brand: str, brand_url: str, industry: str, company_id, token = None):
+        return await self._call_model_with_prompt(
+            "get_brand_info", {"brand": brand, "brand_url": str(brand_url), "industry": industry}, company_id, token
+        )
+
     async def competing_brands_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
-        return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
+        return await self._call_model_with_prompt(
+            brand_type, {"brand": brand, "num": str(num)}, company_id, token
+        )
 
     async def production_creator(self, brand_type: str, brand: str, company_id, num, token = None) -> Union[dict, list, str]:
-        return await self._call_model_with_prompt(brand_type, {"brand": brand, "num": str(num)}, company_id, token)
+        return await self._call_model_with_prompt(
+            brand_type, {"brand": brand, "num": str(num)}, company_id, token
+        )
 
     async def computing_production_creator(self, brand_type: str, production: str, company_id, num, token = None) -> Union[
         dict, list, str]:
-        return await self._call_model_with_prompt(brand_type, {"production": production, "num": str(num)}, company_id, token)
+        return await self._call_model_with_prompt(
+            brand_type, {"production": production, "num": str(num)}, company_id, token
+        )
 
     async def generate_all_brand_info(self, brand: str, company_id, token=None, cmp_brands_num: int = 3,
                                       cmp_production_num: int = 3, production_num: int = 8) -> dict[str, Any]:
@@ -193,8 +204,8 @@ async def main():
     cmp_brand = BrandCreator()
     brand = "apple"
     product = "iphone 16 pro max"
-    result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
-
+    # result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
+    result =  await cmp_brand.brand_info(brand, industry="手机", brand_url="www.apple.com", company_id=1442)
     print(json.dumps(result, indent = 2, ensure_ascii=False))
 
 

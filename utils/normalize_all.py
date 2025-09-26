@@ -186,6 +186,30 @@ def map_industry(text: str) -> str:
     return "其他"
 
 
+# 品牌产品归一前的文字处理工作
+def normalize_text(text: str) -> str:
+    # 数字到汉字的映射表
+    num_map = {
+        '0': '零', '1': '一', '2': '二', '3': '三', '4': '四',
+        '5': '五', '6': '六', '7': '七', '8': '八', '9': '九'
+    }
+
+    # 1. 替换数字
+    def replace_num(match):
+        return ''.join(num_map[ch] for ch in match.group())
+
+    text = re.sub(r'\d+', replace_num, text)
+
+    # 2. 英文统一转小写
+    text = text.lower()
+
+    # 3. 去掉所有空格
+    text = text.replace(" ", "")
+
+    return text
+
+
+
 if __name__ == "__main__":
     examples = [
         {"brand": "", "model":"头孢他啶-阿维巴坦联合氨曲南"}

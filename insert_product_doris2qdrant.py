@@ -144,8 +144,9 @@ if __name__ == "__main__":
     #     qdrant_config=qdrant_config_test
     # ))
     input_list = [
-        "29f0b2ec-7eae-4042-be94-e3e984e221a6"
- ]
+        "66f67008-5669-443a-9d30-310c304cbbf9",
+        "f2d878cf-1c86-44dc-b32d-1796986c8bb4"
+    ]
 
     for input_item in input_list:
     # 单条插入（uuid方式）

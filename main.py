@@ -15,6 +15,7 @@ from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
 from function.industry_classify import industry_classify
+from function.qdrant_user import qdt_upsert_data, qdt_delete_data, qdt_search_similar_brand
 
 
 app = FastAPI()
@@ -80,6 +81,25 @@ class ArticleCreateRequest(BaseModel):
 class IndustryClassifyRequest(BaseModel):
     brand: str
     companyId: str
+
+class QdtSearchBrandRequest(BaseModel):
+    brand: str
+    companyId: str
+
+class QdtUpsertRequest(BaseModel):
+    upsert_type: str
+    uuid: str
+    aliases: str
+    standard_name: str
+    industry_code: int
+    brand_name: str
+    companyId: str
+
+class QdtDelRequest(BaseModel):
+    delete_type: str
+    uuids: list[str]
+    companyId: str
+
 
 logger = logging.getLogger(__name__)
 
@@ -192,6 +212,34 @@ async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str]
     try:
         result = await industry_classify(brand=req.brand, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/qdt/search")
+async def qdt_search(req: QdtSearchBrandRequest, token: Optional[str] = None):
+    try:
+        result = await qdt_search_similar_brand(req.brand)
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/qdt/upsert")
+async def qdt_upsert(req: QdtUpsertRequest, token: Optional[str] = None):
+    try:
+        await qdt_upsert_data(
+            req.upsert_type,req.uuid, req.aliases, req.standard_name, req.industry_code, req.brand_name
+        )
+        return {"code": 0, "data": "Success"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/qdt/delete")
+async def qdt_delete(req: QdtDelRequest, token: Optional[str] = None):
+    try:
+        await qdt_delete_data(req.delete_type, req.uuids)
+        return {"code": 0, "data": "Success"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

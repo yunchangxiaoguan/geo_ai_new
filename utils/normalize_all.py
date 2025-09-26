@@ -123,6 +123,59 @@ def map_sent(text):
         return "1"
 
 
+def fill_brand(results: list[dict]) -> list[dict]:
+    """
+    如果 brand 为空，则用 model 的值填充 brand
+    :param results: [{'brand': '', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
+    :return: [{'brand': '氨曲南-阿维巴坦', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
+    """
+    for item in results:
+        if not item.get("brand"):  # 判断 brand 是否为空字符串/None
+            item["brand"] = item.get("model", "")
+    return results
+
+
+def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
+    for item in results:
+        if item.get("model") in [
+            "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
+            "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
+            "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
+            "氨曲南/阿维巴坦复方制剂", "氨曲南-阿维巴坦（Aztreonam-Avibactam）", "氨曲南阿维巴坦（思福诺®）",
+            "氨曲南-阿维巴坦（思福诺®）", "氨曲南阿维巴坦固定复方制剂", "氨曲南-阿维巴坦固定复方制剂",
+            "氨曲南阿维巴坦钠（思福诺®）", "氨曲南与阿维巴坦的复方制剂（思福诺®）", "辉瑞氨曲南阿维巴坦", "思福诺（注射用氨曲南阿维巴坦钠）"
+        ]:
+            item["brand"] = "辉瑞"
+        elif item.get("model") in [
+            "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
+            "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
+            "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
+            "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
+        ]:
+            item["brand"] = "默沙东"
+        elif item.get("model") in [
+            "依拉环素",
+            "依拉环素（Eravacycline）"
+        ]:
+            item["brand"] = "云顶新耀"
+        elif item.get("model") in [
+            "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
+            "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
+        ]:
+            item["model"] = "头孢他啶阿维巴坦"
+        elif item.get("model") in [
+            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
+            "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
+            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
+            "头孢他啶/阿维巴坦（CAZ-AVI）+氨曲南", "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）",
+            "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）联合方案", "头孢他啶-阿维巴坦+氨曲南联合方案",
+            "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
+            "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
+        ]:
+            item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
+    return results
+
+
 def map_industry(text: str) -> str:
     industry_map = ["餐饮","酒店住宿","潮流玩具","传媒","家居","自媒体","服装饰品","消费电子","物流运输","汽车","教育培训","金融机构",
                     "互联网金融","美妆日化","母婴","食品饮料","医疗服务","医药制造","文旅产业","法律咨询","公益","硬件","IT服务",
@@ -135,10 +188,7 @@ def map_industry(text: str) -> str:
 
 if __name__ == "__main__":
     examples = [
-        "vivo z70 ultra",
-        "VIVOZ70 Ultra"
+        {"brand": "", "model":"头孢他啶-阿维巴坦联合氨曲南"}
     ]
 
-    for ex in examples:
-        print(f"原始: {ex}")
-        print(f"规整: {normalize_brand(ex)}\n")
+    print(fill_brand_huirui(examples))

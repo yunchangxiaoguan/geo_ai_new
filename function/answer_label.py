@@ -9,7 +9,7 @@ from jinja2 import Template
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import normalize_tags, extract_brand
+from utils.normalize_all import normalize_tags, extract_brand, fill_brand_huirui
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -58,6 +58,7 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 try:
                     result = json.loads(result)
                 except json.JSONDecodeError:
@@ -68,6 +69,7 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
+                result = fill_brand_huirui(result) # 辉瑞品牌特供
                 for item in result:
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
@@ -120,6 +122,7 @@ def merge_results(results):
         else:
             merged[key]["reason"].append(item["content"])
 
+    # 拼接 reason
     final_results = []
     for v in merged.values():
         v["reason"] = "；".join(v["reason"])

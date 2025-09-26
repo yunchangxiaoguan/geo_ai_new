@@ -163,12 +163,22 @@ def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
             "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
         ]:
             item["model"] = "头孢他啶阿维巴坦"
+        elif item.get("model") in [
+            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
+            "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
+            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
+            "头孢他啶/阿维巴坦（CAZ-AVI）+氨曲南", "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）",
+            "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）联合方案", "头孢他啶-阿维巴坦+氨曲南联合方案",
+            "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
+            "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
+        ]:
+            item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
     return results
 
 
 if __name__ == "__main__":
     examples = [
-        {"brand": "", "model":"亚胺培南西司他丁瑞来巴坦"}
+        {"brand": "", "model":"头孢他啶-阿维巴坦联合氨曲南"}
     ]
 
     print(fill_brand_huirui(examples))

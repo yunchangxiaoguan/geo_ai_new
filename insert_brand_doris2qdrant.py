@@ -143,10 +143,7 @@ if __name__ == "__main__":
     # ))
 
     input_list = [
-        "81db9281-9951-4139-ab5a-e623cfd43b65",
-        "38239d78-8092-4434-bac1-1da526cb5046",
-        "edef8168-bfbc-438b-b976-b380b19deb0c",
-        "14fc7411-72e8-4358-8d1b-f2d22e04c3bd"
+        "4fb2980e-eb31-42a4-af0a-06add7a3ba39"
     ]
 
     for input_item in input_list:

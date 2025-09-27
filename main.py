@@ -100,6 +100,12 @@ class QdtDelRequest(BaseModel):
     uuids: list[str]
     companyId: str
 
+class BrandInfoRequest(BaseModel):
+    brand: str
+    url: str
+    industry: str
+    companyId: str
+
 
 logger = logging.getLogger(__name__)
 
@@ -242,6 +248,19 @@ async def qdt_delete(req: QdtDelRequest, token: Optional[str] = None):
         return {"code": 0, "data": "Success"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/getBrandInfo")
+async def get_brand_info(req: BrandInfoRequest, token: Optional[str] = None):
+    try:
+        result = await brands_creator.brand_info(
+            brand=req.brand, brand_url= req.url, industry=req.industry, company_id=req.companyId, token=token
+        )
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 
 if __name__ == "__main__":
     import uvicorn

@@ -62,7 +62,7 @@ async def log_failed_record(file, record: dict):
 async def name_standard_local(
     brand,
     production,
-    brand_threshold: float = 0.9,
+    brand_threshold: float = 0.6,
     production_threshold: float = 0.87,
     log_failed: bool = True,  # 是否记录失败日志
     limit: int = 3,
@@ -70,11 +70,10 @@ async def name_standard_local(
     # ================= 品牌标准化 =================
     if brand:
         brand_norm = normalize_text(brand)
-        brand_vector = await get_text_embedding(brand_norm)
+        brand_vector = await get_text_embedding(brand_norm, if_store=True)
         brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,"geo_brand_aliases", top_k=limit
+            brand_vector,"brand_aliases_0828", top_k=limit, threshold=brand_threshold
         )
-        print(brand_top_res)
 
         brand_passed = False
 
@@ -108,7 +107,7 @@ async def name_standard_local(
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             production_vector,
-            "geo_product_aliases"
+            "product_aliases_0828"
         )
 
         if production_top_res and production_top_res[0]['score'] >= production_threshold:
@@ -141,6 +140,7 @@ async def name_standard_local(
         "confidence_brand": confidence_brand,
         "confidence_product": confidence_product
     }
+
 
 
 if __name__ == "__main__":

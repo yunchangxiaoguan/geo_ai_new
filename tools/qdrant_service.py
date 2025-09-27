@@ -1,1032 +1,132 @@
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
-from dataclasses import dataclass
-
+import datetime
 from qdrant_client import QdrantClient
-from qdrant_client.http import models as qmodels
-from qdrant_client.http.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
-from config.config import QDRANT_CONFIG as QDRANT_CONFIG
+from qdrant_client.models import PointStruct, VectorParams, Distance
+from qdrant_client import AsyncQdrantClient
 
+class DailyVectorStore:
+    def __init__(self, host: str, port: int, collection_name: str, vector_size: int):
+        self.client = QdrantClient(host=host, port=port)
+        self.collection_name = collection_name
+        self.vector_size = vector_size
+        self.current_date = datetime.date.today()
 
-Vector = Union[List[float], Tuple[float, ...]]
-PointId = Union[int, str]
+        # 初始化 collection
+        self._create_collection()
 
-
-@dataclass
-class SearchResult:
-    id: PointId
-    score: float
-    payload: Optional[Dict[str, Any]] = None
-    vector: Optional[Vector] = None
-
-
-class QdrantStore:
-    """
-    Qdrant 封装：
-    - Collection 管理：创建、删除、是否存在、重建
-    - 数据写入：单条 / 批量 upsert
-    - 数据读取：检索、按 ID 读取、分页遍历
-    - 数据更新：payload 设置/追加/清空、创建 payload 索引
-    - 数据删除：按 ID / 按条件 删除
-    """
-
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
-        cfg = config or QDRANT_CONFIG
-        self.client = QdrantClient(
-            url=cfg.get("url"),
-            api_key=cfg.get("api_key"),
-            prefer_grpc=cfg.get("prefer_grpc", False),
-            timeout=cfg.get("timeout", 30),
+    def _create_collection(self):
+        self.client.recreate_collection(
+            collection_name=self.collection_name,
+            vectors_config=VectorParams(size=self.vector_size, distance=Distance.COSINE),
         )
 
-    # ---------- Collection 管理 ----------
-    def has_collection(self, name: str) -> bool:
-        try:
-            _ = self.client.get_collection(name)
-            return True
-        except Exception:
-            return False
+    def _reset_if_new_day(self):
+        today = datetime.date.today()
+        if today != self.current_date:
+            self.current_date = today
+            self._create_collection()
 
-    def create_collection(
-        self,
-        name: str,
-        vector_size: int,
-        distance: Union[str, Distance] = Distance.COSINE,
-        on_disk: bool = False,
-        shards: Optional[int] = None,
-        replication_factor: Optional[int] = None,
-        write_consistency_factor: Optional[int] = None,
-        hnsw_m: Optional[int] = None,
-        hnsw_ef_construct: Optional[int] = None,
-        quantization: Optional[qmodels.QuantizationConfig] = None,
-    ) -> None:
-        """
-        创建向量集合（如已存在将抛错；如需覆盖请用 recreate_collection）
-        """
-        if isinstance(distance, str):
-            distance = getattr(Distance, distance.upper())
+    def save_vector(self, key: str, vector: list[float], extra_payload: dict | None = None):
+        """保存向量，key 用于去重，extra_payload 可以附带额外字段"""
+        self._reset_if_new_day()
 
-        hnsw_config = None
-        if hnsw_m or hnsw_ef_construct:
-            hnsw_config = qmodels.HnswConfigDiff(
-                m=hnsw_m,
-                ef_construct=hnsw_ef_construct
-            )
+        payload = {"key": key}
+        if extra_payload:
+            payload.update(extra_payload)
 
-        optimizer_config = None  # 使用默认
+        point_id = abs(hash(key)) % (2**63)
 
-        self.client.create_collection(
-            collection_name=name,
-            vectors_config=VectorParams(size=vector_size, distance=distance, on_disk=on_disk),
-            hnsw_config=hnsw_config,
-            optimizers_config=optimizer_config,
-            quantization_config=quantization,
-            replication_factor=replication_factor,
-            write_consistency_factor=write_consistency_factor,
-            shard_number=shards
-        )
-
-    def recreate_collection(self, *args, **kwargs) -> None:
-        """
-        删除后重建（危险操作）
-        """
-        name = args[0] if args else kwargs.get("name")
-        if not name:
-            raise ValueError("recreate_collection 需要 name")
-        if self.has_collection(name):
-            self.client.delete_collection(name)
-        self.create_collection(*args, **kwargs)
-
-    def delete_collection(self, name: str) -> None:
-        self.client.delete_collection(name)
-
-    # ---------- 写入 / 更新 ----------
-    def upsert_point(
-        self,
-        collection: str,
-        point_id: PointId,
-        vector: Vector,
-        payload: Optional[Dict[str, Any]] = None
-    ) -> None:
         self.client.upsert(
-            collection_name=collection,
-            points=[PointStruct(id=point_id, vector=vector, payload=payload or {})],
-            wait=True
+            collection_name=self.collection_name,
+            points=[
+                PointStruct(
+                    id=point_id,
+                    vector=vector,
+                    payload=payload,
+                )
+            ],
         )
 
-    def upsert_points(
-        self,
-        collection: str,
-        ids: Sequence[PointId],
-        vectors: Sequence[Vector],
-        payloads: Optional[Sequence[Optional[Dict[str, Any]]]] = None
-    ) -> None:
-        if payloads is None:
-            payloads = [{} for _ in ids]
-        points = [
-            PointStruct(id=i, vector=v, payload=(p or {}))
-            for i, v, p in zip(ids, vectors, payloads)
-        ]
-        self.client.upsert(collection_name=collection, points=points, wait=True)
-
-    def set_payload(
-        self,
-        collection: str,
-        payload: Dict[str, Any],
-        ids: Optional[Sequence[PointId]] = None,
-        flt: Optional[Filter] = None
-    ) -> None:
-        self.client.set_payload(
-            collection_name=collection,
-            payload=payload,
-            points=ids,
-            filter=flt
-        )
-
-    def overwrite_payload(
-        self,
-        collection: str,
-        payloads: Dict[str, Any],
-        ids: Sequence[PointId]
-    ) -> None:
-        """
-        等价 set_payload（覆盖同名字段），命名更显式
-        """
-        self.set_payload(collection, payloads, ids=ids)
-
-    def clear_payload(self, collection: str, ids: Sequence[PointId]) -> None:
-        self.client.clear_payload(collection_name=collection, points=ids)
-
-    def create_payload_index(
-        self,
-        collection: str,
-        field: str,
-        schema: Optional[qmodels.PayloadSchemaType] = None,
-        field_type: Optional[qmodels.PayloadSchemaType] = None,
-    ) -> None:
-        """
-        创建 payload 索引，加速过滤检索。
-        `schema` 或 `field_type` 二选一传入即可（qdrant-client 兼容两种参数名）。
-        """
-        self.client.create_payload_index(
-            collection_name=collection,
-            field_name=field,
-            field_schema=schema,
-            field_type=field_type,
-            wait=True
-        )
-
-    # ---------- 查询 / 检索 ----------
-    def retrieve(
-        self,
-        collection: str,
-        ids: Sequence[PointId],
-        with_payload: bool = True,
-        with_vector: bool = False
-    ) -> List[Dict[str, Any]]:
-        res = self.client.retrieve(
-            collection_name=collection,
-            ids=list(ids),
-            with_payload=with_payload,
-            with_vectors=with_vector
-        )
-        return [r.dict() for r in res]
-
-    def search(
-        self,
-        collection: str,
-        vector: Vector,
-        limit: int = 10,
-        flt: Optional[Filter] = None,
-        with_payload: bool = True,
-        with_vector: bool = False,
-        score_threshold: Optional[float] = None
-    ) -> List[SearchResult]:
-        hits = self.client.search(
-            collection_name=collection,
+    def query(self, vector: list[float], top_k: int = 5):
+        """相似度检索"""
+        return self.client.search(
+            collection_name=self.collection_name,
             query_vector=vector,
-            limit=limit,
-            with_payload=with_payload,
-            with_vectors=with_vector,
-            score_threshold=score_threshold
+            limit=top_k,
         )
-        return [
-            SearchResult(
-                id=h.id, score=h.score,
-                payload=(h.payload if with_payload else None),
-                vector=(h.vector if with_vector else None)
-            ) for h in hits
-        ]
 
-    def scroll(
-        self,
-        collection: str,
-        flt: Optional[Filter] = None,
-        limit: int = 100,
-        with_payload: bool = True,
-        with_vector: bool = False,
-        offset: Optional[PointId] = None
-    ) -> Tuple[List[Dict[str, Any]], Optional[PointId]]:
-        points, next_offset = self.client.scroll(
-            collection_name=collection,
-            limit=limit,
-            filter=flt,
-            offset=offset,
-            with_payload=with_payload,
-            with_vectors=with_vector
+
+class AsyncDailyVectorStore:
+    def __init__(self, host: str, port: int, collection_name: str, vector_size: int):
+        self.client = AsyncQdrantClient(host=host, port=port)
+        self.collection_name = collection_name
+        self.vector_size = vector_size
+        self.current_date = datetime.date.today()
+        self._initialized = False
+
+    async def _create_collection(self):
+        await self.client.recreate_collection(
+            collection_name=self.collection_name,
+            vectors_config=VectorParams(size=self.vector_size, distance=Distance.COSINE),
         )
-        return [p.dict() for p in points], next_offset
+        self._initialized = True
 
-    # ---------- 删除 ----------
-    def delete_points(self, collection: str, ids: Sequence[PointId]) -> None:
-        self.client.delete(collection_name=collection, points=ids, wait=True)
+    async def _reset_if_new_day(self):
+        today = datetime.date.today()
+        if not self._initialized:
+            await self._create_collection()
+        elif today != self.current_date:
+            self.current_date = today
+            await self._create_collection()
 
-    def delete_by_filter(self, collection: str, flt: Filter) -> None:
-        self.client.delete(collection_name=collection, filter=flt, wait=True)
+    async def save_vector(self, key: str, vector: list[float], extra_payload: dict | None = None):
+        """保存向量，key 用于去重，extra_payload 可以附带额外字段"""
+        await self._reset_if_new_day()
 
-    # ---------- 过滤器辅助 ----------
-    @staticmethod
-    def match_filter(equals: Optional[Dict[str, Any]] = None) -> Filter:
-        """
-        构造简单 equals 过滤器：{key: value} -> must MatchValue
-        """
-        equals = equals or {}
-        conds = [
-            FieldCondition(key=k, match=MatchValue(value=v))
-            for k, v in equals.items()
-        ]
-        return Filter(must=conds)
+        payload = {"key": key}
+        if extra_payload:
+            payload.update(extra_payload)
 
-if __name__ == '__main__':
-    qdrant_service = QdrantStore()
-    vector = [
-            0.00090258877,
-            3.158386e-11,
-            3.158386e-11,
-            0.009065819,
-            0.08803648,
-            0.08631805,
-            0.005432056,
-            0.007245495,
-            0.009918838,
-            3.158386e-11,
-            0.06323491,
-            0.008159787,
-            0.026476623,
-            0.0061384295,
-            3.158386e-11,
-            0.008789741,
-            0.07142775,
-            3.158386e-11,
-            3.158386e-11,
-            0.024082115,
-            3.158386e-11,
-            0.008192146,
-            0.000038339396,
-            0.039212696,
-            0.016831951,
-            0.0006898504,
-            0.0012241058,
-            0.0050260285,
-            0.019460391,
-            3.158386e-11,
-            3.158386e-11,
-            0.06418225,
-            0.0051506422,
-            3.158386e-11,
-            0.050561495,
-            3.158386e-11,
-            0.07339127,
-            0.008297052,
-            0.014839035,
-            3.158386e-11,
-            0.035180997,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0831731,
-            0.017483957,
-            0.08413146,
-            3.158386e-11,
-            0.001051299,
-            3.158386e-11,
-            0.0000108381055,
-            3.158386e-11,
-            0.030838104,
-            3.158386e-11,
-            0.0005349439,
-            0.0018877944,
-            3.158386e-11,
-            0.047771797,
-            3.158386e-11,
-            3.158386e-11,
-            0.03516585,
-            0.025552696,
-            0.030251527,
-            3.158386e-11,
-            0.07987945,
-            0.0054392847,
-            3.158386e-11,
-            0.06490928,
-            0.04338622,
-            3.158386e-11,
-            0.029692486,
-            0.0006709174,
-            3.158386e-11,
-            0.0018258317,
-            0.0002500665,
-            3.158386e-11,
-            0.006323629,
-            0.025061812,
-            0.0027649095,
-            0.0778691,
-            0.04380619,
-            0.0030733456,
-            3.158386e-11,
-            0.035679106,
-            0.068792276,
-            3.158386e-11,
-            0.015436953,
-            0.0164435,
-            3.158386e-11,
-            0.0038774826,
-            3.158386e-11,
-            0.019017015,
-            0.034712147,
-            0.024388485,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.001688137,
-            0.08963925,
-            3.158386e-11,
-            0.017361926,
-            0.00014096496,
-            3.158386e-11,
-            0.062755734,
-            0.07341882,
-            0.030851875,
-            0.005632746,
-            3.158386e-11,
-            0.015155368,
-            0.014076143,
-            3.158386e-11,
-            0.009558078,
-            3.158386e-11,
-            0.08192834,
-            3.158386e-11,
-            0.0119519,
-            0.007854966,
-            0.0053866166,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0005432056,
-            3.158386e-11,
-            0.0006414852,
-            0.0006490584,
-            0.038973108,
-            3.158386e-11,
-            3.158386e-11,
-            0.082426794,
-            0.005970098,
-            3.158386e-11,
-            0.07770938,
-            3.158386e-11,
-            3.158386e-11,
-            0.06832962,
-            0.07211347,
-            0.07693829,
-            0.023180902,
-            0.042286046,
-            0.008559102,
-            3.158386e-11,
-            3.158386e-11,
-            0.010270648,
-            0.14630888,
-            0.0113384705,
-            0.07063188,
-            0.0037771806,
-            0.00009784932,
-            0.0039105294,
-            3.158386e-11,
-            3.158386e-11,
-            0.0011418333,
-            3.158386e-11,
-            0.054706104,
-            0.041170716,
-            0.124762416,
-            0.035139687,
-            3.158386e-11,
-            0.03337582,
-            0.024426352,
-            0.0018554361,
-            3.158386e-11,
-            0.01996573,
-            0.06830208,
-            0.060759164,
-            3.158386e-11,
-            0.004444785,
-            0.00060413545,
-            0.0100193545,
-            0.05262967,
-            0.00613929,
-            0.07223464,
-            0.028113127,
-            0.06328449,
-            0.07976929,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.03576138,
-            3.158386e-11,
-            0.057881344,
-            0.08803648,
-            3.158386e-11,
-            0.013283407,
-            0.043445434,
-            3.158386e-11,
-            0.0031890094,
-            0.008510221,
-            3.158386e-11,
-            0.00092186604,
-            0.14784005,
-            3.158386e-11,
-            0.09728956,
-            3.158386e-11,
-            0.051159088,
-            0.024749245,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.10784249,
-            3.158386e-11,
-            0.04901656,
-            0.01883939,
-            3.158386e-11,
-            0.029267697,
-            0.054405928,
-            3.158386e-11,
-            3.158386e-11,
-            0.025542367,
-            3.158386e-11,
-            0.0017487227,
-            3.158386e-11,
-            0.0010550857,
-            0.0010451028,
-            3.158386e-11,
-            3.158386e-11,
-            0.0099813165,
-            0.020432517,
-            3.158386e-11,
-            3.158386e-11,
-            0.00055009034,
-            0.12726295,
-            0.10525383,
-            0.02190034,
-            0.03388391,
-            0.013176006,
-            3.158386e-11,
-            0.08615282,
-            3.158386e-11,
-            3.158386e-11,
-            0.014245894,
-            0.032729343,
-            0.035139687,
-            3.158386e-11,
-            0.03130902,
-            0.036534533,
-            3.158386e-11,
-            0.043483987,
-            0.048843063,
-            0.009720557,
-            3.158386e-11,
-            3.158386e-11,
-            0.03676311,
-            0.011017641,
-            0.026670087,
-            0.0009874431,
-            3.158386e-11,
-            0.00008821068,
-            0.01505812,
-            3.158386e-11,
-            0.061488945,
-            0.074090764,
-            0.07562193,
-            0.0022279,
-            0.0006695405,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0062991884,
-            0.009791642,
-            3.158386e-11,
-            0.042178642,
-            0.012913698,
-            0.060631108,
-            3.158386e-11,
-            3.158386e-11,
-            0.022570916,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0031871158,
-            0.025458718,
-            3.158386e-11,
-            0.04767266,
-            0.0055461274,
-            0.002031384,
-            0.024643222,
-            3.158386e-11,
-            0.01511578,
-            3.158386e-11,
-            0.011280638,
-            0.0037091512,
-            0.03714039,
-            0.018130261,
-            3.158386e-11,
-            0.0011201464,
-            0.022524787,
-            0.07258163,
-            0.035649158,
-            0.08976042,
-            0.09389677,
-            0.0545629,
-            0.0099343285,
-            0.007812109,
-            0.01089647,
-            0.00031876325,
-            0.0027022585,
-            0.028455986,
-            3.158386e-11,
-            0.0310474,
-            0.030383712,
-            0.011531931,
-            0.008936042,
-            3.158386e-11,
-            3.158386e-11,
-            0.039562784,
-            0.008296622,
-            0.0009328816,
-            3.158386e-11,
-            3.158386e-11,
-            0.0022058692,
-            0.001996573,
-            0.07186011,
-            0.06827454,
-            0.03328597,
-            0.044219278,
-            0.0036344517,
-            0.036468443,
-            3.158386e-11,
-            3.158386e-11,
-            0.008990087,
-            0.014855192,
-            0.03035755,
-            0.02561018,
-            0.0012874454,
-            0.045302935,
-            0.03152658,
-            0.07642056,
-            0.01244674,
-            0.00807261,
-            0.0051539126,
-            3.158386e-11,
-            3.158386e-11,
-            0.099790104,
-            0.004430327,
-            0.014558461,
-            3.158386e-11,
-            0.0012908878,
-            3.158386e-11,
-            0.023158873,
-            3.158386e-11,
-            0.04845752,
-            0.013593221,
-            3.158386e-11,
-            3.158386e-11,
-            0.004974221,
-            0.013882724,
-            0.022024266,
-            0.006536368,
-            0.012826261,
-            3.158386e-11,
-            0.0003745296,
-            0.027862523,
-            3.158386e-11,
-            0.037835747,
-            3.158386e-11,
-            0.027260795,
-            0.0025363364,
-            0.012735641,
-            0.079846404,
-            3.158386e-11,
-            0.0003573178,
-            3.158386e-11,
-            3.158386e-11,
-            0.060588423,
-            0.0063522006,
-            0.0128141055,
-            3.158386e-11,
-            0.004554941,
-            3.158386e-11,
-            3.158386e-11,
-            0.024549589,
-            0.008365125,
-            0.0032303175,
-            0.016072068,
-            0.12639272,
-            3.158386e-11,
-            0.0016282399,
-            0.0012784953,
-            3.158386e-11,
-            0.04947095,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0057639,
-            0.013236592,
-            3.158386e-11,
-            3.158386e-11,
-            0.044643376,
-            0.04669227,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.014599768,
-            0.010202489,
-            0.050663386,
-            0.028491443,
-            0.0040440937,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0030874596,
-            3.158386e-11,
-            0.007209544,
-            0.0073825014,
-            3.158386e-11,
-            0.09594567,
-            0.026722023,
-            3.158386e-11,
-            0.0978073,
-            0.00096300227,
-            0.0100596305,
-            0.026232218,
-            0.051283013,
-            0.029012274,
-            0.0029180949,
-            0.003986262,
-            0.06806524,
-            0.025691075,
-            0.031636734,
-            0.038780335,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.014675501,
-            0.05103241,
-            0.031512808,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0024900367,
-            0.016800603,
-            0.056878928,
-            0.00084062613,
-            3.158386e-11,
-            0.022309296,
-            0.049662348,
-            0.000062306885,
-            3.158386e-11,
-            0.021958863,
-            3.158386e-11,
-            0.010180509,
-            3.158386e-11,
-            0.011740538,
-            3.158386e-11,
-            3.158386e-11,
-            0.029365117,
-            3.158386e-11,
-            0.006134643,
-            0.039069492,
-            0.0018196355,
-            0.0049845483,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0052888533,
-            3.158386e-11,
-            3.158386e-11,
-            0.026767163,
-            3.158386e-11,
-            0.009766685,
-            3.158386e-11,
-            0.05886724,
-            0.0035501136,
-            0.03910805,
-            0.031141033,
-            0.02766975,
-            3.158386e-11,
-            0.0514152,
-            3.158386e-11,
-            0.006364249,
-            0.04588538,
-            0.018632159,
-            0.028118635,
-            0.119089395,
-            3.158386e-11,
-            0.04483615,
-            0.15202597,
-            0.10384383,
-            0.119375795,
-            0.04372908,
-            0.005205548,
-            0.027105201,
-            0.004854986,
-            0.001712922,
-            0.012008355,
-            0.04276522,
-            0.0008075794,
-            3.158386e-11,
-            0.048171114,
-            3.158386e-11,
-            0.0014334017,
-            0.07089074,
-            3.158386e-11,
-            3.158386e-11,
-            0.033651207,
-            0.013809745,
-            3.158386e-11,
-            0.06473854,
-            0.010463248,
-            0.09440349,
-            0.015024558,
-            0.013725063,
-            3.158386e-11,
-            3.158386e-11,
-            0.019260734,
-            0.0029088005,
-            0.013389432,
-            3.158386e-11,
-            0.01326654,
-            3.158386e-11,
-            3.158386e-11,
-            0.0015437298,
-            0.008856523,
-            3.158386e-11,
-            0.015116124,
-            0.005073963,
-            0.07452313,
-            3.158386e-11,
-            0.030255657,
-            0.0088943895,
-            0.038979992,
-            0.00084062613,
-            0.046633236,
-            3.158386e-11,
-            0.01094363,
-            3.158386e-11,
-            0.08387811,
-            0.0026058722,
-            0.026223956,
-            3.158386e-11,
-            0.025455618,
-            0.038591694,
-            0.029623637,
-            0.003715003,
-            0.048504334,
-            0.07324807,
-            0.023940634,
-            0.14014016,
-            0.08401029,
-            0.036213707,
-            3.158386e-11,
-            3.158386e-11,
-            0.09204064,
-            0.0006160117,
-            0.0029191277,
-            0.0012771183,
-            3.158386e-11,
-            0.011012821,
-            0.04788471,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.08830636,
-            3.158386e-11,
-            0.02070756,
-            3.158386e-11,
-            0.009586478,
-            0.031325545,
-            0.0192628,
-            0.029178884,
-            3.158386e-11,
-            0.018237663,
-            0.06439706,
-            0.051935688,
-            3.158386e-11,
-            0.03141397,
-            0.074531384,
-            0.038139366,
-            0.014708548,
-            0.05996329,
-            3.158386e-11,
-            0.00025783334,
-            3.158386e-11,
-            0.012201471,
-            0.04369466,
-            3.158386e-11,
-            0.050140146,
-            3.158386e-11,
-            0.012738308,
-            0.089617215,
-            3.158386e-11,
-            0.08024847,
-            0.077601984,
-            0.021349562,
-            0.006637401,
-            0.01802699,
-            0.01953337,
-            0.1038879,
-            3.158386e-11,
-            3.158386e-11,
-            0.002106729,
-            0.0022912398,
-            0.05844314,
-            0.024878679,
-            3.158386e-11,
-            0.07952695,
-            0.0015215265,
-            0.0013315077,
-            0.0050201765,
-            0.026376797,
-            0.027099695,
-            0.009134322,
-            3.158386e-11,
-            0.070015,
-            0.0403115,
-            0.055923324,
-            0.014230748,
-            0.000559729,
-            0.0019318996,
-            0.004004248,
-            0.08526607,
-            0.09652949,
-            0.021231834,
-            0.0033767906,
-            0.113416374,
-            0.00028055298,
-            0.02223907,
-            3.158386e-11,
-            0.02164836,
-            3.158386e-11,
-            0.068687625,
-            0.0030760996,
-            0.0019635262,
-            3.158386e-11,
-            0.0066451463,
-            3.158386e-11,
-            0.0011691571,
-            0.041444726,
-            3.158386e-11,
-            0.03504881,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.0030974422,
-            0.0015339189,
-            3.158386e-11,
-            0.062764,
-            0.045744933,
-            0.03119198,
-            0.0332753,
-            3.158386e-11,
-            0.001336327,
-            0.014367064,
-            0.06451272,
-            3.158386e-11,
-            0.004417074,
-            0.005298492,
-            3.158386e-11,
-            0.006079221,
-            0.0041838535,
-            0.021221163,
-            3.158386e-11,
-            0.015215264,
-            0.005458562,
-            0.07600197,
-            0.00011893381,
-            0.018463828,
-            0.0015876198,
-            0.05416359,
-            3.158386e-11,
-            0.0007724673,
-            3.158386e-11,
-            3.158386e-11,
-            0.007032757,
-            0.04630948,
-            0.017481718,
-            3.158386e-11,
-            0.0403115,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.06931,
-            3.158386e-11,
-            0.068390206,
-            0.040407885,
-            3.158386e-11,
-            3.158386e-11,
-            0.042393442,
-            0.001013347,
-            0.017248672,
-            0.0035814394,
-            0.049407613,
-            0.014091675,
-            0.0030072522,
-            0.09358833,
-            0.04044644,
-            0.014260352,
-            3.158386e-11,
-            0.017078275,
-            3.158386e-11,
-            0.025255961,
-            0.0033483908,
-            0.01111093,
-            0.09962487,
-            0.08856523,
-            0.009764619,
-            0.047455102,
-            0.041115638,
-            0.0020281784,
-            0.023697946,
-            3.158386e-11,
-            3.158386e-11,
-            3.158386e-11,
-            0.09764207,
-            0.048350114,
-            3.158386e-11,
-            0.0036599252,
-            3.158386e-11,
-            3.158386e-11,
-            0.008707813,
-            0.027884554,
-            0.0008719517,
-            3.158386e-11,
-            0.020362293,
-            0.021210836,
-            3.158386e-11,
-            0.0033353097,
-            3.158386e-11,
-            3.158386e-11,
-            0.054736394,
-            0.0045934953,
-            0.019728553,
-            0.072273195,
-            0.03229767,
-            0.018508233,
-            3.158386e-11,
-            0.032403693,
-            0.0019969174,
-            0.020099295,
-            3.158386e-11,
-            3.158386e-11,
-            0.0012963956,
-            0.017947128,
-            0.058250368,
-            0.03144603,
-            0.00089845795,
-            0.011480983,
-            0.0367755,
-            0.004973705,
-            0.13971055,
-            0.032917295,
-            3.158386e-11,
-            0.007219763,
-            0.056363948,
-            0.012099922,
-            0.014043482,
-            0.12251524,
-            0.010169098,
-            0.025056992,
-            0.0000011779351,
-            0.017732322,
-            0.07781403,
-            3.158386e-11,
-            0.014187373,
-            3.158386e-11,
-            3.158386e-11,
-            0.0031284236,
-            0.11091583,
-            0.043368325
-        ]
-    result = qdrant_service.search("brand_aliases_0828", limit=3, with_payload=True, with_vector=False, vector=vector, score_threshold=0.95)
-    print(result)
+        point_id = abs(hash(key)) % (2**63)
+
+        await self.client.upsert(
+            collection_name=self.collection_name,
+            points=[
+                PointStruct(
+                    id=point_id,
+                    vector=vector,
+                    payload=payload,
+                )
+            ],
+        )
+
+    async def query(self, vector: list[float], top_k: int = 5):
+        """相似度检索"""
+        await self._reset_if_new_day()
+        return await self.client.search(
+            collection_name=self.collection_name,
+            query_vector=vector,
+            limit=top_k,
+        )
+
+
+# 使用示例
+if __name__ == "__main__":
+    # 存品牌向量
+    brand_store = DailyVectorStore(
+        host="localhost",
+        port=6333,
+        collection_name="brand_vectors",
+        vector_size=768,
+    )
+
+    # 存产品向量
+    product_store = DailyVectorStore(
+        host="localhost",
+        port=6333,
+        collection_name="product_vectors",
+        vector_size=512,
+    )
+
+    # 示例写入
+    brand_store.save_vector("苹果", [0.1] * 768)
+    product_store.save_vector("iPhone 16", [0.2] * 512, extra_payload={"brand": "苹果"})

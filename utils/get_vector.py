@@ -4,6 +4,7 @@ import json
 import random
 from typing import Any, Optional
 from qdrant_client import AsyncQdrantClient, models
+from tools.qdrant_service import AsyncDailyVectorStore
 
 # 获取文本向量接口地址
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
@@ -11,11 +12,20 @@ url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 # 初始化 Qdrant 异步客户端
 client = AsyncQdrantClient("http://192.168.67.132:6333")
 
+# 初始化品牌向量储存
+store_brand_vector = AsyncDailyVectorStore(
+    host="192.168.67.131",
+    port=6333,
+    collection_name="geo_brand_vectors_test",
+    vector_size=768,
+)
+
 async def get_text_embedding(
     text: str,
     input_id: str = "temp_id",
     max_retries: int = 4,
-    base_delay: float = 1.0
+    base_delay: float = 1.0,
+    if_store: bool = False,
 ) -> Optional[Any]:
     headers = {"Content-Type": "application/json"}
     payload = {
@@ -31,12 +41,15 @@ async def get_text_embedding(
     last_exception: Optional[Exception] = None
 
     for attempt in range(1, max_retries + 1):
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with httpx.AsyncClient(timeout=20) as embed_client:
             try:
-                response = await client.post(url, headers=headers, json=payload)
+                response = await embed_client.post(url, headers=headers, json=payload)
                 response.raise_for_status()  # 检查 HTTP 状态码
                 data = response.json()
-                return data.get("content", [None])[0]
+                text_vector = data.get("content", [None])[0]
+                if if_store:
+                    await store_brand_vector.save_vector(text, text_vector)
+                return text_vector
             except (httpx.HTTPError, json.JSONDecodeError, KeyError) as e:
                 last_exception = e
                 if attempt < max_retries:
@@ -44,7 +57,6 @@ async def get_text_embedding(
                     await asyncio.sleep(delay)
 
     # 如果全部失败，返回 None 或抛出最后一次异常
-    # return None
     raise last_exception
 
 
@@ -71,15 +83,18 @@ async def compute_similarity_from_qdrant(
             )
         ]
     )
-
+    print(threshold)
     response = await client.search(
         collection_name=collection,
         query_vector=vector,
+        score_threshold=threshold,
         limit=top_k,
         with_payload = True,
         query_filter=query_filter
+
     )
     results = response
+    print(results)
     formatted = [
         {
             "id": r.id,
@@ -92,27 +107,25 @@ async def compute_similarity_from_qdrant(
     return formatted
 
 
-async def find_similar_brands(brand: str, brands: list[str], top_k: int = 5):
+async def find_similar_brands(brand: str, threshold: float = 0.85,) -> list:
     """
     根据品牌名找最相似的品牌列表
     :param brand: 待查询的品牌名
-    :param brands: 已有品牌列表
-    :param top_k: 返回相似品牌数量
+    :param threshold: 相似度阈值
     :return: List[str] 最相似品牌列表
     """
-    # 1. 获取向量
-    all_texts = [brand] + brands
-    vectors = await get_text_embedding()  # shape: (len(all_texts), dim)
+    collection = "geo_brand_vectors_test"
+    vector = await get_text_embedding(brand)
+    response = await client.search(
+        collection_name=collection,
+        query_vector=vector,
+        score_threshold=threshold,
+        with_payload=True,
+    )
+    results = response
 
-    # 2. 计算余弦相似度（brand vs brands）
-    query_vector = vectors[0:1]        # brand 的向量
-    candidates_vectors = vectors[1:]   # brands 的向量
-    sims = cosine_similarity(query_vector, candidates_vectors)[0]  # shape: (len(brands),)
 
-    # 3. 排序取 top_k
-    top_indices = np.argsort(-sims)[:top_k]
-    similar_brands = [brands[i] for i in top_indices]
-
+    ## TODO: 明天做，睡觉！
     return similar_brands
 
 
@@ -898,4 +911,4 @@ if __name__ == "__main__":
     collection: str = "geo_brand_aliases"
     top_k = 3
     new_vector = asyncio.run(get_text_embedding("Samsung", "hayy123"))
-    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0)))
+    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.85)))

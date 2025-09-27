@@ -102,6 +102,15 @@ async def qdt_delete_data(delete_type, point_ids: list[str|int]):
         except Exception as e:
             raise RuntimeError(e)
 
+
+async def find_similar_brands(
+    brand,
+    brand_threshold: float = 0.87,
+):
+    vector = await get_text_embedding(brand)
+    similar_brands = []
+
+
 #大麦植发医院
 if __name__ == '__main__':
     import asyncio

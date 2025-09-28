@@ -36,13 +36,14 @@ class TextLabeler:
             self, brand: str, product: str | None, label_type: str, text: str,  company_id, token = None
     ) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
-        prompt_template = self.prompts.get(label_type, self.prompts.get("default"))
+        text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
+        prompt_template = self.prompts.get("default")
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product})
-        text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip() # 清洗掉答案文本中的[...]内容
+
         messages = [
             # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},
-            {"role": "user", "content": text}
+            {"role": "user", "content": f"回答文本：{text}"}
         ]
 
         try:
@@ -74,13 +75,22 @@ class TextLabeler:
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
                     # 名字归一处理
-                    temp_brand_result = await name_standard_local(brand=orig_brand, production=orig_model)
-                    temp_tags_result = await reason_2_tags(temp_brand_result.get("final_brand", ""),
-                                                           temp_brand_result.get("final_product", ""),
-                                                           item['reason'], company_id, token)
-                    temp_reason_sent_result = await reason_sent(temp_brand_result.get("final_brand", ""),
-                                                           temp_brand_result.get("final_product", ""),
-                                                           item['reason'], company_id, token)  # 提及理由情感分类
+                    temp_brand_result = await name_standard_local(
+                        brand=orig_brand,
+                        production=orig_model,
+                        if_store=True
+                    )
+
+                    temp_tags_result = await reason_2_tags(
+                        temp_brand_result.get("final_brand", ""),
+                        temp_brand_result.get("final_product", ""),
+                        item['reason'], company_id, token
+                    )
+
+                    temp_reason_sent_result = await reason_sent(
+                        temp_brand_result.get("final_brand", ""),
+                        temp_brand_result.get("final_product", ""),
+                        item['reason'], company_id, token)  # 提及理由情感分类
 
                     item.update({
                         "original_brand": orig_brand,

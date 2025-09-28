@@ -1,9 +1,9 @@
+import datetime
 from typing import List, Optional
 
 from qdrant_client import AsyncQdrantClient
 from utils.get_vector import get_text_embedding
 from utils.normalize_all import normalize_text
-from utils.name_standardization import name_standard_local
 from qdrant_client.http import models
 
 
@@ -11,14 +11,31 @@ client = AsyncQdrantClient("http://192.168.67.132:6333")
 
 BRAND_COLLECTION_NAME = "brand_aliases_0828"
 PRODUCT_COLLECTION_NAME = "product_aliases_0828"
+today_str = datetime.date.today().strftime("%Y%m%d")
+BRANDS_VECTORS_COLLECTION = f"geo_brand_vectors_test_{today_str}"  # 未入库的品牌向量
 
 
-async def qdt_search_similar_brand(brand_name):
-    result = await name_standard_local(brand_name, "", log_failed=False, limit=1)
-    if result.get('is_standard_brand') == 1:
-        return result.get('final_brand')
+async def qdt_search_similar_brands(brand_name, if_one_brand) -> list:
+    if if_one_brand == 1:
+        collection_name = BRAND_COLLECTION_NAME
+        key = "standard_name"
+        score_threshold = 0.9
+        limit = 1
     else:
-        return None
+        collection_name = BRANDS_VECTORS_COLLECTION
+        key = "key"
+        score_threshold = 0.8
+        limit = 100
+    vector = await get_text_embedding(normalize_text(brand_name))
+    response = await client.search(
+        collection_name=collection_name,
+        query_vector=vector,
+        score_threshold=score_threshold,
+        with_payload=True,
+        limit=limit
+    )
+    results = extract_payload_values(response, key)
+    return results
 
 
 async def qdt_upsert_data(
@@ -103,23 +120,23 @@ async def qdt_delete_data(delete_type, point_ids: list[str|int]):
             raise RuntimeError(e)
 
 
-async def find_similar_brands(
-    brand,
-    brand_threshold: float = 0.87,
-):
-    vector = await get_text_embedding(brand)
-    similar_brands = []
+def extract_payload_values(points, key: str) -> list:
+    values = []
+    for point in points:
+        if point.payload and key in point.payload:
+            values.append(point.payload[key])
+    return values
 
 
 #大麦植发医院
 if __name__ == '__main__':
     import asyncio
-    brand = "雍禾植发机构"
+    brand = "哈药六厂"
     uuid = "000ed2f0-5bd9-482b-9c5d-618f3770e77f"
     industry_code = 10
     aliases = "大麦植发医院"
     standard_name = "大麦微针植发"
-    res = asyncio.run(qdt_search_similar_brand(brand_name=brand))
+    res = asyncio.run(qdt_search_similar_brands(brand_name=brand, if_one_brand=0))
     # res = asyncio.run(qdt_upsert(upsert_type="brand", uuid=uuid, aliases=aliases, standard_name=standard_name, industry_code=industry_code))
     # res = asyncio.run(qdt_delete(delete_type="brand", point_ids=uuid))
     print(res)

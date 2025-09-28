@@ -4,7 +4,6 @@ import json
 import random
 from typing import Any, Optional
 from qdrant_client import AsyncQdrantClient, models
-from tools.qdrant_service import AsyncDailyVectorStore
 
 # 获取文本向量接口地址
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
@@ -12,20 +11,12 @@ url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 # 初始化 Qdrant 异步客户端
 client = AsyncQdrantClient("http://192.168.67.132:6333")
 
-# 初始化品牌向量储存
-store_brand_vector = AsyncDailyVectorStore(
-    host="192.168.67.131",
-    port=6333,
-    collection_name="geo_brand_vectors_test",
-    vector_size=768,
-)
 
 async def get_text_embedding(
     text: str,
     input_id: str = "temp_id",
     max_retries: int = 4,
     base_delay: float = 1.0,
-    if_store: bool = False,
 ) -> Optional[Any]:
     headers = {"Content-Type": "application/json"}
     payload = {
@@ -47,8 +38,6 @@ async def get_text_embedding(
                 response.raise_for_status()  # 检查 HTTP 状态码
                 data = response.json()
                 text_vector = data.get("content", [None])[0]
-                if if_store:
-                    await store_brand_vector.save_vector(text, text_vector)
                 return text_vector
             except (httpx.HTTPError, json.JSONDecodeError, KeyError) as e:
                 last_exception = e
@@ -56,7 +45,6 @@ async def get_text_embedding(
                     delay = base_delay * (2 ** (attempt - 1)) + random.uniform(0, 0.5)
                     await asyncio.sleep(delay)
 
-    # 如果全部失败，返回 None 或抛出最后一次异常
     raise last_exception
 
 
@@ -83,7 +71,6 @@ async def compute_similarity_from_qdrant(
             )
         ]
     )
-    print(threshold)
     response = await client.search(
         collection_name=collection,
         query_vector=vector,
@@ -94,7 +81,6 @@ async def compute_similarity_from_qdrant(
 
     )
     results = response
-    print(results)
     formatted = [
         {
             "id": r.id,
@@ -105,36 +91,6 @@ async def compute_similarity_from_qdrant(
     ]
 
     return formatted
-
-
-async def find_similar_brands(brand: str, threshold: float = 0.85,) -> list:
-    """
-    根据品牌名找最相似的品牌列表
-    :param brand: 待查询的品牌名
-    :param threshold: 相似度阈值
-    :return: List[str] 最相似品牌列表
-    """
-    collection = "geo_brand_vectors_test"
-    vector = await get_text_embedding(brand)
-    response = await client.search(
-        collection_name=collection,
-        query_vector=vector,
-        score_threshold=threshold,
-        with_payload=True,
-    )
-    results = response
-
-
-    ## TODO: 明天做，睡觉！
-    return similar_brands
-
-
-async def compute_similarity_from_vectors(
-        texts: list
-):
-    vectors = await get_text_embedding()
-
-
 
 
 if __name__ == "__main__":

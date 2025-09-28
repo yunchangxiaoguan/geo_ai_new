@@ -23,6 +23,7 @@ def normalize_tags(tags):
         # 非法标签自动丢弃
     return normalized[:6]
 
+
 def extract_brand(model: str, brand_type: str = "telephone") -> str:
     """
     根据手机型号关键词识别品牌
@@ -78,6 +79,7 @@ def extract_brand(model: str, brand_type: str = "telephone") -> str:
                 return brand
 
     return model
+
 
 # 暂未使用！
 def normalize_brand(text: str) -> str:
@@ -137,8 +139,9 @@ def fill_brand(results: list[dict]) -> list[dict]:
 
 def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
     for item in results:
+        item["model"] = re.sub(r"\s*-\s*", "-", item["model"])
         if item.get("model") in [
-            "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
+            "氨曲南阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
             "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
             "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
             "氨曲南/阿维巴坦复方制剂", "氨曲南-阿维巴坦（Aztreonam-Avibactam）", "氨曲南阿维巴坦（思福诺®）",
@@ -148,7 +151,7 @@ def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
             item["brand"] = "辉瑞"
         elif item.get("model") in [
             "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
-            "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
+            "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
             "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
             "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
         ]:
@@ -159,14 +162,14 @@ def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
         ]:
             item["brand"] = "云顶新耀"
         elif item.get("model") in [
-            "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
+            "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
             "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
         ]:
             item["model"] = "头孢他啶阿维巴坦"
         elif item.get("model") in [
             "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
-            "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
-            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
+            "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）",
+            "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
             "头孢他啶/阿维巴坦（CAZ-AVI）+氨曲南", "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）",
             "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）联合方案", "头孢他啶-阿维巴坦+氨曲南联合方案",
             "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
@@ -184,6 +187,15 @@ def map_industry(text: str) -> str:
         if industry in text:
             return industry
     return "其他"
+
+
+# 提取qdrant返回对象
+def extract_payload_values(points, key: str) -> list:
+    values = []
+    for point in points:
+        if point.payload and key in point.payload:
+            values.append(point.payload[key])
+    return values
 
 
 # 品牌产品归一前的文字处理工作
@@ -214,5 +226,4 @@ if __name__ == "__main__":
     examples = [
         {"brand": "", "model":"头孢他啶-阿维巴坦联合氨曲南"}
     ]
-
-    print(fill_brand_huirui(examples))
+    print(extract_payload_values(examples, "key"))

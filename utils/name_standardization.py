@@ -9,6 +9,17 @@ import httpx
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
+from tools.qdrant_service import AsyncDailyVectorStore
+
+
+# 初始化品牌向量储存
+store_brand_vector = AsyncDailyVectorStore(
+    host="192.168.67.131",
+    port=6333,
+    collection_name="geo_brand_vectors_test",
+    vector_size=768,
+)
+
 
 url = "http://10.0.32.225:10010/standardize"
 
@@ -62,17 +73,18 @@ async def log_failed_record(file, record: dict):
 async def name_standard_local(
     brand,
     production,
-    brand_threshold: float = 0.6,
+    brand_threshold: float = 0.9,
     production_threshold: float = 0.87,
     log_failed: bool = True,  # 是否记录失败日志
+    if_store: bool = False, # 是否保留向量
     limit: int = 3,
 ):
     # ================= 品牌标准化 =================
     if brand:
         brand_norm = normalize_text(brand)
-        brand_vector = await get_text_embedding(brand_norm, if_store=True)
+        brand_vector = await get_text_embedding(brand_norm)
         brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,"brand_aliases_0828", top_k=limit, threshold=brand_threshold
+            brand_vector,"brand_aliases_0828", top_k=limit
         )
 
         brand_passed = False
@@ -83,10 +95,11 @@ async def name_standard_local(
         if top_score >= brand_threshold:
             final_brand = brand_top_res[0]["payload"]["standard_name"]
             brand_passed = True
-
         else:
             final_brand = brand
             confidence_brand = 0
+            if if_store:
+                await store_brand_vector.save_vector(brand, brand_vector)
 
         if not brand_passed and brand and log_failed:
             await log_failed_record(BRAND_LOG_FILE, {
@@ -144,5 +157,5 @@ async def name_standard_local(
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_standard_local("云顶新耀医药科技有限公司", "氨曲南/阿维巴坦", log_failed=False))
+    result = asyncio.run(name_standard_local("云顶新耀", "氨曲南/阿维巴坦", log_failed=False, if_store=True))
     print(result)

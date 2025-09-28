@@ -89,8 +89,12 @@ async def auto_insert_failed_products():
         try:
             # 调用归一接口获取标准品牌和产品
             product_top_res = await name_standard_local(input_brand, production=input_product, log_failed=False)
-            speculated_products = product_top_res.get("product_top_results", [])
-            final_brand = product_top_res.get("final_brand", "").strip()
+            if product_top_res.get("is_brand_standard", "") == 1:
+                speculated_products = product_top_res.get("product_top_results", [])
+                final_brand = product_top_res.get("final_brand", "").strip()
+            else:
+                print(f"[跳过] 品牌归一失败: 原品牌='{input_brand}'")
+                continue
 
             if not final_brand:
                 print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'")

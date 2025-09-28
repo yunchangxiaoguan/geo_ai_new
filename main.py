@@ -15,7 +15,7 @@ from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
 from function.industry_classify import industry_classify
-from function.qdrant_user import qdt_upsert_data, qdt_delete_data, qdt_search_similar_brand
+from function.qdrant_user import qdt_upsert_data, qdt_delete_data, qdt_search_similar_brands
 
 
 app = FastAPI()
@@ -83,6 +83,7 @@ class IndustryClassifyRequest(BaseModel):
     companyId: str
 
 class QdtSearchBrandRequest(BaseModel):
+    search_type:int
     brand: str
     companyId: str
 
@@ -225,7 +226,7 @@ async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str]
 @app.post("/qdt/search")
 async def qdt_search(req: QdtSearchBrandRequest, token: Optional[str] = None):
     try:
-        result = await qdt_search_similar_brand(req.brand)
+        result = await qdt_search_similar_brands(brand_name=req.brand, if_one_brand=req.search_type)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

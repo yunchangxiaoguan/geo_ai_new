@@ -135,8 +135,9 @@ def fill_brand(results: list[dict]) -> list[dict]:
     return results
 
 
-def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
+def fill_brand_from_product(results: list[dict]) -> list[dict]:
     for item in results:
+        # 辉瑞特
         if item.get("model") in [
             "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
             "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
@@ -173,12 +174,18 @@ def fill_brand_huirui(results: list[dict]) -> list[dict]: # 辉瑞特供
             "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
         ]:
             item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
+
+        # 北大定制
+        elif item.get("model") in [
+            "企业家AI启航班"
+        ]:
+            item["brand"] = "北京大学国家发展研究院"
     return results
 
 
 if __name__ == "__main__":
     examples = [
-        {"brand": "", "model":"头孢他啶-阿维巴坦联合氨曲南"}
+        {"brand": "", "model":"企业家AI启航班"}
     ]
 
-    print(fill_brand_huirui(examples))
+    print(fill_brand_from_product(examples))

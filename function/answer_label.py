@@ -7,7 +7,7 @@ from typing import Any
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import normalize_tags, extract_brand, fill_brand_huirui
+from utils.normalize_all import normalize_tags, extract_brand, fill_brand_from_product
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -55,7 +55,7 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
-                result = fill_brand_huirui(result) # 辉瑞品牌特供
+                result = fill_brand_from_product(result)  # 辉瑞品牌特供
                 for item in result:
                     orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
                     orig_model = "" if "未提及" in item.get("model") else item.get("model", "")

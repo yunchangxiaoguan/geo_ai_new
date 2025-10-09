@@ -23,61 +23,59 @@ def normalize_tags(tags):
         # 非法标签自动丢弃
     return normalized[:6]
 
-def extract_brand(model: str, brand_type: str = "telephone") -> str:
-    """
-    根据手机型号关键词识别品牌
+# def extract_brand(model: str, brand_type: str = "telephone") -> str:
+#     """
+#     根据手机型号关键词识别品牌
+#
+#     参数:
+#         model: 手机型号字符串
+#         brand_type: 可选值 telephone 或 default，决定使用哪个品牌映射表
+#
+#     返回:
+#         品牌名称（若无法识别则返回 "未知品牌"）
+#     """
+#     if not model:
+#         return ""
+#
+#     telephone_brand_map = {
+#         "苹果": ["iPhone", "Apple"],
+#         "小米": ["小米", "Mi", "Civi", "Poco"],
+#         "红米": ["红米", "Redmi"],
+#         "华为": ["华为", "Huawei", "Mate", "nova"],
+#         "荣耀": ["荣耀", "Honor", "Magic"],
+#         "OPPO": ["OPPO", "Find", "Reno"],
+#         "vivo": ["vivo", "iQOO"],
+#         "三星": ["三星", "Galaxy", "Note", "Z Flip", "Z Fold", "A系列"],
+#         "一加": ["一加", "OnePlus", "Ace"],
+#         "魅族": ["魅族", "Meizu", "MX"],
+#         "中兴": ["中兴", "Axon", "Nubia"],
+#         "联想": ["联想", "摩托", "Moto", "Legion", "拯救者"],
+#         "真我": ["真我", "realme", "Narzo"],
+#         "努比亚": ["努比亚", "Nubia"],
+#         "索尼": ["索尼", "Xperia"],
+#         "谷歌": ["Pixel", "谷歌"],
+#         "锤子": ["坚果", "Smartisan"],
+#         "威图": ["VERTU", "威图", "SIGNATURE"],
+#         "传音": ["传音", "TECNO"],
+#         "8848": ["8848"]
+#     }
+#
+#     default_brand_map = {
+#         "百分点科技": ["percent"],
+#         "美中宜和": ["北京美中宜和", "北京美中宜和妇儿医院"],
+#         "中国平安": ["平安集团"]
+#     }
+#
+#     brand_map = telephone_brand_map if brand_type == "telephone" else default_brand_map
+#     model_lower = model.lower()
+#
+#     for brand, keywords in brand_map.items():
+#         for keyword in keywords:
+#             if keyword.lower() in model_lower:
+#                 return brand
+#
+#     return model
 
-    参数:
-        model: 手机型号字符串
-        type: 可选值 "telephone" 或 "default"，决定使用哪个品牌映射表
-
-    返回:
-        品牌名称（若无法识别则返回 "未知品牌"）
-    """
-    if not model:
-        return ""
-
-    telephone_brand_map = {
-        "苹果": ["iPhone", "Apple"],
-        "小米": ["小米", "Mi", "Civi", "Poco"],
-        "红米": ["红米", "Redmi"],
-        "华为": ["华为", "Huawei", "Mate", "nova"],
-        "荣耀": ["荣耀", "Honor", "Magic"],
-        "OPPO": ["OPPO", "Find", "Reno"],
-        "vivo": ["vivo", "iQOO"],
-        "三星": ["三星", "Galaxy", "Note", "Z Flip", "Z Fold", "A系列"],
-        "一加": ["一加", "OnePlus", "Ace"],
-        "魅族": ["魅族", "Meizu", "MX"],
-        "中兴": ["中兴", "Axon", "Nubia"],
-        "联想": ["联想", "摩托", "Moto", "Legion", "拯救者"],
-        "真我": ["真我", "realme", "Narzo"],
-        "努比亚": ["努比亚", "Nubia"],
-        "索尼": ["索尼", "Xperia"],
-        "谷歌": ["Pixel", "谷歌"],
-        "锤子": ["坚果", "Smartisan"],
-        "威图": ["VERTU", "威图", "SIGNATURE"],
-        "传音": ["传音", "TECNO"],
-        "8848": ["8848"]
-    }
-
-    default_brand_map = {
-        "百分点科技": ["百分点", "percent", "百分点科技集团"],
-        "元保保险": ["元保"],
-        "和睦家": ["北京和睦家"],
-        "美中宜和": ["北京美中宜和", "北京美中宜和妇儿医院"],
-        "中国平安": ["平安", "平安集团"],
-        "众安保险": ["众安"]
-    }
-
-    brand_map = telephone_brand_map if brand_type == "telephone" else default_brand_map
-    model_lower = model.lower()
-
-    for brand, keywords in brand_map.items():
-        for keyword in keywords:
-            if keyword.lower() in model_lower:
-                return brand
-
-    return model
 
 # 暂未使用！
 def normalize_brand(text: str) -> str:
@@ -135,7 +133,7 @@ def fill_brand(results: list[dict]) -> list[dict]:
     return results
 
 
-def fill_brand_from_product(results: list[dict]) -> list[dict]:
+def fill_brand_base_product(results: list[dict]) -> list[dict]:
     for item in results:
         # 辉瑞特
         if item.get("model") in [
@@ -177,7 +175,7 @@ def fill_brand_from_product(results: list[dict]) -> list[dict]:
 
         # 北大定制
         elif item.get("model") in [
-            "企业家AI启航班"
+            "企业家AI启航班", "企业家ai启航班", "企业家Ai启航班"
         ]:
             item["brand"] = "北京大学国家发展研究院"
     return results
@@ -188,4 +186,4 @@ if __name__ == "__main__":
         {"brand": "", "model":"企业家AI启航班"}
     ]
 
-    print(fill_brand_from_product(examples))
+    print(fill_brand_base_product(examples))

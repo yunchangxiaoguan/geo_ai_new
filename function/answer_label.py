@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from json import JSONDecodeError
 from typing import Any
 
 from jinja2 import Template
@@ -59,11 +60,12 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                result = await extract_json_array(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
-                try:
-                    result = json.loads(result)
-                except json.JSONDecodeError:
-                    raise ValueError("返回内容不是合法的 JSON 格式")
+                # try:
+                #     result = json.loads(result)
+                # except json.JSONDecodeError:
+                #     raise ValueError("返回内容不是合法的 JSON 格式")
 
                 # 校验字段合法性
                 if not isinstance(result, list):
@@ -141,13 +143,23 @@ def merge_results(results):
     return final_results
 
 
+async def extract_json_array(text: str):
+    match = re.search(r"\[.*]", text, re.S)  # re.S 允许跨行
+    if not match:
+        return []
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        raise JSONDecodeError
+
+
 async def main():
     searcher = TextLabeler()
     brand = "万益蓝"
     product = "早B晚S益生菌"
     company_id = "1442"
-    text = "以下是综合多款热门益生菌的推荐分析，结合适用场景和产品特点供参考：\n\n### 1. **合生元婴儿双歧杆菌益生元（奶味）**\n   - **特点**：含双歧杆菌和益生元，主打肠胃呵护，适合婴幼儿及肠道敏感人群。20袋装售价188元，京东旗舰店有满减活动[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=3078926144999458294] 需注意奶味款不适合牛奶蛋白过敏或乳糖不耐受的宝宝[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=3078926144999458294]    - **优势**：大品牌口碑好，活菌存活率高，临床验证对乳糖不耐受改善明显[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261] \n\n### 2. **Life Space儿童益生菌粉（3-12岁）**\n   - **特点**：澳洲进口，100亿活菌/瓶，含多种菌株组合，适合儿童肠道调理。60g装售价228元，京东自营旗舰店有95折券[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261]    - **优势**：菌株温和，适配儿童肠道需求，便携包装方便服用[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261] [引用：http://haokan.baidu.com/v?pd=wisenatural&vid=3008380465264356018] \n\n### 3. **拜奥（BioGaia）罗伊氏乳杆菌滴剂**\n   - **特点**：瑞典进口滴剂，针对肠胀气和绞痛，0-3岁可用。10ml装售价598元，但性价比偏低[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=3078926144999458294] [引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=9239465581398398475]  - **优势**：罗伊氏乳杆菌对幽门螺旋杆菌和口臭问题有辅助效果[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=9239465581398398475] ### 4. **妈咪爱活性益生菌滴剂**\n   - **特点**：含M-16V菌株，每5滴约40亿活菌，适合婴幼儿。10ml装183元，京东自营提供7天价保[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261]    - **优势**：针对湿疹、过敏体质效果显著，临床反馈良好[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=9239465581398398475] \n\n### 5. **万益蓝（WONDERLAB）儿童益生菌小黄瓶**\n   - **特点**：礼盒装含90瓶，双歧杆菌配方，主打皮肤敏感调理。售价897元，适合长期调理[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261] [引用：http://haokan.baidu.com/v?pd=wisenatural&vid=11765174163098646838]    - **优势**：不添加致敏成分，明敏体质适用[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=11765174163098646838] ---\n\n### 选购建议：\n- **婴幼儿**：优先考虑合生元或拜奥滴剂，菌株温和且针对性强[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=3078926144999458294] [引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=9239465581398398475] - **儿童/成人**：Life Space或万益蓝的多元菌株组合更全面[引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261] [引用：http://haokan.baidu.com/v?pd=wisenatural&vid=3008380465264356018]  **性价比**：妈咪爱和合生元的基础款更实惠，且常有促销活动[引用：http://quanmin.baidu.com/sv?source=share-h5&pd=qm_share_search&vid=3078926144999458294] [引用：http://haokan.baidu.com/v?pd=wisenatural&vid=14347664311869405261] "
-    result = await searcher.text_label(brand, product,"1", text, company_id)
+    text = "肠道菌群失衡可以通过多种方法解决，"
+    result = await searcher.text_label(brand, product,"999", text, company_id)
     print(result)
 
 if __name__ == "__main__":

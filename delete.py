@@ -34,11 +34,12 @@ async def get_inactive_uuids():
             cursor.execute(sql)
             results = cursor.fetchall()
             uuids = [row[0] for row in results]
+            print(uuids)
             return uuids
     finally:
         conn.close()
 
-async def delete_vectors_by_uuids(uuids):
+async def delete_vectors_by_brand_uuids(uuids):
     """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
     client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
     collection = "geo_brand_aliases"
@@ -60,14 +61,38 @@ async def delete_vectors_by_uuids(uuids):
     print(f"批量删除 {len(uuids)} 条向量 (brand_id in uuids)")
 
 
+async def delete_vectors_by_product_uuids(uuids):
+    """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
+    client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
+    collection = "geo_product_aliases"
+
+    # 构造 Filter
+    delete_filter = rest.Filter(
+        must=[
+            rest.FieldCondition(
+                key="product_id",
+                match=rest.MatchAny(any=uuids)
+            )
+        ]
+    )
+
+    client.delete(
+        collection_name=collection,
+        points_selector=delete_filter
+    )
+    print(f"批量删除 {len(uuids)} 条向量 (product_id in uuids)")
+
 
 async def main():
-    uuids = await get_inactive_uuids()
+    # uuids = await get_inactive_uuids()
+    uuids = [
+        "8bc0f5cb-3844-4884-a325-34cea832a3ed"
+    ]
     if not uuids:
         print("没有需要删除的 uuid")
         return
     print(f"待删除 {len(uuids)} 条 uuid")
-    await delete_vectors_by_uuids(uuids)
+    await delete_vectors_by_product_uuids(uuids)
 
 
 if __name__ == "__main__":

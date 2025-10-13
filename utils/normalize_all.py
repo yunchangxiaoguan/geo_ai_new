@@ -173,11 +173,16 @@ def fill_brand_base_product(results: list[dict]) -> list[dict]:
         ]:
             item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
 
-        # 北大定制
+        # 北大国发院定制
         elif item.get("model") in [
             "企业家AI启航班", "企业家ai启航班", "企业家Ai启航班"
         ]:
             item["brand"] = "北京大学国家发展研究院"
+        # 哈啰臻有钱定制
+        elif item.get("model") in [
+            "哈啰臻有钱", "臻有钱", "哈啰出行臻有钱", "臻还卡"
+        ]:
+            item["brand"] = "哈啰臻有钱"
     return results
 
 

@@ -71,87 +71,96 @@ async def log_failed_record(file, record: dict):
 
 
 async def name_standard_local(
-    brand,
-    production,
+    brand: str,
+    production: str,
     brand_threshold: float = 0.9,
     production_threshold: float = 0.87,
-    log_failed: bool = True,  # 是否记录失败日志
-    if_store: bool = False, # 是否保留向量
+    log_failed: bool = True,
+    if_store: bool = False,
     limit: int = 3,
 ):
+    # 初始化
+    final_brand = brand or ""
+    final_production = production or ""
+    confidence_brand = 0
+    confidence_product = 0
+    brand_top_res, production_top_res = [], []
+
     # ================= 品牌标准化 =================
-    if brand:
-        brand_norm = normalize_text(brand)
-        brand_vector = await get_text_embedding(brand_norm)
-        brand_top_res = await compute_similarity_from_qdrant(
-            brand_vector,"geo_brand_aliases", top_k=limit
-        )
+    if not brand:
+        return {
+            "final_brand": "",
+            "final_product": production,
+            "brand_top_results": [],
+            "product_top_results": [],
+            "is_standard_brand": 0,
+            "is_standard_product": 0,
+            "confidence_brand": 0,
+            "confidence_product": 0
+        }
 
-        brand_passed = False
+    brand_vector = await get_text_embedding(normalize_text(brand))
+    brand_top_res = await compute_similarity_from_qdrant(brand_vector, "geo_brand_aliases", top_k=limit)
 
-        top_score = brand_top_res[0]["score"]
-        confidence_brand = top_score
+    if not brand_top_res:
+        if log_failed:
+            await log_failed_record(BRAND_LOG_FILE, {"type": "brand", "input_brand": brand, "top_results": []})
+        return {
+            "final_brand": brand,
+            "final_product": production,
+            "brand_top_results": [],
+            "product_top_results": [],
+            "is_standard_brand": 0,
+            "is_standard_product": 0,
+            "confidence_brand": 0,
+            "confidence_product": 0
+        }
 
-        if top_score >= brand_threshold:
-            final_brand = brand_top_res[0]["payload"]["standard_name"]
-            brand_passed = True
-        else:
-            final_brand = brand
-            confidence_brand = 0
-            if if_store:
-                await store_brand_vector.save_vector(brand, brand_vector)
+    top_score = brand_top_res[0]["score"]
+    confidence_brand = top_score
+    brand_passed = top_score >= brand_threshold
 
-        if not brand_passed and brand and log_failed:
+    if brand_passed:
+        final_brand = brand_top_res[0]["payload"]["standard_name"]
+
+        # ================= 产品标准化 =================
+        if production:
+            production_norm = normalize_text(final_brand) + " " + normalize_text(production)
+            production_vector = await get_text_embedding(production_norm)
+            production_top_res = await compute_similarity_from_qdrant(production_vector, "geo_product_aliases")
+
+            if production_top_res and production_top_res[0]["score"] >= production_threshold:
+                final_production = production_top_res[0]["payload"]["standard_name"]
+                confidence_product = production_top_res[0]["score"]
+            else:
+                confidence_product = 0
+                if log_failed:
+                    await log_failed_record(PRODUCT_LOG_FILE, {
+                        "type": "product",
+                        "input_brand": final_brand,
+                        "input_product": production,
+                        "top_results": production_top_res
+                    })
+    else:
+        if log_failed:
             await log_failed_record(BRAND_LOG_FILE, {
                 "type": "brand",
                 "input_brand": brand,
                 "top_results": brand_top_res
             })
-    else:
-        final_brand = ""
-        brand_top_res = []
-        confidence_brand = 0
+        if if_store:
+            await store_brand_vector.save_vector(brand, brand_vector)
 
-    # ================= 产品标准化 =================
-    final_production = production if production else ""
-
-    if production:
-        production_norm = normalize_text(final_brand) + " " + normalize_text(production)
-        production_vector = await get_text_embedding(production_norm)
-        production_top_res = await compute_similarity_from_qdrant(
-            production_vector,
-            "geo_product_aliases"
-        )
-
-        if production_top_res and production_top_res[0]['score'] >= production_threshold:
-            final_production = production_top_res[0]['payload']["standard_name"]
-            confidence_product = production_top_res[0]['score']
-            product_passed = True
-        else:
-            product_passed = False
-            confidence_product = 0
-
-        if not product_passed and production and log_failed:
-            await log_failed_record(PRODUCT_LOG_FILE, {
-                "type": "product",
-                "input_brand": final_brand,
-                "input_product": production,
-                "top_results": production_top_res
-            })
-    else:
-        final_production = ""
-        confidence_product = 0
-        production_top_res = []
-
+    # ================= 返回 =================
     return {
         "final_brand": final_brand,
         "final_product": final_production,
-        "brand_top_results": [item["payload"]["standard_name"] for item in brand_top_res[:3]],
-        "product_top_results": [item["payload"]["standard_name"] for item in production_top_res[:3]],
-        "is_standard_brand": 1 if (final_brand != brand or confidence_brand >= brand_threshold) else 0,
-        "is_standard_product": 1 if (final_production != production or confidence_product >= production_threshold) else 0,
+        "brand_top_results": [i["payload"]["standard_name"] for i in brand_top_res[:3]],
+        "product_top_results": [i["payload"]["standard_name"] for i in production_top_res[:3]],
+        "is_standard_brand": int(final_brand != brand and confidence_brand >= brand_threshold),
+        "is_standard_product": int(final_production != production and confidence_product >= production_threshold),
         "confidence_brand": confidence_brand,
-        "confidence_product": confidence_product
+        "confidence_product": confidence_product,
     }
 
 

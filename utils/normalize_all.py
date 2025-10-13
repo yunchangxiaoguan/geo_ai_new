@@ -127,13 +127,13 @@ def map_sent(text):
 
 def fill_brand(results: list[dict]) -> list[dict]:
     """
-    如果 brand 为空，则用 model 的值填充 brand
+    如果 brand 为空，则用  的值填充 brand
     :param results: [{'brand': '', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
     :return: [{'brand': '氨曲南-阿维巴坦', 'model': '氨曲南-阿维巴坦', 'reason': '。。'}, ...]
     """
     for item in results:
         if not item.get("brand"):  # 判断 brand 是否为空字符串/None
-            item["brand"] = item.get("model", "")
+            item["brand"] = item.get("", "")
     return results
 
 

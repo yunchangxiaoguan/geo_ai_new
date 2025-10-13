@@ -45,8 +45,9 @@ key是类型名，value是关于此类型的文章的一些解释说明和定义
                 company_id=company_id, token=token
             )
             result = response["choices"][0]["message"]["content"]
-            if result not in ["体验分享", "测评比较", "产品推荐", "排行榜", "攻略指南", "产品详解", "产品白皮书",
-                          "商业分析", "消费投诉"]:
+            print(result)
+            if result not in ["体验分享", "测评比较", "产品推荐", "排行榜",
+                              "攻略指南", "产品详解", "产品白皮书", "商业分析", "消费投诉"]:
                 result = ""
             return result
     except Exception as e:

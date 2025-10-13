@@ -144,7 +144,8 @@ if __name__ == "__main__":
     #     qdrant_config=qdrant_config_test
     # ))
     input_list = [
-        "66f67008-5669-443a-9d30-310c304cbbf9"
+        "78b35f21-f097-4deb-a9db-eb6aa54d35da",
+        "b78f7837-ffd2-4b7d-a579-8971b9cf1779",
     ]
 
     for input_item in input_list:

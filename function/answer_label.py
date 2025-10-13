@@ -39,12 +39,12 @@ class TextLabeler:
         """根据预设标签对文本进行打标"""
         text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
         prompt_template = self.prompts.get("default")
-        prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product})
+        prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
 
         messages = [
             # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
             {"role": "system", "content": prompt},
-            {"role": "user", "content": f"回答文本：{text}"}
+            # {"role": "user", "content": f"回答文本：{text}"}
         ]
 
         try:
@@ -60,6 +60,7 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                print(result)
                 result = await extract_json_array(result)
                 # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
                 # try:
@@ -72,10 +73,51 @@ class TextLabeler:
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
+                # 返回空值
+                if not result:
+                    result = {
+                        "brand": "",
+                        "model": "",
+                        "reason": "",
+                        "original_brand": "",
+                        "original_model": "",
+                        "is_standard_brand": 0,
+                        "is_standard_product": 0,
+                        "tags": [],
+                        "sent": ""
+                    }
+                    return result
+
                 result = fill_brand_huirui(result) # 辉瑞品牌特供
                 for item in result:
-                    orig_brand = "" if "未提及" in item.get("brand") else item.get("brand", "")
-                    orig_model = "" if "未提及" in item.get("model") else item.get("model", "")
+                    brand = item.get("brand", "")
+                    model = item.get("model", "")
+
+                    # 品牌和型号判断
+                    if ("未提及" in brand) or ("未明确" in brand) or (brand == "无"):
+                        orig_brand = ""
+                    else:
+                        orig_brand = brand
+
+                    if ("未提及" in model) or ("未明确" in model) or (model == "无"):
+                        orig_model = ""
+                    else:
+                        orig_model = model
+
+                    # 如果品牌和型号都为空，则清空 reason
+                    if orig_brand == "" and orig_model == "":
+                        item["reason"] = ""
+                        item.update({
+                            "original_brand": "",
+                            "original_model": "",
+                            "brand": "",
+                            "model": "",
+                            "is_standard_brand": 0,
+                            "is_standard_product": 0,
+                            "tags": [],
+                            "sent": ""
+                        })
+                        break
                     # 名字归一处理
                     temp_brand_result = await name_standard_local(
                         brand=orig_brand,

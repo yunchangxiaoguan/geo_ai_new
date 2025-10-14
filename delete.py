@@ -86,7 +86,7 @@ async def delete_vectors_by_product_uuids(uuids):
 async def main():
     # uuids = await get_inactive_uuids()
     uuids = [
-        "9111c11f-9503-4004-aa45-0ccf439e25f8",
+        "e284a535-6262-4b12-9dab-a470fa1b1bb5",
     ]
     if not uuids:
         print("没有需要删除的 uuid")

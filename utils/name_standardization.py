@@ -166,5 +166,5 @@ async def name_standard_local(
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_standard_local("云顶新耀", "氨曲南/阿维巴坦", log_failed=False, if_store=True))
+    result = asyncio.run(name_standard_local("Ninebot九号", "氨曲南/阿维巴坦", log_failed=False, if_store=True))
     print(result)

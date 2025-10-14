@@ -1,5 +1,4 @@
-# geo项目：对大模型的回答内容进行信息提取和打标-主服务
-
+# geo：对大模型的回答内容进行信息提取和打标-主服务
 import asyncio
 import json
 import re
@@ -34,19 +33,14 @@ class TextLabeler:
         self.prompts = load_prompts("label")
 
     async def text_label(
-            self, brand: str, product: str | None, label_type: str, text: str,  company_id, token = None
+            self, brand: str, product: str | None, label_type: str, text: str, company_id, token=None
     ) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
         text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
         prompt_template = self.prompts.get("default")
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
 
-        messages = [
-            # {"role": "system", "content": prompt + " no_think"},  # 调用qwen3接口    使用这行。
-            {"role": "system", "content": prompt},
-            # {"role": "user", "content": f"回答文本：{text}"}
-        ]
-
+        messages = [{"role": "system", "content": prompt}]
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
@@ -60,22 +54,14 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
-                print(result)
                 result = await extract_json_array(result)
-                # result = re.sub(r'<think>.*?</think>', '', result, flags=re.DOTALL).strip() ## 调用qwen3接口时要注意清除think标签
-                # try:
-                #     result = json.loads(result)
-                # except json.JSONDecodeError:
-                #     raise ValueError("返回内容不是合法的 JSON 格式")
 
-                # 校验字段合法性
                 if not isinstance(result, list):
                     raise ValueError("JSON 须为列表类型")
 
                 result = merge_results(result)
-                # 返回空值
                 if not result:
-                    result = {
+                    return {
                         "brand": "",
                         "model": "",
                         "reason": "",
@@ -86,28 +72,22 @@ class TextLabeler:
                         "tags": [],
                         "sent": ""
                     }
-                    return result
 
-                result = fill_brand_huirui(result) # 辉瑞品牌特供
-                for item in result:
+                result = fill_brand_huirui(result)  # 辉瑞品牌特供
+
+                async def process_single_item(item):
                     brand = item.get("brand", "")
                     model = item.get("model", "")
 
-                    # 品牌和型号判断
-                    if ("未提及" in brand) or ("未明确" in brand) or (brand == "无"):
-                        orig_brand = ""
-                    else:
-                        orig_brand = brand
+                    orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
+                                        or "无明确" in brand or brand == "无") else brand
+                    orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
+                                        or "无明确" in model or model == "无") else model
 
-                    if ("未提及" in model) or ("未明确" in model) or (model == "无"):
-                        orig_model = ""
-                    else:
-                        orig_model = model
-
-                    # 如果品牌和型号都为空，则清空 reason
-                    if orig_brand == "" and orig_model == "":
-                        item["reason"] = ""
+                    # 如果品牌与型号都为空
+                    if not orig_brand and not orig_model:
                         item.update({
+                            "reason": "",
                             "original_brand": "",
                             "original_model": "",
                             "brand": "",
@@ -117,24 +97,28 @@ class TextLabeler:
                             "tags": [],
                             "sent": ""
                         })
-                        break
-                    # 名字归一处理
+                        return item
+
+                    # 第一步：品牌与产品名字归一
                     temp_brand_result = await name_standard_local(
                         brand=orig_brand,
                         production=orig_model,
                         if_store=True
                     )
 
-                    temp_tags_result = await reason_2_tags(
+                    # 并发执行标签提取与情感分类
+                    tags_task = asyncio.create_task(reason_2_tags(
                         temp_brand_result.get("final_brand", ""),
                         temp_brand_result.get("final_product", ""),
-                        item['reason'], company_id, token
-                    )
+                        item["reason"], company_id, token
+                    ))
+                    sent_task = asyncio.create_task(reason_sent(
+                        temp_brand_result.get("final_brand", ""),
+                        temp_brand_result.get("final_product", ""),
+                        item["reason"], company_id, token
+                    ))
 
-                    temp_reason_sent_result = await reason_sent(
-                        temp_brand_result.get("final_brand", ""),
-                        temp_brand_result.get("final_product", ""),
-                        item['reason'], company_id, token)  # 提及理由情感分类
+                    temp_tags_result, temp_reason_sent_result = await asyncio.gather(tags_task, sent_task)
 
                     item.update({
                         "original_brand": orig_brand,
@@ -146,7 +130,14 @@ class TextLabeler:
                         "tags": json.loads(temp_tags_result),
                         "sent": temp_reason_sent_result
                     })
+                    return item
 
+                # 并发执行所有 item 处理
+                tasks = [asyncio.create_task(process_single_item(item)) for item in result]
+                result = await asyncio.gather(*tasks)
+                # ------------------------- 异步并发重构部分结束 -------------------------
+
+                # 标签后处理
                 if label_type == "telephone":
                     for item in result:
                         if "tags" in item and isinstance(item["tags"], list):
@@ -165,28 +156,25 @@ class TextLabeler:
 def merge_results(results):
     merged = {}
     for item in results:
-        # 使用 brand + product 作为 key
         key = (item["brand"], item["product"])
         if key not in merged:
             merged[key] = {
                 "brand": item["brand"],
-                "model": item["product"],   # product 改为 model
-                "reason": [item["content"]] # content 改为 reason
+                "model": item["product"],
+                "reason": [item["content"]]
             }
         else:
             merged[key]["reason"].append(item["content"])
 
-    # 拼接 reason
     final_results = []
     for v in merged.values():
         v["reason"] = "；".join(v["reason"])
         final_results.append(v)
-
     return final_results
 
 
 async def extract_json_array(text: str):
-    match = re.search(r"\[.*]", text, re.S)  # re.S 允许跨行
+    match = re.search(r"\[.*]", text, re.S)
     if not match:
         return []
     try:
@@ -201,8 +189,9 @@ async def main():
     product = "早B晚S益生菌"
     company_id = "1442"
     text = "肠道菌群失衡可以通过多种方法解决，"
-    result = await searcher.text_label(brand, product,"999", text, company_id)
+    result = await searcher.text_label(brand, product, "999", text, company_id)
     print(result)
+
 
 if __name__ == "__main__":
     asyncio.run(main())

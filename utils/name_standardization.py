@@ -86,7 +86,7 @@ async def name_standard_local(
     confidence_product = 0
     brand_top_res, production_top_res = [], []
 
-    # ================= 品牌标准化 =================
+    # ================= 品牌名标准化 =================
     if not brand:
         return {
             "final_brand": "",
@@ -123,7 +123,7 @@ async def name_standard_local(
     if brand_passed:
         final_brand = brand_top_res[0]["payload"]["standard_name"]
 
-        # ================= 产品标准化 =================
+        # ================= 产品名标准化 =================
         if production:
             production_norm = normalize_text(final_brand) + " " + normalize_text(production)
             production_vector = await get_text_embedding(production_norm)

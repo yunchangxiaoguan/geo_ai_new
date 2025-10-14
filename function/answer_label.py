@@ -9,7 +9,7 @@ from jinja2 import Template
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import normalize_tags, extract_brand, fill_brand_huirui
+from utils.normalize_all import normalize_tags, extract_brand, fill_brand_base_product
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -73,7 +73,7 @@ class TextLabeler:
                         "sent": ""
                     }
 
-                result = fill_brand_huirui(result)  # 辉瑞品牌特供
+                result = fill_brand_base_product(result)  # 辉瑞品牌特供
 
                 async def process_single_item(item):
                     brand = item.get("brand", "")

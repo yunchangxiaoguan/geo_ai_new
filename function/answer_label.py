@@ -9,7 +9,7 @@ from jinja2 import Template
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import normalize_tags, extract_brand, fill_brand_base_product
+from utils.normalize_all import fill_brand_base_product
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -54,6 +54,7 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                print(result)
                 result = await extract_json_array(result)
 
                 if not isinstance(result, list):
@@ -74,7 +75,6 @@ class TextLabeler:
                     }
 
                 result = fill_brand_base_product(result)  # 辉瑞品牌特供
-
                 async def process_single_item(item):
                     brand = item.get("brand", "")
                     model = item.get("model", "")
@@ -105,7 +105,6 @@ class TextLabeler:
                         production=orig_model,
                         if_store=True
                     )
-
                     # 并发执行标签提取与情感分类
                     tags_task = asyncio.create_task(reason_2_tags(
                         temp_brand_result.get("final_brand", ""),
@@ -136,16 +135,6 @@ class TextLabeler:
                 tasks = [asyncio.create_task(process_single_item(item)) for item in result]
                 result = await asyncio.gather(*tasks)
                 # ------------------------- 异步并发重构部分结束 -------------------------
-
-                # 标签后处理
-                if label_type == "telephone":
-                    for item in result:
-                        if "tags" in item and isinstance(item["tags"], list):
-                            item["tags"] = normalize_tags(item["tags"])
-                else:
-                    for item in result:
-                        item["brand"] = extract_brand(item["brand"], brand_type="default")
-
                 return result
             else:
                 return {}

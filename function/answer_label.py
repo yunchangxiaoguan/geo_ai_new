@@ -54,7 +54,6 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
-                print(result)
                 result = await extract_json_array(result)
 
                 if not isinstance(result, list):
@@ -75,6 +74,7 @@ class TextLabeler:
                     }
 
                 result = fill_brand_base_product(result)  # 辉瑞品牌特供
+                result= [item for item in result if item.get("reason")]
                 async def process_single_item(item):
                     brand = item.get("brand", "")
                     model = item.get("model", "")

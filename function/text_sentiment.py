@@ -139,10 +139,10 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
 
 # 判断文章情感
 async def article_sent(brand:str, title: str, summary: str, company_id: str, token: Optional[str] = None):
-    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对于品牌`{brand}`的情感，正面输出0，未提及品牌/中性输出1，负面输出2。
+    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对品牌主体`{brand}`的情感，正面输出0，未提及品牌主体/中性输出1，负面输出2。
 要求：
 1. 你只能从0、1、2三个数字中选择一个数字输出；
-2. 如果文本中出现关于品牌{brand}的负面评价，必须输出2；
+2. 如果文本中出现关于品牌主体`{brand}`的负面评价，必须输出2；
 3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},

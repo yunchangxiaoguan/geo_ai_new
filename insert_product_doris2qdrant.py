@@ -144,17 +144,7 @@ if __name__ == "__main__":
     #     qdrant_config=qdrant_config_test
     # ))
     input_list = [
-        "9560d0fa-3601-43e9-ac1c-b9f5dbf9dcf6",
-"fdbae2f0-0055-4847-80a1-2335d3b7a43f",
-"5146a0e8-044a-4a7b-8dd9-96f7b300e878",
-"e5b3c733-27cc-4b59-a474-9656e149708d",
-"615a9db6-c5dc-46e7-87c1-7b1e8c5e1f99",
-"478d0a52-53a3-47d9-964a-ddfdd7528a3f",
-"022a08e2-6875-4026-a35b-2b3936f502bf",
-"05881a3e-8cdd-48b4-a7c9-249514bf3002",
-"c83a3b77-0a6d-488f-b19b-1b916279705e",
-"be930552-c906-47e1-a855-c27c32f2fd80",
-"d079f36d-e584-47c2-a7cf-92c3f947132a",
+        "6959b0ac-ae1f-4d3a-a2f0-14c0c2b03a46",
     ]
 
     for input_item in input_list:

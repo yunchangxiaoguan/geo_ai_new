@@ -144,13 +144,6 @@ if __name__ == "__main__":
 
     input_list = [
 "aa90dd47-7181-4751-b4fe-52d341245590",
-"c6c5ffec-8b76-4f3f-9784-a1402115aec2",
-"a48d3433-70c6-4ea1-a388-3c957a20a476",
-"f44b8375-7d8a-428f-857f-b87b2ffe7c4f",
-"a446ae2b-9b2c-4ea7-9c61-c9230ffed8e9",
-"e3c57c76-ed0e-47f0-9670-b8fe1cbba752",
-"f1ade0c5-7ab6-4be3-b0a3-9e701d8d8431",
-"9bac769d-8a78-4bab-8004-d15ac2e5043d",
     ]
 
     for input_item in input_list:

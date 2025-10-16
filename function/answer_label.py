@@ -75,6 +75,7 @@ class TextLabeler:
 
                 result = fill_brand_base_product(result)  # 辉瑞品牌特供
                 result= [item for item in result if item.get("reason")]
+                print(result)
                 async def process_single_item(item):
                     brand = item.get("brand", "")
                     model = item.get("model", "")
@@ -139,7 +140,6 @@ class TextLabeler:
                 # 并发执行所有 item 处理
                 tasks = [asyncio.create_task(process_single_item(item)) for item in result]
                 result = await asyncio.gather(*tasks)
-                # ------------------------- 异步并发重构部分结束 -------------------------
                 return result
             else:
                 return {}

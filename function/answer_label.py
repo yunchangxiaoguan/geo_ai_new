@@ -78,11 +78,16 @@ class TextLabeler:
                 async def process_single_item(item):
                     brand = item.get("brand", "")
                     model = item.get("model", "")
+                    reason = item.get("reason", "")
 
                     orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
                                         or "无明确" in brand or brand == "无") else brand
                     orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
                                         or "无明确" in model or model == "无") else model
+                    if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
+                            or re.search(r"未.*描述", reason) or reason == "无"):
+                        orig_brand = ""
+                        orig_model = ""
 
                     # 如果品牌与型号都为空
                     if not orig_brand and not orig_model:

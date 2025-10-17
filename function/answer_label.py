@@ -9,7 +9,7 @@ from jinja2 import Template
 
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import fill_brand_base_product
+from utils.normalize_all import fill_brand_base_model
 from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -39,8 +39,10 @@ class TextLabeler:
         text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
         prompt_template = self.prompts.get("default")
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
-
-        messages = [{"role": "system", "content": prompt}]
+        messages = [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": text},
+        ]
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
@@ -54,6 +56,7 @@ class TextLabeler:
                     company_id=company_id, token=token
                 )
                 result = response["choices"][0]["message"]["content"]
+                print(result)
                 result = await extract_json_array(result)
 
                 if not isinstance(result, list):
@@ -73,7 +76,7 @@ class TextLabeler:
                         "sent": ""
                     }
 
-                result = fill_brand_base_product(result)  # 辉瑞品牌特供
+                result = fill_brand_base_model(result)  # 辉瑞品牌特供
                 result= [item for item in result if item.get("reason")]
                 print(result)
                 async def process_single_item(item):

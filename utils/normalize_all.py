@@ -134,10 +134,10 @@ def fill_brand(results: list[dict]) -> list[dict]:
     return results
 
 
-def fill_brand_base_product(results: list[dict]) -> list[dict]:
+def fill_brand_base_model(results: list[dict]) -> list[dict]:
     for item in results:
         # 辉瑞特
-        if item.get("product") in [
+        if item.get("model") in [
             "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
             "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
             "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
@@ -146,24 +146,24 @@ def fill_brand_base_product(results: list[dict]) -> list[dict]:
             "氨曲南阿维巴坦钠（思福诺®）", "氨曲南与阿维巴坦的复方制剂（思福诺®）", "辉瑞氨曲南阿维巴坦", "思福诺（注射用氨曲南阿维巴坦钠）"
         ]:
             item["brand"] = "辉瑞"
-        elif item.get("product") in [
+        elif item.get("model") in [
             "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
             "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
             "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
             "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
         ]:
             item["brand"] = "默沙东"
-        elif item.get("product") in [
+        elif item.get("model") in [
             "依拉环素",
             "依拉环素（Eravacycline）"
         ]:
             item["brand"] = "云顶新耀"
-        elif item.get("product") in [
+        elif item.get("model") in [
             "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
             "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
         ]:
-            item["product"] = "头孢他啶阿维巴坦"
-        elif item.get("product") in [
+            item["model"] = "头孢他啶阿维巴坦"
+        elif item.get("model") in [
             "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
             "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
             "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
@@ -172,15 +172,15 @@ def fill_brand_base_product(results: list[dict]) -> list[dict]:
             "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
             "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
         ]:
-            item["product"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
+            item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
 
         # 北大国发院定制
-        elif item.get("product") in [
+        elif item.get("model") in [
             "企业家AI启航班", "企业家ai启航班", "企业家Ai启航班"
         ]:
             item["brand"] = "北京大学国家发展研究院"
         # 哈啰臻有钱定制
-        elif item.get("product") in [
+        elif item.get("model") in [
             "哈啰臻有钱", "臻有钱", "哈啰出行臻有钱", "臻还卡"
         ]:
             item["brand"] = "哈啰臻有钱"
@@ -232,15 +232,9 @@ def normalize_text(text: str) -> str:
 
 if __name__ == "__main__":
     examples = [
-    {"brand": "usmile笑容加", "product": "依拉环素", "content": "智能自适应清洁、缓震刷头、超长续航、护龈效果好，适用于追求智能护理、牙龈敏感、注重舒适体验者，价格处于中高端"},
-    {"brand": "imask", "product": "imask系列", "content": "超高清洁频率、双曲面屏操控、顶级性能与质感，适用于预算充足、追求极致洁净和科技感者，价格高端"},
-    {"brand": "飞利浦", "product": "Sonicare系列", "content": "声波技术、微泡水流深入清洁、品牌认可度高，适用于注重日常清洁、追求温和舒适体验者，价格中高端"},
-    {"brand": "欧乐 - B", "product": "iO系列", "content": "小圆头旋转式、包裹式清洁、抛光感强，适用于追求强力物理清洁、牙齿健康者，价格中高端"},
-    {"brand": "华为智选立博得", "product": "华为智选立博得系列", "content": "高清洁频率、高性价比、智能连接（部分型号），适用于追求性价比、科技爱好者，价格从入门至中端"},
-    {"brand": "小米/米家", "product": "T系列", "content": "高性价比、智能APP连接、长续航，适用于学生党、初次尝试电动牙刷者、性价比用户，价格入门级"},
-    {"brand": "素士", "product": "素士系列", "content": "高颜值设计、紫外线消毒仓、贴心细节，适用于注重颜值和刷头卫生、年轻用户，价格中端"},
-    {"brand": "拜尔", "product": "拜尔系列", "content": "高性价比、紫外线消毒、实用功能丰富，适用于注重性价比和刷头卫生的家庭用户，价格从入门至中端"},
-    {"brand": "松下", "product": "松下系列", "content": "细软刷毛、多种刷头可选、温和清洁，适用于牙龈严重敏感、正畸人士，价格中端"}
+  {"brand": "", "model": "氨曲南阿维巴坦", "content": "它是一种非常有效且针对性极强的治疗方案，能够有效覆盖大多数MBL - CRE菌株，对同时产MBL和其他酶（如KPC）的CRE菌株，或者仅产MBL的菌株都能有效应对；并非100%有效，治疗过程中必须进行微生物学检查和药敏试验来确认敏感性；已成为全球范围内治疗MBL - CRE感染（尤其是血流感染、医院获得性肺炎等严重感染）的重要选择，疗效和安全性得到认可；相比传统的多粘菌素、替加环素等老药，疗效相当甚至更优，且肾毒性等不良反应风险显著降低；是目前治疗这类‘噩梦级’超级细菌感染的关键武器之一，为临床医生提供了新的、有效的治疗选择，最终用药方案务必由感染科医生根据患者的具体情况、药敏结果和感染部位来决定。"},
+  {"brand": "", "model": "阿维巴坦", "content": "是一种β - 内酰胺酶抑制剂，主要对A类（如KPC）、C类（AmpC）和部分D类（OXA - 48 - like）碳青霉烯酶有效，但本身对B类的金属β - 内酰胺酶（MBL）无效；在氨曲南和阿维巴坦组合中负责‘掩护’，抑制菌株可能同时产出的、能水解氨曲南的其他酶（如KPC、AmpC等）。"},
+  {"brand": "", "model": "氨曲南", "content": "是一种单环β - 内酰胺类抗生素，对金属β - 内酰胺酶（MBL）天然稳定，MBL需要锌离子来水解β - 内酰胺环，而氨曲南的分子结构不易被MBL水解；很容易被其他类型的碳青霉烯酶（特别是A类KPC和部分D类OXA - 48 - like）水解，单独使用氨曲南治疗CRE往往无效；在氨曲南和阿维巴坦组合中负责‘主攻’，在阿维巴坦的掩护下，可顺利穿透细菌细胞壁，与青霉素结合蛋白（PBP）结合，发挥杀菌作用。"}
 ]
 
-    print(extract_brand(examples[0]["brand"], brand_type="default"))
+    print(fill_brand_base_model(examples))

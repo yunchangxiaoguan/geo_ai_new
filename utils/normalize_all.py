@@ -173,6 +173,43 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
             "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
         ]:
             item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
+        elif item.get("model") in [
+            "Abrocitinib", "Abrocitinib 100/200 mg qd", "Abrocitinib100/200 mg qd", "Abrocitinib阿布昔替尼",
+            "abrocitinib希必可", "Abrocitinib希必可", "Abrocitinib希必可200mg", "CIBINQO", "UpadacitinibAbrocitinib",
+            "阿布罗替尼Abrocitinib", "阿布昔替尼", "阿布昔替尼 (Abrocitinib)", "阿布昔替尼(Abrocitinib)", "阿布昔替尼200mg",
+            "阿布昔替尼Abrocitinib", "阿布昔替尼Abrocitinib200mg", "阿布昔替尼Abrocitinib（商品名希必可CIBINQO）",
+            "阿布昔替尼Abrocitinib（希必可）", "阿布昔替尼（商品名希必可）", "阿布昔替尼（希必可）", "阿布昔替尼（希必可/CIBINQO）",
+            "希必可", "希必可/CIBINQO", "希必可/CIBINQO（阿布昔替尼）", "希必可/Cibinqo（阿布昔替尼Abrocitinib）",
+            "希必可CIBINQO", "希必可Cibinqo（阿布昔替尼Abrocitinib）", "希必可CIBINQO（阿布昔替尼Abrocitinib）",
+            "希必可（阿布昔替尼）", "希必可（阿布昔替尼Abrocitinib）",
+        ]:
+            item["brand"] = "辉瑞"
+        elif item.get("model") in [
+            "Dupixent"
+            "Dupilumab",
+            "Dupilumab度普利尤单抗",
+            "达必妥度普利尤单抗",
+            "度普利尤单抗",
+            "度普利尤单抗 (Dupilumab)",
+            "度普利尤单抗(达必妥)",
+            "度普利尤单抗/达必妥",
+            "度普利尤单抗Dupilumab",
+            "度普利尤单抗Dupixent",
+            "度普利尤单抗达必妥",
+            "度普利尤单抗生物类似药",
+            "度普利尤单抗注射液",
+            "度普利尤单抗注射液达必妥",
+        ]:
+            item["brand"] = "赛诺菲"
+        elif item.get("model") in [
+            "本维莫德",
+            "本维莫德乳膏",
+            "本维莫德乳膏(泽立美)",
+            "泽立美",
+            "泽立美本维莫德乳膏",
+            "泽立美乳膏",
+        ]:
+            item["brand"] = "泽德曼"
 
         # 北大国发院定制
         elif item.get("model") in [

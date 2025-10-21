@@ -2,8 +2,9 @@
 import asyncio
 import json
 import re
-from json import JSONDecodeError
 from typing import Any
+from json_repair import repair_json
+
 
 from jinja2 import Template
 
@@ -48,104 +49,92 @@ class TextLabeler:
         except Exception as e:
             raise RuntimeError(f"调用模型失败: {e}")
 
+        if "choices" not in response and response["choices"]:
+            raise RuntimeError(f"接口返回格式错误！")
+
         try:
-            if "choices" in response and response["choices"]:
-                record_tokens(
+            record_tokens(
                     task_type=41, task_id=response["id"],
                     created=response["created"], model=response["model"], usage=response["usage"],
                     company_id=company_id, token=token
                 )
-                result = response["choices"][0]["message"]["content"]
-                print(result)
-                result = await extract_json_array(result)
+            result = response["choices"][0]["message"]["content"]
+            result = extract_json_array(result)
+            result = merge_results(result)
 
-                if not isinstance(result, list):
-                    raise ValueError("JSON 须为列表类型")
+            if not result:
+                return {
+                    "brand": "",
+                    "model": "",
+                    "reason": "",
+                    "original_brand": "",
+                    "original_model": "",
+                    "is_standard_brand": 0,
+                    "is_standard_product": 0,
+                    "tags": [],
+                    "sent": ""
+                }
 
-                result = merge_results(result)
-                if not result:
-                    return {
-                        "brand": "",
-                        "model": "",
-                        "reason": "",
-                        "original_brand": "",
-                        "original_model": "",
-                        "is_standard_brand": 0,
-                        "is_standard_product": 0,
-                        "tags": [],
-                        "sent": ""
-                    }
+            result = fill_brand_base_model(result)  # 辉瑞品牌特供
+            result= [item for item in result if item.get("reason")]
+            async def process_single_item(item):
+                brand = item.get("brand", "")
+                model = item.get("model", "")
+                reason = item.get("reason", "")
 
-                result = fill_brand_base_model(result)  # 辉瑞品牌特供
-                result= [item for item in result if item.get("reason")]
-                print(result)
-                async def process_single_item(item):
-                    brand = item.get("brand", "")
-                    model = item.get("model", "")
-                    reason = item.get("reason", "")
+                orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
+                                    or "无明确" in brand or brand == "无") else brand
+                orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
+                                    or "无明确" in model or model == "无") else model
+                if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
+                        or re.search(r"未.*描述", reason) or reason == "无"):
+                    orig_brand = ""
+                    orig_model = ""
 
-                    orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
-                                        or "无明确" in brand or brand == "无") else brand
-                    orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
-                                        or "无明确" in model or model == "无") else model
-                    if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
-                            or re.search(r"未.*描述", reason) or reason == "无"):
-                        orig_brand = ""
-                        orig_model = ""
+                # 如果品牌与型号都为空
+                if not orig_brand and not orig_model:
+                    return None
 
-                    # 如果品牌与型号都为空
-                    if not orig_brand and not orig_model:
-                        item.update({
-                            "reason": "",
-                            "original_brand": "",
-                            "original_model": "",
-                            "brand": "",
-                            "model": "",
-                            "is_standard_brand": 0,
-                            "is_standard_product": 0,
-                            "tags": [],
-                            "sent": ""
-                        })
-                        return item
+                # 第一步：品牌与产品名字归一
+                temp_brand_result = await name_standard_local(
+                    brand=orig_brand,
+                    production=orig_model,
+                    if_store=True
+                )
+                # 并发执行标签提取与情感分类
+                tags_task = asyncio.create_task(reason_2_tags(
+                    temp_brand_result.get("final_brand", ""),
+                    temp_brand_result.get("final_product", ""),
+                    item["reason"], company_id, token
+                ))
+                sent_task = asyncio.create_task(reason_sent(
+                    temp_brand_result.get("final_brand", ""),
+                    temp_brand_result.get("final_product", ""),
+                    item["reason"], company_id, token
+                ))
 
-                    # 第一步：品牌与产品名字归一
-                    temp_brand_result = await name_standard_local(
-                        brand=orig_brand,
-                        production=orig_model,
-                        if_store=True
-                    )
-                    # 并发执行标签提取与情感分类
-                    tags_task = asyncio.create_task(reason_2_tags(
-                        temp_brand_result.get("final_brand", ""),
-                        temp_brand_result.get("final_product", ""),
-                        item["reason"], company_id, token
-                    ))
-                    sent_task = asyncio.create_task(reason_sent(
-                        temp_brand_result.get("final_brand", ""),
-                        temp_brand_result.get("final_product", ""),
-                        item["reason"], company_id, token
-                    ))
+                temp_tags_result, temp_reason_sent_result = await asyncio.gather(tags_task, sent_task)
 
-                    temp_tags_result, temp_reason_sent_result = await asyncio.gather(tags_task, sent_task)
+                item.update({
+                    "original_brand": orig_brand,
+                    "original_model": orig_model,
+                    "brand": temp_brand_result["final_brand"],
+                    "model": temp_brand_result["final_product"],
+                    "is_standard_brand": temp_brand_result.get("is_standard_brand", False),
+                    "is_standard_product": temp_brand_result.get("is_standard_product", False),
+                    "tags": json.loads(temp_tags_result),
+                    "sent": temp_reason_sent_result
+                })
+                return item
 
-                    item.update({
-                        "original_brand": orig_brand,
-                        "original_model": orig_model,
-                        "brand": temp_brand_result["final_brand"],
-                        "model": temp_brand_result["final_product"],
-                        "is_standard_brand": temp_brand_result.get("is_standard_brand", False),
-                        "is_standard_product": temp_brand_result.get("is_standard_product", False),
-                        "tags": json.loads(temp_tags_result),
-                        "sent": temp_reason_sent_result
-                    })
-                    return item
+            # 并发执行所有 item 处理
+            tasks = [asyncio.create_task(process_single_item(item)) for item in result]
+            result = await asyncio.gather(*tasks)
 
-                # 并发执行所有 item 处理
-                tasks = [asyncio.create_task(process_single_item(item)) for item in result]
-                result = await asyncio.gather(*tasks)
-                return result
-            else:
-                return {}
+            # 过滤掉 None 的项
+            result = [r for r in result if r is not None]
+            return result
+
         except Exception as e:
             raise RuntimeError("数据打标失败。") from e
 
@@ -170,14 +159,15 @@ def merge_results(results):
     return final_results
 
 
-async def extract_json_array(text: str):
+def extract_json_array(text: str):
     match = re.search(r"\[.*]", text, re.S)
     if not match:
         return []
     try:
-        return json.loads(match.group(0))
-    except json.JSONDecodeError:
-        raise JSONDecodeError
+        json_array = repair_json(match.group(0),skip_json_loads=True)
+        return json.loads(json_array)
+    except RuntimeError as e:
+        raise RuntimeError("JSON解析失败") from e
 
 
 async def main():

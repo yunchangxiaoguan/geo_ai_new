@@ -75,7 +75,7 @@ class TextLabeler:
                     "sent": ""
                 }
 
-            result = fill_brand_base_model(result)  # 辉瑞品牌特供
+            result = fill_brand_base_model(result)  # 根据产品填充品牌
             result= [item for item in result if item.get("reason")]
             async def process_single_item(item):
                 brand = item.get("brand", "")
@@ -133,6 +133,18 @@ class TextLabeler:
 
             # 过滤掉 None 的项
             result = [r for r in result if r is not None]
+            if not result:
+                return {
+                    "brand": "",
+                    "model": "",
+                    "reason": "",
+                    "original_brand": "",
+                    "original_model": "",
+                    "is_standard_brand": 0,
+                    "is_standard_product": 0,
+                    "tags": [],
+                    "sent": ""
+                }
             return result
 
         except Exception as e:
@@ -142,15 +154,19 @@ class TextLabeler:
 def merge_results(results):
     merged = {}
     for item in results:
-        key = (item["brand"], item["product"])
+        brand = item.get("brand", "")
+        product = item.get("product", "")
+        content = item.get("content", "")
+
+        key = (brand, product)
         if key not in merged:
             merged[key] = {
-                "brand": item["brand"],
-                "model": item["product"],
-                "reason": [item["content"]]
+                "brand": brand,
+                "model": product,
+                "reason": [content]
             }
         else:
-            merged[key]["reason"].append(item["content"])
+            merged[key]["reason"].append(content)
 
     final_results = []
     for v in merged.values():

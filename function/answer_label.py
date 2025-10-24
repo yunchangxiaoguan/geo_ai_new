@@ -8,6 +8,7 @@ from json_repair import repair_json
 
 from jinja2 import Template
 
+from utils.logger import AppLogger
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
 from utils.normalize_all import fill_brand_base_model
@@ -15,6 +16,8 @@ from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
 
+
+logger = AppLogger(__name__)
 
 def render_prompt(template_str: str, variables: dict) -> str:
     """模板渲染"""
@@ -42,14 +45,16 @@ class TextLabeler:
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
         messages = [
             {"role": "system", "content": prompt},
-            {"role": "user", "content": text},
+            {"role": "user", "content": f"给定文本：\n{text}"},
         ]
         try:
             response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
         except Exception as e:
+            logger.error(f"调用模型失败，错误：{e}")
             raise RuntimeError(f"调用模型失败: {e}")
 
         if "choices" not in response and response["choices"]:
+            logger.error(f"接口返回不包含choices，格式错误：response={response}")
             raise RuntimeError(f"接口返回格式错误！")
 
         try:
@@ -58,11 +63,12 @@ class TextLabeler:
                     created=response["created"], model=response["model"], usage=response["usage"],
                     company_id=company_id, token=token
                 )
-            result = response["choices"][0]["message"]["content"]
-            result = extract_json_array(result)
-            result = merge_results(result)
+            original_result = response["choices"][0]["message"]["content"]
+            cleaned_result = extract_json_array(original_result)
+            merged_result = merge_results(cleaned_result)
 
-            if not result:
+            if not merged_result:
+                logger.info(f"未提取出有效结果，输入内容为：brand: {brand}, product: {product}, text: {text}")
                 return {
                     "brand": "",
                     "model": "",
@@ -75,8 +81,7 @@ class TextLabeler:
                     "sent": ""
                 }
 
-            result = fill_brand_base_model(result)  # 根据产品填充品牌
-            result= [item for item in result if item.get("reason")]
+            filled_result = fill_brand_base_model(merged_result)  # 根据产品填充品牌
             async def process_single_item(item):
                 brand = item.get("brand", "")
                 model = item.get("model", "")
@@ -86,13 +91,14 @@ class TextLabeler:
                                     or "无明确" in brand or brand == "无") else brand
                 orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
                                     or "无明确" in model or model == "无") else model
-                if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
-                        or re.search(r"未.*描述", reason) or reason == "无"):
-                    orig_brand = ""
-                    orig_model = ""
+                # if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
+                #         or re.search(r"未.*描述", reason) or reason == "无"):
+                #     orig_brand = ""
+                #     orig_model = ""
 
                 # 如果品牌与型号都为空
                 if not orig_brand and not orig_model:
+                    logger.info(f"本条原始品牌产品名均为空，输入内容为：brand: {brand}, product: {product}, reason: {reason}")
                     return None
 
                 # 第一步：品牌与产品名字归一
@@ -128,7 +134,7 @@ class TextLabeler:
                 return item
 
             # 并发执行所有 item 处理
-            tasks = [asyncio.create_task(process_single_item(item)) for item in result]
+            tasks = [asyncio.create_task(process_single_item(item)) for item in filled_result]
             result = await asyncio.gather(*tasks)
 
             # 过滤掉 None 的项
@@ -145,6 +151,8 @@ class TextLabeler:
                     "tags": [],
                     "sent": ""
                 }
+            logger.info(f"本条提取完成，输入为：brand: {brand}, product: {product}, text: {text}"
+                        f"输出为：{result}")
             return result
 
         except Exception as e:
@@ -180,8 +188,9 @@ def extract_json_array(text: str):
     if not match:
         return []
     try:
-        json_array = repair_json(match.group(0),skip_json_loads=True)
-        return json.loads(json_array)
+        json_array = repair_json(match.group(0))
+        result = [item for item in json_array if item.get("reason")]
+        return result
     except RuntimeError as e:
         raise RuntimeError("JSON解析失败") from e
 

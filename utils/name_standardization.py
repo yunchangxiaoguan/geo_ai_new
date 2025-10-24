@@ -1,6 +1,5 @@
 import asyncio
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import httpx
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
+from utils.logger import AppLogger
 from tools.qdrant_service import AsyncDailyVectorStore
 
 

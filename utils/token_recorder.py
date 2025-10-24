@@ -2,10 +2,10 @@
 import json
 
 import requests
+from utils.logger import AppLogger
 
-from utils.log_recorder import check_log_file, create_logger
 
-token_record_logger = create_logger('token_record')
+token_record_logger = AppLogger('token_record')
 
 def log_token_usage(task_type, task_id: str, model: str, usage: dict):
     token_record_logger.info(
@@ -39,11 +39,9 @@ def record_tokens(task_type, model, created, task_id, usage, company_id=None, to
     try:
         response = requests.post(url, headers=headers, data=payload)
         response.raise_for_status()  # 检查请求是否成功，失败则抛出异常
-        check_log_file('token_record')
         log_token_usage(task_type, task_id, model, usage)
         return response
     except requests.exceptions.RequestException as e:
-        check_log_file('token_record')
         token_record_logger.error(f'token消耗监控接口请求失败：{e}')
         return None
 

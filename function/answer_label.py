@@ -17,7 +17,7 @@ from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
 
 
-logger = AppLogger(__name__)
+logger = AppLogger("answer_label")
 
 def render_prompt(template_str: str, variables: dict) -> str:
     """模板渲染"""
@@ -151,8 +151,8 @@ class TextLabeler:
                     "tags": [],
                     "sent": ""
                 }
-            logger.info(f"本条提取完成，输入为：brand: {brand}, product: {product}, text: {text}"
-                        f"输出为：{result}")
+            logger.info(f"本条提取完成，input：brand: \"{brand}\", product: \"{product}\", text: \"{repr(text)}\", "
+                        f"\noutput：{result}")
             return result
 
         except Exception as e:
@@ -188,8 +188,8 @@ def extract_json_array(text: str):
     if not match:
         return []
     try:
-        json_array = repair_json(match.group(0))
-        result = [item for item in json_array if item.get("reason")]
+        json_str = repair_json(match.group(0))
+        result = [item for item in json.loads(json_str) if item.get("content")]
         return result
     except RuntimeError as e:
         raise RuntimeError("JSON解析失败") from e

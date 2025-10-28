@@ -58,7 +58,7 @@ class BrandCreator:
                     task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
                     usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
                     'completion_tokens': usage.get('completion_tokens', 0)},
-                    company_id = company_id, token= token
+                    company_id = company_id, token= token, request_type= "350"
                 )
                 result = response["choices"][0]["message"]["content"]
                 result = await extract_json_array(result)

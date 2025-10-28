@@ -2,7 +2,7 @@
 
 import asyncio
 
-from config.client import OpenAIClient
+from config.client import ModelClient
 from utils.prompt_loader import load_prompts
 from utils.time_transfer import timestamp_to_str
 from utils.token_recorder import record_tokens
@@ -14,7 +14,7 @@ class OnlineSearcher:
     MODEL_NAME = "doubao-online"
 
     def __init__(self):
-        self.client = OpenAIClient()
+        self.client = ModelClient()
         self.prompts = load_prompts("search")
 
     async def search_assistant(self, text: str) -> dict | str:

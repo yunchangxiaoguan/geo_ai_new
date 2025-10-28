@@ -169,7 +169,7 @@ async def article_content_creator(
                 'completion_tokens': completion_token_count
             }
             record_tokens(task_type=40, model=res["model"], created=res["created"], task_id=res["id"], usage=usage,
-                          company_id=company_id, token=token)
+                          company_id=company_id, token=token, request_type="800")
 
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
@@ -229,7 +229,7 @@ async def strategy_creator(
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="300"
             )
             result1 = response["choices"][0]["message"]["content"]
             result = expand_web_types_inplace(strategies=result1, websites=classify_result)
@@ -263,7 +263,7 @@ async def web_classify(
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="150"
             )
             result = response["choices"][0]["message"]["content"]
             result = {k: v for k, v in json.loads(result).items() if v}  # 去除偶现的空value

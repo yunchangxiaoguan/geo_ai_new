@@ -54,7 +54,7 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="320"
             )
             result = response["choices"][0]["message"]["content"].strip()
 
@@ -86,7 +86,7 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
             record_tokens(
                 task_type=41, task_id=retry_resp["id"],
                 created=retry_resp["created"], model=retry_resp["model"], usage=retry_resp["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="70"
             )
 
             # 再次校验
@@ -128,7 +128,7 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="190"
             )
             result = response["choices"][0]["message"]["content"]
             result = map_sent(result)
@@ -154,7 +154,7 @@ async def article_sent(brand:str, title: str, summary: str, company_id: str, tok
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="100"
             )
             result = response["choices"][0]["message"]["content"]
             result = map_sent(result)

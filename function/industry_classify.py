@@ -36,7 +36,7 @@ key是行业名，value是行业解释。
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="500"
             )
             result = response["choices"][0]["message"]["content"]
             if "more" in result:
@@ -75,7 +75,7 @@ key是行业名，value是行业解释。
             record_tokens(
                 task_type=40, task_id=response["id"],
                 created=response["created"], model=response["model"],
-                usage=usage, company_id=company_id, token=token
+                usage=usage, company_id=company_id, token=token, request_type="460"
             )
             result = response["choices"][0]["message"]["content"]
             result = map_industry(result)

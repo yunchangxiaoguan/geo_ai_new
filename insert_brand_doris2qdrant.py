@@ -12,7 +12,7 @@ async def insert_vectors_from_doris(
     vector_collection: str,
     qdrant_config: dict,
     batch_size: int = 20,
-    uuid: str = None,   # 新增参数，支持单条插入
+    uuid: str = None,
 ):
     """
     从Doris读取uuid, alias_name, standard_name，生成向量并插入Qdrant向量库
@@ -40,7 +40,7 @@ async def insert_vectors_from_doris(
 
     if uuid:  # 单条插入
         sql = f"""
-            SELECT uuid, alias_name, standard_name
+            SELECT uuid, alias_name, standard_name, brand_id
             FROM {table_name}
             WHERE uuid = %s
         """
@@ -57,7 +57,8 @@ async def insert_vectors_from_doris(
                     "brand_id": row['uuid'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "is_activate": 1
+                    "is_activate": 1,
+                    "brand_code": row['brand_id'],
                 }
             )
             client.upsert(collection_name=vector_collection, points=[point])
@@ -70,7 +71,7 @@ async def insert_vectors_from_doris(
         while True:
             if last_uuid:
                 sql = f"""
-                    SELECT uuid, alias_name, standard_name
+                    SELECT uuid, alias_name, standard_name, brand_id
                     FROM {table_name}
                     WHERE uuid > %s
                     ORDER BY uuid
@@ -79,7 +80,7 @@ async def insert_vectors_from_doris(
                 params = (last_uuid, batch_size)
             else:
                 sql = f"""
-                    SELECT uuid, alias_name, standard_name
+                    SELECT uuid, alias_name, standard_name, brand_id
                     FROM {table_name}
                     ORDER BY uuid
                     LIMIT %s
@@ -103,7 +104,8 @@ async def insert_vectors_from_doris(
                             "brand_id": row['uuid'],
                             "aliases": row['alias_name'],
                             "standard_name": row['standard_name'],
-                            "is_activate": 1
+                            "brand_code": row['brand_id'],
+                            "is_activate": 1,
                         }
                     )
                 )
@@ -111,7 +113,6 @@ async def insert_vectors_from_doris(
             if points:
                 client.upsert(collection_name=vector_collection, points=points)
                 print(f"已插入 {len(points)} 条数据，最后uuid={rows[-1]['uuid']}")
-
             last_uuid = rows[-1]['uuid']
 
     cursor.close()

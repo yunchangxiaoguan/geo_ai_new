@@ -78,6 +78,7 @@ async def name_standard_local(
     log_failed: bool = True,
     if_store: bool = False,
     limit: int = 3,
+    brand_code: int = 0,
 ):
     # 初始化
     final_brand = brand or ""
@@ -100,7 +101,12 @@ async def name_standard_local(
         }
 
     brand_vector = await get_text_embedding(normalize_text(brand))
-    brand_top_res = await compute_similarity_from_qdrant(brand_vector, "geo_brand_aliases", top_k=limit)
+    brand_top_res = await compute_similarity_from_qdrant(
+        brand_vector,
+        collection="geo_brand_aliases",
+        top_k=limit,
+        brand_code=brand_code
+    )
 
     if not brand_top_res:
         if log_failed:
@@ -166,5 +172,7 @@ async def name_standard_local(
 
 
 if __name__ == "__main__":
-    result = asyncio.run(name_standard_local("Ninebot九号", "氨曲南/阿维巴坦", log_failed=False, if_store=True))
+    brand_code = 10086
+    result = asyncio.run(name_standard_local("奥琦玮", "氨曲南/阿维巴坦",
+                                             brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

@@ -49,7 +49,7 @@ async def get_text_embedding(
 
 
 async def compute_similarity_from_qdrant(
-        vector: list, collection: str, top_k: int = 3, threshold: float = 0.0, industry_code: int = None
+        vector: list, collection: str, top_k: int = 3, threshold: float = 0.0, brand_code: int = 0
 ):
     """
     在 qdrant 中查询最相似的向量
@@ -57,26 +57,26 @@ async def compute_similarity_from_qdrant(
     :param collection: 查询的集合名
     :param top_k: 返回前 k 个结果
     :param threshold: 相似度阈值，过滤低于该分数的结果
-    :param industry_code: 行业代码
+    :param brand_code: 系统品牌代码
     :return: 满足条件的相似结果列表
     """
     query_filter = None
 
-    if industry_code :
+    if brand_code:
         query_filter = models.Filter(
             must=[
-            models.FieldCondition(
-                key="brand_id",
-                match=models.MatchValue(value=industry_code)  # 这里填具体的 industry_code
-            )
-        ]
-    )
+                models.FieldCondition(
+                    key="brand_code",
+                    match=models.MatchValue(value=brand_code)
+                )
+            ]
+        )
     response = await client.search(
         collection_name=collection,
         query_vector=vector,
         score_threshold=threshold,
         limit=top_k,
-        with_payload = True,
+        with_payload=True,
         query_filter=query_filter
 
     )

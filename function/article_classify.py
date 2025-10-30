@@ -42,7 +42,7 @@ key是类型名，value是关于此类型的文章的一些解释说明和定义
             record_tokens(
                 task_type=41, task_id=response["id"],
                 created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token
+                company_id=company_id, token=token, request_type="500"
             )
             result = response["choices"][0]["message"]["content"]
             print(result)

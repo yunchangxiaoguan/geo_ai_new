@@ -61,7 +61,7 @@ class TextLabeler:
             record_tokens(
                     task_type=41, task_id=response["id"],
                     created=response["created"], model=response["model"], usage=response["usage"],
-                    company_id=company_id, token=token
+                    company_id=company_id, token=token, request_type= "220"
                 )
             original_result = response["choices"][0]["message"]["content"]
             cleaned_result = extract_json_array(original_result)

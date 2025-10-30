@@ -66,13 +66,13 @@ class QuestionCreator:
                     task_type=40, task_id=response["id"], created=response["created"], model=response["model"],
                     usage={'prompt_tokens': usage.get('prompt_tokens', 0), 'total_tokens': usage.get('total_tokens', 0),
                            'completion_tokens': usage.get('completion_tokens', 0)},
-                    company_id=company_id, token=token
+                    company_id=company_id, token=token, request_type="1050"
                 )
                 result = response["choices"][0]["message"]["content"]
                 result = await extract_json_array(result)
                 return result
         except Exception as e:
-            raise RuntimeError("抱歉，问题自动生成失败，请重试或者手动配置问题。") from e
+            raise RuntimeError(f"抱歉，问题自动生成失败，请重试或者手动配置问题。") from e
 
     async def questions_creator(
             self,

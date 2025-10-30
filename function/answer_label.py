@@ -37,7 +37,7 @@ class TextLabeler:
         self.prompts = load_prompts("label")
 
     async def text_label(
-            self, brand: str, product: str | None, label_type: str, text: str, company_id, token=None
+            self, brand: str, product: str | None, label_type: str, text: str, company_id, brand_id, token=None
     ) -> dict[Any, Any] | list | str:
         """根据预设标签对文本进行打标"""
         text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
@@ -105,7 +105,9 @@ class TextLabeler:
                 temp_brand_result = await name_standard_local(
                     brand=orig_brand,
                     production=orig_model,
-                    if_store=True
+                    brand_code=brand_id,
+                    if_store=True,
+
                 )
                 # 并发执行标签提取与情感分类
                 tags_task = asyncio.create_task(reason_2_tags(

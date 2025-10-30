@@ -139,12 +139,14 @@ if __name__ == "__main__":
     # asyncio.run(insert_vectors_from_doris(
     #     doris_config = doris_config_test,
     #     table_name="geo_brand_aliases",
-    #     vector_collection="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases_test",
     #     qdrant_config=qdrant_config_test
     # ))
 
     input_list = [
-"aa90dd47-7181-4751-b4fe-52d341245590",
+"ab444b53-ec3e-4f20-8496-f6cdb259f2a0",
+"3eda375e-fa10-47af-9081-3a10ed52591d",
+
     ]
 
     for input_item in input_list:

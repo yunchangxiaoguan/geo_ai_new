@@ -13,10 +13,10 @@ client = AsyncQdrantClient("http://192.168.67.132:6333")
 
 
 async def get_text_embedding(
-    text: str,
-    input_id: str = "temp_id",
-    max_retries: int = 4,
-    base_delay: float = 1.0,
+        text: str,
+        input_id: str = "temp_id",
+        max_retries: int = 4,
+        base_delay: float = 1.0,
 ) -> Optional[Any]:
     headers = {"Content-Type": "application/json"}
     payload = {
@@ -49,38 +49,47 @@ async def get_text_embedding(
 
 
 async def compute_similarity_from_qdrant(
-        vector: list, collection: str, top_k: int = 3, threshold: float = 0.0, brand_code: int = 0
+    vector: list,
+    collection: str,
+    top_k: int = 3,
+    threshold: float = 0.0,
+    brand_code: int = 0,
 ):
     """
     在 qdrant 中查询最相似的向量
-    :param vector: 查询向量
-    :param collection: 查询的集合名
-    :param top_k: 返回前 k 个结果
-    :param threshold: 相似度阈值，过滤低于该分数的结果
-    :param brand_code: 系统品牌代码
-    :return: 满足条件的相似结果列表
+    优先查询 brand_code = 指定值，如果无结果则 fallback 到 brand_code = 0
     """
-    query_filter = None
-
-    if brand_code:
+    async def _search_with_brand(b_code: int):
         query_filter = models.Filter(
             must=[
                 models.FieldCondition(
                     key="brand_code",
-                    match=models.MatchValue(value=brand_code)
+                    match=models.MatchValue(value=b_code)
                 )
             ]
         )
-    response = await client.search(
-        collection_name=collection,
-        query_vector=vector,
-        score_threshold=threshold,
-        limit=top_k,
-        with_payload=True,
-        query_filter=query_filter
+        return await client.search(
+            collection_name=collection,
+            query_vector=vector,
+            score_threshold=threshold,
+            limit=top_k,
+            with_payload=True,
+            query_filter=query_filter
+        )
 
-    )
-    results = response
+    results = []
+    # Step 1: 先查指定 brand_code
+    if brand_code != 0:
+        results = await _search_with_brand(brand_code)
+
+        # Step 2: 如果没查到结果，再查 brand_code=0
+        if not results:
+            results = await _search_with_brand(0)
+
+    else:
+        results = await _search_with_brand(0)
+    # return results
+    # results = response
     formatted = [
         {
             "id": r.id,
@@ -866,5 +875,5 @@ if __name__ == "__main__":
         ]
     collection: str = "geo_brand_aliases"
     top_k = 3
-    new_vector = asyncio.run(get_text_embedding("Samsung", "hayy123"))
+    new_vector = asyncio.run(get_text_embedding("中科三环", "hayy123"))
     print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.85)))

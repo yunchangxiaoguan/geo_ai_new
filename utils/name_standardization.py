@@ -70,16 +70,9 @@ async def log_failed_record(file, record: dict):
         await f.write(json.dumps(record_with_time, ensure_ascii=False) + "\n")
 
 
-async def name_standard_local(
-    brand: str,
-    production: str,
-    brand_threshold: float = 0.9,
-    production_threshold: float = 0.87,
-    log_failed: bool = True,
-    if_store: bool = False,
-    limit: int = 3,
-    brand_code: int = 0,
-):
+async def name_standard_local(brand: str, production: str, brand_threshold: float = 0.9,
+                              production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
+                              limit: int = 3, brand_code: int = 0, ):
     # 初始化
     final_brand = brand or ""
     final_production = production or ""
@@ -103,9 +96,10 @@ async def name_standard_local(
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(
         brand_vector,
+        # threshold=brand_threshold,
         collection="geo_brand_aliases",
         top_k=limit,
-        brand_code=brand_code
+        brand_code=brand_code,
     )
 
     if not brand_top_res:
@@ -133,7 +127,12 @@ async def name_standard_local(
         if production:
             production_norm = normalize_text(final_brand) + " " + normalize_text(production)
             production_vector = await get_text_embedding(production_norm)
-            production_top_res = await compute_similarity_from_qdrant(production_vector, "geo_product_aliases")
+            production_top_res = await compute_similarity_from_qdrant(
+                production_vector,
+                collection="geo_product_aliases",
+                top_k=limit,
+                # threshold= production_threshold
+            )
 
             if production_top_res and production_top_res[0]["score"] >= production_threshold:
                 final_production = production_top_res[0]["payload"]["standard_name"]
@@ -172,7 +171,7 @@ async def name_standard_local(
 
 
 if __name__ == "__main__":
-    brand_code = 10086
-    result = asyncio.run(name_standard_local("奥琦玮", "氨曲南/阿维巴坦",
+    brand_code = 0
+    result = asyncio.run(name_standard_local("中科三环 (000970.SZ)", "Dynamo",
                                              brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

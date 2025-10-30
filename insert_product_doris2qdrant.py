@@ -40,7 +40,7 @@ async def insert_vectors_from_doris(
 
     if uuid:  # 单条插入
         sql = f"""
-            SELECT uuid, brand_name, alias_name, standard_name
+            SELECT uuid, brand_name, alias_name, standard_name, brand_id
             FROM {table_name}
             WHERE uuid = %s
         """
@@ -58,7 +58,8 @@ async def insert_vectors_from_doris(
                     "brand_name": row['brand_name'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "is_activate": 1
+                    "is_activate": 1,
+                    "brand_code": row['brand_id'],
                 }
             )
             client.upsert(collection_name=vector_collection, points=[point])
@@ -71,7 +72,7 @@ async def insert_vectors_from_doris(
         while True:
             if last_uuid:
                 sql = f"""
-                    SELECT uuid, brand_name, alias_name, standard_name
+                    SELECT uuid, brand_name, alias_name, standard_name, brand_id
                     FROM {table_name}
                     WHERE uuid > %s
                     ORDER BY uuid
@@ -80,7 +81,7 @@ async def insert_vectors_from_doris(
                 params = (last_uuid, batch_size)
             else:
                 sql = f"""
-                    SELECT uuid, brand_name, alias_name, standard_name
+                    SELECT uuid, brand_name, alias_name, standard_name, brand_id
                     FROM {table_name}
                     ORDER BY uuid
                     LIMIT %s
@@ -105,7 +106,8 @@ async def insert_vectors_from_doris(
                             "brand_name": row['brand_name'],
                             "aliases": row['alias_name'],
                             "standard_name": row['standard_name'],
-                            "is_activate": 1
+                            "is_activate": 1,
+                            "brand_code": row['brand_id'],
                         }
                     )
                 )
@@ -137,22 +139,22 @@ if __name__ == "__main__":
     }
 
     # 全量插入
-    # asyncio.run(insert_vectors_from_doris(
-    #     doris_config_test,
-    #     table_name="geo_product_aliases",
-    #     vector_collection="geo_product_aliases",
-    #     qdrant_config=qdrant_config_test
-    # ))
-    input_list = [
-        "6959b0ac-ae1f-4d3a-a2f0-14c0c2b03a46",
-    ]
-
-    for input_item in input_list:
-    # 单条插入（uuid方式）
-        asyncio.run(insert_vectors_from_doris(
-            doris_config_test,
-            table_name="geo_product_aliases",
-            vector_collection="geo_product_aliases",
-            qdrant_config=qdrant_config_test,
-            uuid=input_item
-        ))
+    asyncio.run(insert_vectors_from_doris(
+        doris_config_test,
+        table_name="geo_product_aliases",
+        vector_collection="geo_product_aliases_test",
+        qdrant_config=qdrant_config_test
+    ))
+    # input_list = [
+    #     "499e9f01-fef1-4b73-990f-8115ba06afc2",
+    # ]
+    #
+    # for input_item in input_list:
+    # # 单条插入（uuid方式）
+    #     asyncio.run(insert_vectors_from_doris(
+    #         doris_config_test,
+    #         table_name="geo_product_aliases",
+    #         vector_collection="geo_product_aliases",
+    #         qdrant_config=qdrant_config_test,
+    #         uuid=input_item
+    #     ))

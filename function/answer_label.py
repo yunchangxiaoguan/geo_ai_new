@@ -105,7 +105,7 @@ class TextLabeler:
                 temp_brand_result = await name_standard_local(
                     brand=orig_brand,
                     production=orig_model,
-                    brand_code=brand_id,
+                    brand_code=int(brand_id),
                     if_store=True,
 
                 )

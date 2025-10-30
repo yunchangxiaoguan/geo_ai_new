@@ -40,6 +40,7 @@ class LabelRequest(BaseModel):
     label_type: str
     text: str
     companyId: str
+    brand_id: str | int | None
 
 class BrandRequest(BaseModel):
     brand: str
@@ -116,7 +117,7 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
         result = await labeler.text_label(
             brand=req.brand, product=req.product, label_type=req.label_type, text=req.text,
-            company_id=req.companyId, token=token
+            company_id=req.companyId, brand_id=req.brand_id, token=token
         )
         return {"code": 0, "data": result}
     except ValueError as ve:

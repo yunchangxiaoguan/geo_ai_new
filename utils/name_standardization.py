@@ -96,7 +96,7 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(
         brand_vector,
-        # threshold=brand_threshold,
+        threshold=brand_threshold,
         collection="geo_brand_aliases",
         top_k=limit,
         brand_code=brand_code,
@@ -129,9 +129,10 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
             production_vector = await get_text_embedding(production_norm)
             production_top_res = await compute_similarity_from_qdrant(
                 production_vector,
+                threshold= production_threshold,
                 collection="geo_product_aliases",
                 top_k=limit,
-                # threshold= production_threshold
+                brand_code=brand_code,
             )
 
             if production_top_res and production_top_res[0]["score"] >= production_threshold:
@@ -171,7 +172,8 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 
 
 if __name__ == "__main__":
-    brand_code = 10086
-    result = asyncio.run(name_standard_local("长城", "Dynamo",
-                                             brand_code=brand_code, log_failed=False, if_store=True))
+    brand_code = 0
+    result = asyncio.run(name_standard_local(
+        "复旦大学", "营销驱动业务增长-北京大学首席营销官CMO研修班",
+        brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

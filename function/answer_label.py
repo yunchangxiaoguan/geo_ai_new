@@ -65,7 +65,7 @@ class TextLabeler:
                 )
             original_result = response["choices"][0]["message"]["content"]
             cleaned_result = extract_json_array(original_result)
-            merged_result = merge_results(cleaned_result)
+            merged_result = merge_results_and_add_rank(cleaned_result)
 
             if not merged_result:
                 logger.info(f"未提取出有效结果，输入内容为：brand: {brand}, product: {product}, text: {text}")
@@ -78,7 +78,8 @@ class TextLabeler:
                     "is_standard_brand": 0,
                     "is_standard_product": 0,
                     "tags": [],
-                    "sent": ""
+                    "sent": "",
+                    "rank": "" # 新增rank字段
                 }
 
             filled_result = fill_brand_base_model(merged_result)  # 根据产品填充品牌
@@ -86,6 +87,7 @@ class TextLabeler:
                 brand = item.get("brand", "")
                 model = item.get("model", "")
                 reason = item.get("reason", "")
+                rank = item.get("rank", "")
 
                 orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
                                     or "无明确" in brand or brand == "无") else brand
@@ -131,7 +133,8 @@ class TextLabeler:
                     "is_standard_brand": temp_brand_result.get("is_standard_brand", False),
                     "is_standard_product": temp_brand_result.get("is_standard_product", False),
                     "tags": json.loads(temp_tags_result),
-                    "sent": temp_reason_sent_result
+                    "sent": temp_reason_sent_result,
+                    "rank": rank
                 })
                 return item
 
@@ -151,7 +154,8 @@ class TextLabeler:
                     "is_standard_brand": 0,
                     "is_standard_product": 0,
                     "tags": [],
-                    "sent": ""
+                    "sent": "",
+                    "rank": ""
                 }
             logger.info(f"本条提取完成，input：brand: \"{brand}\", product: \"{product}\", text: \"{repr(text)}\", "
                         f"\noutput：{result}")
@@ -161,7 +165,7 @@ class TextLabeler:
             raise RuntimeError("数据打标失败。") from e
 
 
-def merge_results(results):
+def merge_results_and_add_rank(results):
     merged = {}
     for item in results:
         brand = item.get("brand", "")
@@ -179,8 +183,10 @@ def merge_results(results):
             merged[key]["reason"].append(content)
 
     final_results = []
-    for v in merged.values():
+    # 构建最终结果并添加 rank
+    for idx, v in enumerate(merged.values(), start=1):
         v["reason"] = "；".join(v["reason"])
+        v["rank"] = idx
         final_results.append(v)
     return final_results
 

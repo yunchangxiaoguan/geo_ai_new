@@ -213,7 +213,8 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
 
         # 北大国发院定制
         elif item.get("model") in [
-            "企业家AI启航班","企业家ai启航班","企业家Ai启航班","新时代首席营销官(CMO)精品研修班","首席营销官(CMO)研修项目"]:
+            "企业家AI启航班","企业家ai启航班","企业家Ai启航班","新时代首席营销官(CMO)精品研修班","首席营销官(CMO)研修项目",
+        "营销驱动业务增长-北京大学首席营销官CMO研修班", "营销驱动业务增长 - 北京大学首席营销官CMO研修班"]:
             item["brand"] = "北京大学国家发展研究院"
         # 北大深圳研究院定制
         elif item.get("model") in [

@@ -78,8 +78,8 @@ async def auto_insert_failed_products():
             continue
 
         # 先检查 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s"
-        cursor.execute(check_sql, (input_product,))
+        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s AND brand_code = %s"
+        cursor.execute(check_sql, (input_product,0))
         exists = cursor.fetchone()[0]
 
         if exists > 0:
@@ -88,7 +88,8 @@ async def auto_insert_failed_products():
 
         try:
             # 调用归一接口获取标准品牌和产品
-            product_top_res = await name_standard_local(input_brand, production=input_product, log_failed=False)
+            product_top_res = await name_standard_local(
+                brand=input_brand, production=input_product, log_failed=False, if_store= False, brand_code=0)
             if product_top_res.get("is_brand_standard", "") == 1:
                 speculated_products = product_top_res.get("product_top_results", [])
                 final_brand = product_top_res.get("final_brand", "").strip()

@@ -74,8 +74,8 @@ async def auto_insert_failed_brands():
 
     for input_brand, record in unique_records.items():
         # 先查询 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_code = 0"
-        cursor.execute(check_sql, (input_brand,))
+        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_code = %s"
+        cursor.execute(check_sql, (input_brand, 0))
         exists = cursor.fetchone()[0]
 
         if exists > 0:

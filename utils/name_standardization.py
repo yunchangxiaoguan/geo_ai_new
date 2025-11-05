@@ -162,8 +162,8 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
         "final_product": final_production,
         "brand_top_results": [i["payload"]["standard_name"] for i in brand_top_res[:3]],
         "product_top_results": [i["payload"]["standard_name"] for i in production_top_res[:3]],
-        "is_standard_brand": int(final_brand != brand and confidence_brand >= brand_threshold),
-        "is_standard_product": int(final_production != production and confidence_product >= production_threshold),
+        "is_standard_brand": int(confidence_brand >= brand_threshold),
+        "is_standard_product": int(confidence_product >= production_threshold),
         "confidence_brand": confidence_brand,
         "confidence_product": confidence_product,
     }
@@ -172,6 +172,6 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 
 if __name__ == "__main__":
     brand_code = 10086
-    result = asyncio.run(name_standard_local("北京天安门", "中欧国际工商学院(CEIBS)CMO课程",
+    result = asyncio.run(name_standard_local("中欧国际工商学院", "中欧国际工商学院(CEIBS)CMO课程",
                                              brand_code=brand_code, log_failed=True, if_store=False))
     print(result)

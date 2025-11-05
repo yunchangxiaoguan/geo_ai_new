@@ -75,7 +75,7 @@ async def compute_similarity_from_qdrant(
                 score_threshold=0,
                 limit=top_k,
                 with_payload=True,
-                # query_filter=query_filter
+                query_filter=query_filter
             )
 
         else:
@@ -83,7 +83,7 @@ async def compute_similarity_from_qdrant(
                 must=[
                     models.FieldCondition(
                         key="brand_code",
-                        match=models.MatchValue(value=0)
+                        match=models.MatchValue(value=b_code)
                     )
                 ]
             )

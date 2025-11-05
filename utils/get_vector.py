@@ -59,42 +59,27 @@ async def compute_similarity_from_qdrant(
     在 qdrant 中查询最相似的向量
     优先查询 brand_code = 指定值，如果无结果则 fallback 到 brand_code = 0
     """
-    async def _search_with_brand(b_code: int):
-        if b_code == 0:
-            query_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="brand_code",
-                        match=models.MatchValue(value=b_code)
-                    )
-                ]
-            )
-            return await client.search(
-                collection_name=collection,
-                query_vector=vector,
-                score_threshold=0,
-                limit=top_k,
-                with_payload=True,
-                query_filter=query_filter
-            )
 
-        else:
-            query_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="brand_code",
-                        match=models.MatchValue(value=b_code)
-                    )
-                ]
-            )
-            return await client.search(
-                collection_name=collection,
-                query_vector=vector,
-                score_threshold=threshold,
-                limit=top_k,
-                with_payload=True,
-                query_filter=query_filter
-            )
+    async def _search_with_brand(b_code: int):
+        score_threshold = 0 if b_code == 0 else threshold
+
+        query_filter = models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="brand_code",
+                    match=models.MatchValue(value=b_code)
+                )
+            ]
+        )
+
+        return await client.search(
+            collection_name=collection,
+            query_vector=vector,
+            score_threshold=score_threshold,
+            limit=top_k,
+            with_payload=True,
+            query_filter=query_filter
+        )
 
     results = []
     # Step 1: 先查指定 brand_code

@@ -109,8 +109,8 @@ async def auto_insert_failed_products():
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
                 INSERT INTO {PRODUCT_TABLE}
-                (uuid, brand_name, alias_name, standard_name, source, is_active, create_time, update_time)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                (uuid, brand_name, alias_name, standard_name, source, is_active, brand_code, create_time, update_time)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             create_uuid = str(uuid.uuid4())
             values = (
@@ -120,6 +120,7 @@ async def auto_insert_failed_products():
                 final_product,
                 "自动",
                 1,
+                0,
                 now,
                 now
             )

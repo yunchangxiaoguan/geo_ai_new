@@ -60,22 +60,40 @@ async def compute_similarity_from_qdrant(
     优先查询 brand_code = 指定值，如果无结果则 fallback 到 brand_code = 0
     """
     async def _search_with_brand(b_code: int):
-        query_filter = models.Filter(
-            must=[
-                models.FieldCondition(
-                    key="brand_code",
-                    match=models.MatchValue(value=b_code)
-                )
-            ]
-        )
-        return await client.search(
-            collection_name=collection,
-            query_vector=vector,
-            score_threshold=threshold,
-            limit=top_k,
-            with_payload=True,
-            query_filter=query_filter
-        )
+        if brand_code != 0:
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="brand_code",
+                        match=models.MatchValue(value=b_code)
+                    )
+                ]
+            )
+            return await client.search(
+                collection_name=collection,
+                query_vector=vector,
+                score_threshold=threshold,
+                limit=top_k,
+                with_payload=True,
+                query_filter=query_filter
+            )
+        else:
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="brand_code",
+                        match=models.MatchValue(value=0)
+                    )
+                ]
+            )
+            return await client.search(
+                collection_name=collection,
+                query_vector=vector,
+                # score_threshold=threshold,
+                limit=top_k,
+                with_payload=True,
+                query_filter=query_filter
+            )
 
     results = []
     # Step 1: 先查指定 brand_code
@@ -88,8 +106,6 @@ async def compute_similarity_from_qdrant(
 
     else:
         results = await _search_with_brand(0)
-    # return results
-    # results = response
     formatted = [
         {
             "id": r.id,
@@ -876,4 +892,4 @@ if __name__ == "__main__":
     collection: str = "geo_brand_aliases"
     top_k = 3
     new_vector = asyncio.run(get_text_embedding("中科三环", "hayy123"))
-    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.85)))
+    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.85, 10086)))

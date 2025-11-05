@@ -74,8 +74,8 @@ async def auto_insert_failed_brands():
 
     for input_brand, record in unique_records.items():
         # 先查询 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s"
-        cursor.execute(check_sql, (input_brand,))
+        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_code = %s"
+        cursor.execute(check_sql, (input_brand, 0))
         exists = cursor.fetchone()[0]
 
         if exists > 0:
@@ -84,7 +84,7 @@ async def auto_insert_failed_brands():
 
         try:
             # 调用归一接口，拿到标准品牌名
-            brand_top_res = await name_standard_local(input_brand, production="", log_failed=False)
+            brand_top_res = await name_standard_local(input_brand, production="", log_failed=False, if_store= False, brand_code=0)
             speculated_brands = brand_top_res.get("brand_top_results", [])
             final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
@@ -96,8 +96,8 @@ async def auto_insert_failed_brands():
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
                 INSERT INTO {BRAND_TABLE}
-                (uuid, alias_name, standard_name, keep_region, source, is_active, create_time, update_time)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                (uuid, alias_name, standard_name, keep_region, source, is_active, brand_code, create_time, update_time)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             create_uuid = str(uuid.uuid4())
             values = (
@@ -107,6 +107,7 @@ async def auto_insert_failed_brands():
                 0,
                 "自动",
                 1,
+                0,
                 now,
                 now
             )

@@ -27,7 +27,7 @@ def get_brand_vectors_collection() -> str:
 
 
 client = AsyncQdrantClient(
-    url=QDRANT_CONFIG["url"],
+    url=QDRANT_CONFIG["host"],
     port=QDRANT_CONFIG["port"]
 )
 

@@ -12,13 +12,13 @@ from utils.logger import AppLogger
 from tools.qdrant_service import AsyncDailyVectorStore
 
 
-# 初始化品牌向量储存
-store_brand_vector = AsyncDailyVectorStore(
-    host="192.168.67.131",
-    port=6333,
-    collection_name="geo_brand_vectors_test",
-    vector_size=768,
-)
+# 初始化品牌向量储存，生产环境暂未使用。
+# store_brand_vector = AsyncDailyVectorStore(
+#     host="192.168.67.191",
+#     port=6333,
+#     collection_name="geo_brand_vectors",
+#     vector_size=768,
+# )
 
 
 url = "http://10.0.32.225:10010/standardize"
@@ -154,7 +154,8 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
                 "top_results": brand_top_res
             })
         if if_store:
-            await store_brand_vector.save_vector(brand, brand_vector)
+            # await store_brand_vector.save_vector(brand, brand_vector)
+            print("store in test environment!")
 
     # ================= 返回 =================
     return {

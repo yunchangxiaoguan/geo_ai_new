@@ -7,12 +7,12 @@ from utils.normalize_all import normalize_text
 from qdrant_client.http import models
 
 
-client = AsyncQdrantClient("http://192.168.67.132:6333")
+client = AsyncQdrantClient("http://192.168.67.191:6333")
 
-BRAND_COLLECTION_NAME = "brand_aliases_0828"
-PRODUCT_COLLECTION_NAME = "product_aliases_0828"
+BRAND_COLLECTION_NAME = "brand_aliases"
+PRODUCT_COLLECTION_NAME = "product_aliases"
 today_str = datetime.date.today().strftime("%Y%m%d")
-BRANDS_VECTORS_COLLECTION = f"geo_brand_vectors_test_{today_str}"  # 未入库的品牌向量
+BRANDS_VECTORS_COLLECTION = f"geo_brand_vectors_{today_str}"  # 未入库的品牌向量
 
 
 async def qdt_search_similar_brands(brand_name, if_one_brand) -> list:

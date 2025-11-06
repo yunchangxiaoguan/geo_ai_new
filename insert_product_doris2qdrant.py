@@ -134,7 +134,7 @@ if __name__ == "__main__":
     }
 
     qdrant_config_test = {
-        "host": "192.168.67.132",
+        "host": "192.168.67.191",
         "port": 6333
     }
 

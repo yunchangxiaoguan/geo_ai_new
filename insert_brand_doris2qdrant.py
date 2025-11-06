@@ -131,7 +131,7 @@ if __name__ == "__main__":
     }
 
     qdrant_config_test = {
-        "host": "192.168.67.131",
+        "host": "192.168.67.191",
         "port": 6333
     }
 
@@ -144,7 +144,7 @@ if __name__ == "__main__":
     # ))
 
     input_list = [
-        "f2a9a3b6-9d63-43e9-9377-26a069bf50b5",
+        "8f2ca20c-095f-4d85-9a4e-e08e213becdd",
     ]
 
     for input_item in input_list:

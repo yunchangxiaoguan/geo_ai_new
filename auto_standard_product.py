@@ -7,32 +7,26 @@ from datetime import datetime, timedelta
 from function.auto_standard import production_auto_standard
 from utils.name_standardization import name_standard_local
 from insert_product_doris2qdrant import insert_vectors_from_doris
+from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
 FAILED_PRODUCT_LOG = "logs/failed_product_records.log"
 PRODUCT_TABLE = "geo_product_aliases"
+PRODUCT_COLLECTION = "geo_product_aliases"
 
 # Doris 连接配置
 doris_config = {
-    "host": "192.168.67.140",
-    "port": 9030,
-    "user": "bfd_bmf_test",
-    "password": "bfd_ibg_mf@168",
-    "database": "bfd_geo_data_v1"
+    "host": DORIS_CONFIG["host"],
+    "port": DORIS_CONFIG["port"],
+    "user": DORIS_CONFIG["user"],
+    "password": DORIS_CONFIG["password"],
+    "database": DORIS_CONFIG["database"]
 }
-
-# doris_config = {
-#     "host": "192.168.67.140",
-#     "port": 9030,
-#     "user": "bfd_geo_normal",
-#     "password": "bfd_geo@data",
-#     "database": "mf_data_product_test"
-# }
 
 # Qdrant 连接配置
 qdrant_config = {
-        "host": "192.168.67.191",
-        "port": 6333
+        "host": QDRANT_CONFIG["host"],
+        "port": QDRANT_CONFIG["port"]
     }
 
 async def auto_insert_failed_products():
@@ -132,7 +126,7 @@ async def auto_insert_failed_products():
             await insert_vectors_from_doris(
                 doris_config,
                 table_name=PRODUCT_TABLE,
-                vector_collection="geo_product_aliases",
+                vector_collection=PRODUCT_COLLECTION,
                 qdrant_config=qdrant_config,
                 uuid=create_uuid
             )

@@ -7,32 +7,26 @@ from datetime import datetime, timedelta
 from function.auto_standard import auto_standard_dify
 from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
+from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 FAILED_BRAND_LOG = "logs/failed_brand_records.log"
 
 BRAND_TABLE = "geo_brand_aliases"
+BRAND_COLLECTION = "geo_brand_aliases"
 
 # Doris 连接配置
 doris_config = {
-    "host": "192.168.67.140",
-    "port": 9030,
-    "user": "bfd_bmf_test",
-    "password": "bfd_ibg_mf@168",
-    "database": "bfd_geo_data_v1"
+    "host": DORIS_CONFIG["host"],
+    "port": DORIS_CONFIG["port"],
+    "user": DORIS_CONFIG["user"],
+    "password": DORIS_CONFIG["password"],
+    "database": DORIS_CONFIG["database"]
 }
-
-# doris_config = {
-#     "host": "192.168.67.140",
-#     "port": 9030,
-#     "user": "bfd_geo_normal",
-#     "password": "bfd_geo@data",
-#     "database": "mf_data_product_test"
-# }
 
 # Qdrant 连接配置
 qdrant_config = {
-        "host": "192.168.67.191",
-        "port": 6333
+        "host": QDRANT_CONFIG["host"],
+        "port": QDRANT_CONFIG["port"]
     }
 
 
@@ -118,7 +112,7 @@ async def auto_insert_failed_brands():
             await insert_vectors_from_doris(
                 doris_config,
                 table_name=BRAND_TABLE,
-                vector_collection="geo_brand_aliases",
+                vector_collection=BRAND_COLLECTION,
                 qdrant_config=qdrant_config,
                 uuid=create_uuid
             )
@@ -131,8 +125,6 @@ async def auto_insert_failed_brands():
 
     cursor.close()
     conn.close()
-
-
 
 
 if __name__ == "__main__":

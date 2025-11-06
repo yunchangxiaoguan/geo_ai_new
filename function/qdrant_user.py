@@ -1,18 +1,39 @@
 import datetime
-from typing import List, Optional
+from typing import Optional
 
 from qdrant_client import AsyncQdrantClient
 from utils.get_vector import get_text_embedding
 from utils.normalize_all import normalize_text
 from qdrant_client.http import models
+from config.config import QDRANT_CONFIG
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def _get_cached_brand_vectors_collection():
+    """缓存当天的 collection 名称"""
+    today_str = datetime.date.today().strftime("%Y%m%d")
+    return f"geo_brand_vectors_{today_str}"
+
+def get_brand_vectors_collection() -> str:
+    """自动更新缓存，返回当天的 collection 名称"""
+    cached_name = _get_cached_brand_vectors_collection()
+    today_str = datetime.date.today().strftime("%Y%m%d")
+    if cached_name.endswith(today_str):
+        # 仍然是当天，直接返回缓存
+        return cached_name
+    # 日期变化，清除缓存并重新生成
+    _get_cached_brand_vectors_collection.cache_clear()
+    return _get_cached_brand_vectors_collection()
 
 
-client = AsyncQdrantClient("http://192.168.67.132:6333")
+client = AsyncQdrantClient(
+    url=QDRANT_CONFIG["url"],
+    port=QDRANT_CONFIG["port"]
+)
 
-BRAND_COLLECTION_NAME = "brand_aliases_0828"
-PRODUCT_COLLECTION_NAME = "product_aliases_0828"
-today_str = datetime.date.today().strftime("%Y%m%d")
-BRANDS_VECTORS_COLLECTION = f"geo_brand_vectors_test_{today_str}"  # 未入库的品牌向量
+BRAND_COLLECTION_NAME = "geo_brand_aliases"
+PRODUCT_COLLECTION_NAME = "geo_product_aliases"
+BRANDS_VECTORS_COLLECTION = get_brand_vectors_collection()   # 未入库的品牌向量
 
 
 async def qdt_search_similar_brands(brand_name, if_one_brand) -> list:

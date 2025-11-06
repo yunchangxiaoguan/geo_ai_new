@@ -5,6 +5,9 @@ import subprocess
 import os
 import time
 import asyncio
+from datetime import datetime, timedelta
+from qdrant_client import QdrantClient
+
 
 # ========== 日志配置 ==========
 LOG_DIR = "logs"
@@ -19,15 +22,45 @@ file_handler.setFormatter(formatter)
 logger.addHandler(file_handler)
 
 
+# ========== 删除旧 collection 的任务 ==========
+def delete_yesterday_collection():
+    """
+    删除 Qdrant 中前一天的 collection，命名规则为 geo_brand_vectors_test_YYYYMMDD
+    """
+    try:
+        # 计算前两天日期
+        yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
+        collection_name = f"geo_brand_vectors_{yesterday}"
+
+        # 连接 Qdrant
+        client = QdrantClient(host="192.168.67.131", port=6333)
+
+        # 检查 collection 是否存在
+        collections = [c.name for c in client.get_collections().collections]
+        if collection_name in collections:
+            client.delete_collection(collection_name)
+            logger.info(f"已删除 Qdrant collection: {collection_name}")
+        else:
+            logger.info(f"未找到要删除的 collection: {collection_name}")
+
+    except Exception as e:
+        logger.exception(f"删除旧向量库失败: {e}")
+
+
 # ========== 定时任务函数 ==========
 async def run_auto_standard_jobs():
     try:
+        # 1. 删除前一天的向量库
+        delete_yesterday_collection()
+
+        # 2. 执行品牌标准化任务
         logger.info("开始执行 auto_standard_brand.py")
         subprocess.run(["python", "auto_standard_brand.py"], check=True)
         logger.info("完成 auto_standard_brand.py")
 
         time.sleep(120)
 
+        # 3. 执行产品标准化任务
         logger.info("开始执行 auto_standard_product.py")
         subprocess.run(["python", "auto_standard_product.py"], check=True)
         logger.info("完成 auto_standard_product.py")
@@ -44,8 +77,7 @@ def start_scheduler_on_startup():
     在 FastAPI startup 事件里调用
     """
     scheduler = AsyncIOScheduler(timezone="Asia/Shanghai")
-    # 每天凌晨 12:30 执行
-    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=30)
+    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=1)
     scheduler.start()
     logger.info("定时任务调度器已启动")
     return scheduler

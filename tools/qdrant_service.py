@@ -1,10 +1,8 @@
 import datetime
 import hashlib
 from typing import List, Optional
-
 from qdrant_client import AsyncQdrantClient
 from qdrant_client.http.models import VectorParams, Distance, PointStruct
-from qdrant_client.http.exceptions import UnexpectedResponse
 
 class AsyncDailyVectorStore:
     def __init__(self, host: str, port: int, collection_name: str, vector_size: int):
@@ -22,17 +20,23 @@ class AsyncDailyVectorStore:
 
     async def _ensure_collection(self):
         """确保集合存在，如果不存在则创建"""
-        try:
-            await self.client.get_collection(self.collection_name)
-        except UnexpectedResponse:
-            # 集合不存在则创建
-            await self.client.recreate_collection(
+        collections = await self.client.get_collections()
+        existing_names = [c.name for c in collections.collections]
+        if self.collection_name not in existing_names:
+            await self.client.create_collection(
                 collection_name=self.collection_name,
-                vectors_config=VectorParams(size=self.vector_size, distance=Distance.COSINE)
+                vectors_config=VectorParams(
+                    size=self.vector_size,
+                    distance=Distance.COSINE,
+                    on_disk=True
+                ),
+                shard_number=2,
+                replication_factor=2,
             )
         self._initialized = True
 
     async def _reset_if_new_day(self):
+        """每天一个新的集合"""
         today = datetime.date.today()
         if not self._initialized:
             await self._ensure_collection()

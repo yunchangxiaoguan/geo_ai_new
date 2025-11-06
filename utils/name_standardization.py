@@ -10,13 +10,13 @@ from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
 from utils.logger import AppLogger
 from tools.qdrant_service import AsyncDailyVectorStore
-
+from config.config import QDRANT_CONFIG
 
 # 初始化品牌向量储存
 store_brand_vector = AsyncDailyVectorStore(
-    host="192.168.67.131",
-    port=6333,
-    collection_name="geo_brand_vectors_test",
+    host= QDRANT_CONFIG['host'],
+    port= QDRANT_CONFIG['port'],
+    collection_name="geo_brand_vectors",
     vector_size=768,
 )
 
@@ -125,7 +125,7 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 
         # ================= 产品名标准化 =================
         if production:
-            production_norm = normalize_text(final_brand) + " " + normalize_text(production)
+            production_norm = f"{normalize_text(final_brand)} {normalize_text(production)}".strip()
             production_vector = await get_text_embedding(production_norm)
             production_top_res = await compute_similarity_from_qdrant(
                 production_vector,
@@ -172,7 +172,8 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 
 
 if __name__ == "__main__":
-    brand_code = 10086
-    result = asyncio.run(name_standard_local("林肯汽车（福特汽车旗下豪华品牌）", "中欧国际工商学院(CEIBS)CMO课程",
-                                             brand_code=brand_code, log_failed=True, if_store=False))
+    brand_code = 0
+    result = asyncio.run(name_standard_local(
+        "北京天安门22", "益生菌卫生巾",
+        brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

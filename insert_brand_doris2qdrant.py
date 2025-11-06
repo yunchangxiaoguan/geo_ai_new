@@ -186,21 +186,21 @@ if __name__ == "__main__":
     }
 
     # 多条插入
-    # asyncio.run(insert_vectors_from_doris(
-    #     doris_config_test,
-    #     table_name="geo_brand_aliases",
-    #     vector_collection="geo_brand_aliases",
-    #     qdrant_config=qdrant_config_test,
-    #     uuid=[
-    #         "509edb7f-3aea-43ad-9980-9813970e2d03",
-    # "db0af5c1-a4f1-491a-854b-93c2fbe396ae"
-    #     ]
-    # ))
-
-    # 全量插入
     asyncio.run(insert_vectors_from_doris(
         doris_config_test,
         table_name="geo_brand_aliases",
         vector_collection="geo_brand_aliases",
-        qdrant_config=qdrant_config_test
+        qdrant_config=qdrant_config_test,
+        uuid=[
+            "509edb7f-3aea-43ad-9980-9813970e2d03",
+            "db0af5c1-a4f1-491a-854b-93c2fbe396ae"
+        ]
     ))
+
+    # 全量插入
+    # asyncio.run(insert_vectors_from_doris(
+    #     doris_config_test,
+    #     table_name="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases",
+    #     qdrant_config=qdrant_config_test
+    # ))

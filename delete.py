@@ -3,20 +3,22 @@ import asyncio
 import pymysql
 from qdrant_client import QdrantClient
 from qdrant_client.http import models as rest
+from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
-# Doris 配置
+
+# Doris 连接配置
 doris_config = {
-    "host": "192.168.67.140",
-    "port": 9030,
-    "user": "bfd_bmf_test",
-    "password": "bfd_ibg_mf@168",
-    "database": "bfd_geo_data_v1"
+    "host": DORIS_CONFIG["host"],
+    "port": DORIS_CONFIG["port"],
+    "user": DORIS_CONFIG["user"],
+    "password": DORIS_CONFIG["password"],
+    "database": DORIS_CONFIG["database"]
 }
 
-# Qdrant 配置
+# Qdrant 连接配置
 qdrant_config = {
-        "host": "192.168.67.131",
-        "port": 6333
+        "host": QDRANT_CONFIG["host"],
+        "port": QDRANT_CONFIG["port"]
     }
 
 async def get_inactive_uuids():

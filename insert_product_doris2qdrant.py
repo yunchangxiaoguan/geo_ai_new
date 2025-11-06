@@ -1,25 +1,33 @@
 import asyncio
+import os
+import json
 import pymysql
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import PointStruct
 from utils.get_vector import get_text_embedding
 from utils.name_standardization import normalize_text
+from typing import List, Union
+from insert_brand_doris2qdrant import  save_checkpoint, load_checkpoint, generate_embedding
 
+# -----------------------------
+# 配置
+# -----------------------------
+CHECKPOINT_FILE = "last_pd_uuid_checkpoint.json"
+BATCH_SIZE = 50
+MAX_CONCURRENCY = 10  # 同时生成向量数量
 
+# -----------------------------
+# 主逻辑
+# -----------------------------
 async def insert_vectors_from_doris(
     doris_config: dict,
     table_name: str,
     vector_collection: str,
     qdrant_config: dict,
-    batch_size: int = 20,
-    uuid: str = None,   # 新增参数，支持单条插入
+    batch_size: int = BATCH_SIZE,
+    uuid: Union[str, List[str]] = None,
 ):
-    """
-    从Doris读取 uuid, brand_name, alias_name, standard_name，生成向量并插入Qdrant
-    - 如果传入 uuid，则只插入该条数据
-    - 如果 uuid 为空，则全量插入（分页）
-    """
-    # 连接Doris
+    # Doris 连接
     conn = pymysql.connect(
         host=doris_config['host'],
         port=doris_config['port'],
@@ -31,130 +39,156 @@ async def insert_vectors_from_doris(
     )
     cursor = conn.cursor()
 
-    # 连接Qdrant
+    # Qdrant 连接
     client = QdrantClient(
         host=qdrant_config.get('host', 'localhost'),
         port=qdrant_config.get('port', 6333),
         api_key=qdrant_config.get('api_key', None)
     )
 
-    if uuid:  # 单条插入
-        sql = f"""
-            SELECT uuid, brand_name, alias_name, standard_name, brand_id
-            FROM {table_name}
-            WHERE uuid = %s
-        """
-        cursor.execute(sql, (uuid,))
-        row = cursor.fetchone()
+    semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
 
-        if row:
-            text_to_embed = normalize_text(row['brand_name']) + " " + normalize_text(row['alias_name'])
-            vector = await get_text_embedding(text_to_embed)
+    # -----------------------------
+    # 单条或指定 UUID 列表插入
+    # -----------------------------
+    if uuid:
+        if isinstance(uuid, str):
+            uuid_list = [uuid]
+        else:
+            uuid_list = uuid  # 已经是 list
+
+        for single_uuid in uuid_list:
+            sql = f"""
+                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                FROM {table_name}
+                WHERE uuid = %s
+            """
+            cursor.execute(sql, (single_uuid,))
+            row = cursor.fetchone()
+            if not row:
+                print(f"未找到 uuid={single_uuid} 对应的数据")
+                continue
+
+            vector = await generate_embedding(semaphore, row['alias_name'])
             point = PointStruct(
                 id=row['uuid'],
                 vector=vector,
+                payload={
+                    "brand_id": row['uuid'],
+                    "aliases": row['alias_name'],
+                    "standard_name": row['standard_name'],
+                    "brand_code": row['brand_id'],
+                }
+            )
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(None, client.upsert, vector_collection, [point])
+            print(f"已插入 uuid={single_uuid}")
+
+        cursor.close()
+        conn.close()
+        return
+
+    # -----------------------------
+    # 全量插入
+    # -----------------------------
+    last_uuid = load_checkpoint()
+    while True:
+        if last_uuid:
+            sql = f"""
+                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                FROM {table_name}
+                WHERE uuid > %s
+                ORDER BY uuid
+                LIMIT %s
+            """
+            params = (last_uuid, batch_size)
+        else:
+            sql = f"""
+                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                FROM {table_name}
+                ORDER BY uuid
+                LIMIT %s
+            """
+            params = (batch_size,)
+
+        cursor.execute(sql, params)
+        rows = cursor.fetchall()
+        if not rows:
+            break
+
+        embeddings: List[List[float]] = await asyncio.gather(*[
+            generate_embedding(semaphore, row['alias_name']) for row in rows
+        ])
+
+        points = [
+            PointStruct(
+                id=row['uuid'],
+                vector=vec,
                 payload={
                     "product_id": row['uuid'],
                     "brand_name": row['brand_name'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "is_activate": 1,
                     "brand_code": row['brand_id'],
-                }
+                },
             )
-            client.upsert(collection_name=vector_collection, points=[point])
-            print(f"已插入单条数据 uuid={row['uuid']}")
-        else:
-            print(f"未找到 uuid={uuid} 对应的数据")
+            for row, vec in zip(rows, embeddings)
+        ]
 
-    else:  # 全量插入
-        last_uuid = None
-        while True:
-            if last_uuid:
-                sql = f"""
-                    SELECT uuid, brand_name, alias_name, standard_name, brand_id
-                    FROM {table_name}
-                    WHERE uuid > %s
-                    ORDER BY uuid
-                    LIMIT %s
-                """
-                params = (last_uuid, batch_size)
-            else:
-                sql = f"""
-                    SELECT uuid, brand_name, alias_name, standard_name, brand_id
-                    FROM {table_name}
-                    ORDER BY uuid
-                    LIMIT %s
-                """
-                params = (batch_size,)
+        loop = asyncio.get_running_loop()
+        await loop.run_in_executor(None, client.upsert, vector_collection, points)
 
-            cursor.execute(sql, params)
-            rows = cursor.fetchall()
-            if not rows:
-                break
-
-            points = []
-            for row in rows:
-                text_to_embed = normalize_text(row['brand_name']) + " " + normalize_text(row['alias_name'])
-                vector = await get_text_embedding(text_to_embed)
-                points.append(
-                    PointStruct(
-                        id=row['uuid'],
-                        vector=vector,
-                        payload={
-                            "product_id": row['uuid'],
-                            "brand_name": row['brand_name'],
-                            "aliases": row['alias_name'],
-                            "standard_name": row['standard_name'],
-                            "is_activate": 1,
-                            "brand_code": row['brand_id'],
-                        }
-                    )
-                )
-
-            if points:
-                client.upsert(collection_name=vector_collection, points=points)
-                print(f"已插入 {len(points)} 条数据，最后uuid={rows[-1]['uuid']}")
-
-            last_uuid = rows[-1]['uuid']
+        last_uuid = rows[-1]['uuid']
+        save_checkpoint(last_uuid)
+        print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
     cursor.close()
     conn.close()
-    print("插入完成！")
+    print("全量插入完成！")
 
 
+# -----------------------------
 # 示例调用
+# -----------------------------
 if __name__ == "__main__":
     doris_config_test = {
         "host": "192.168.67.140",
-        "port": 9030,  # 默认 MySQL 协议端口
+        "port": 9030,
         "user": "bfd_bmf_test",
         "password": "bfd_ibg_mf@168",
         "database": "bfd_geo_data_v1"
     }
 
     qdrant_config_test = {
-        "host": "192.168.67.132",
+        "host": "192.168.67.191",
         "port": 6333
     }
 
-    # 全量插入
+    # 单条插入
     # asyncio.run(insert_vectors_from_doris(
     #     doris_config_test,
-    #     table_name="geo_product_aliases",
-    #     vector_collection="geo_product_aliases",
-    #     qdrant_config=qdrant_config_test
+    #     table_name="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases",
+    #     qdrant_config=qdrant_config_test,
+    #     uuid="155770f7-18e8-4e5f-af13-d6514785599c"
     # ))
-    input_list = [
-        "8edbcab9-7efd-4ddd-a8ba-9ed0c1889263",
-    ]
 
-    for input_item in input_list:
-    # 单条插入（uuid方式）
-        asyncio.run(insert_vectors_from_doris(
-            doris_config_test,
-            table_name="geo_product_aliases",
-            vector_collection="geo_product_aliases",
-            qdrant_config=qdrant_config_test,
-            uuid=input_item
-        ))
+    # 多条插入
+    # asyncio.run(insert_vectors_from_doris(
+    #     doris_config_test,
+    #     table_name="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases",
+    #     qdrant_config=qdrant_config_test,
+    #     uuid=[
+    #         "509edb7f-3aea-43ad-9980-9813970e2d03",
+    # "db0af5c1-a4f1-491a-854b-93c2fbe396ae"
+    #     ]
+    # ))
+
+    # 全量插入
+    asyncio.run(insert_vectors_from_doris(
+        doris_config_test,
+        table_name="geo_product_aliases",
+        vector_collection="geo_product_aliases",
+        qdrant_config=qdrant_config_test
+    ))

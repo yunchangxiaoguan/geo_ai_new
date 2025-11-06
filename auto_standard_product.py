@@ -31,7 +31,7 @@ doris_config = {
 
 # Qdrant 连接配置
 qdrant_config = {
-        "host": "192.168.67.132",
+        "host": "192.168.67.191",
         "port": 6333
     }
 

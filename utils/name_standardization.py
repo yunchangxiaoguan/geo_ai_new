@@ -173,6 +173,6 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 
 if __name__ == "__main__":
     brand_code = 10086
-    result = asyncio.run(name_standard_local("中欧国际工商学院", "中欧国际工商学院(CEIBS)CMO课程",
+    result = asyncio.run(name_standard_local("林肯汽车（福特汽车旗下豪华品牌）", "中欧国际工商学院(CEIBS)CMO课程",
                                              brand_code=brand_code, log_failed=True, if_store=False))
     print(result)

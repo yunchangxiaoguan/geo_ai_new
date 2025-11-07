@@ -41,7 +41,7 @@ async def get_inactive_uuids():
     finally:
         conn.close()
 
-async def delete_vectors_by_brand_uuids(uuids):
+async def delete_vectors_by_brand_uuids(qdrant_config, uuids):
     """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
     client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
     collection = "geo_brand_aliases"
@@ -63,7 +63,7 @@ async def delete_vectors_by_brand_uuids(uuids):
     print(f"批量删除 {len(uuids)} 条向量 (brand_id in uuids)")
 
 
-async def delete_vectors_by_product_uuids(uuids):
+async def delete_vectors_by_product_uuids(qdrant_config, uuids):
     """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
     client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
     collection = "geo_product_aliases"
@@ -86,7 +86,15 @@ async def delete_vectors_by_product_uuids(uuids):
 
 
 async def main():
-    # uuids = await get_inactive_uuids()
+    qdrant_config_pd = {
+        "host": "192.168.67.191",
+        "port": 6333
+    }
+    qdrant_config_test = {
+        "host": "192.168.67.131",
+        "port": 6333
+    }
+
     uuids = [
         "73c39056-db5c-4d66-8fd4-e337bbbf29db",
     ]
@@ -94,8 +102,10 @@ async def main():
         print("没有需要删除的 uuid")
         return
     print(f"待删除 {len(uuids)} 条 uuid")
-    await delete_vectors_by_product_uuids(uuids)
-    # await delete_vectors_by_brand_uuids(uuids)
+    await delete_vectors_by_product_uuids(qdrant_config_pd, uuids)
+    await delete_vectors_by_product_uuids(qdrant_config_test, uuids)
+    await delete_vectors_by_brand_uuids(qdrant_config_pd, uuids)
+    await delete_vectors_by_brand_uuids(qdrant_config_test, uuids)
 
 
 if __name__ == "__main__":

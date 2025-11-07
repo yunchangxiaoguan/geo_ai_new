@@ -68,7 +68,7 @@ async def auto_insert_failed_brands():
 
     for input_brand, record in unique_records.items():
         # 先查询 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_code = %s"
+        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_id = %s"
         cursor.execute(check_sql, (input_brand, 0))
         exists = cursor.fetchone()[0]
 
@@ -90,7 +90,7 @@ async def auto_insert_failed_brands():
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
                 INSERT INTO {BRAND_TABLE}
-                (uuid, alias_name, standard_name, keep_region, source, is_active, brand_code, create_time, update_time)
+                (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id, create_time, update_time)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             create_uuid = str(uuid.uuid4())

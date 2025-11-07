@@ -78,7 +78,7 @@ async def auto_insert_failed_products():
             continue
 
         # 先检查 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s AND brand_code = %s"
+        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s AND brand_id = %s"
         cursor.execute(check_sql, (input_product,0))
         exists = cursor.fetchone()[0]
 
@@ -110,7 +110,7 @@ async def auto_insert_failed_products():
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
                 INSERT INTO {PRODUCT_TABLE}
-                (uuid, brand_name, alias_name, standard_name, source, is_active, brand_code, create_time, update_time)
+                (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id, create_time, update_time)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             create_uuid = str(uuid.uuid4())

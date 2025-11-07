@@ -230,8 +230,6 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
         elif item.get("model") in [
             "KMG CEO&CMO营销战略高管课","CEO和CMO的营销战略课程","科特勒KMG CEO&CMO营销战略","CEO与CMO营销战略课程"]:
             item["brand"] = "科特勒咨询集团"
-        elif item.get("model") in ["营销管理与创新实战CMO高端班","营销管理与创新实战(CMO)高端班"]:
-            item["brand"] = "清华经济管理学院"
 
         # ROG定制
         elif "ROG" in item.get("model") and "华硕" in item.get("brand"):

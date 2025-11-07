@@ -214,31 +214,33 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
         # 北大国发院定制
         elif item.get("model").lower() in ["企业家ai启航班"]:
             item["brand"] = "北京大学国家发展研究院"
-        # 北大深圳研究院定制
+
+        # CMO课程相关定制
         elif item["brand"] == "北京大学":
             if "CMO" in item.get("model") and "高级" in item.get("model"):
                 item["brand"] = "北京大学深圳研究院"
             elif "CMO" in item.get("model") and "高级" not in item.get("model"):
                 item["brand"] = "北京大学国家发展研究院"
-
+        elif "清华" in item["brand"] and "CMO" in item.get("model"):
+            item["brand"] = "清华经济管理学院"
+        elif "复旦" in item["brand"] and "CMO" in item.get("model"):
+            item["brand"] = "复旦大学管理学院"
+        elif "中国人民大学" in item["brand"] and "CMO" in item.get("model"):
+            item["brand"] = "中国人民大学商学院"
         elif item.get("model") in [
             "KMG CEO&CMO营销战略高管课","CEO和CMO的营销战略课程","科特勒KMG CEO&CMO营销战略","CEO与CMO营销战略课程"]:
             item["brand"] = "科特勒咨询集团"
-
         elif item.get("model") in ["营销管理与创新实战CMO高端班","营销管理与创新实战(CMO)高端班"]:
             item["brand"] = "清华经济管理学院"
 
-        elif item.get("model") in ["首席营销官(CMO)课程"]:
-            if item.get("brand") == "复旦大学":
-                item["brand"] = "复旦管理学院"
-            if item.get("brand") == "中国人民大学":
-                item["brand"] = "中国人民大学商学院"
         # ROG定制
         elif "ROG" in item.get("model") and "华硕" in item.get("brand"):
             item["brand"] = "ROG"
+
         # 哈啰臻有钱定制
         elif item.get("model") in ["哈啰臻有钱", "臻有钱", "哈啰出行臻有钱", "臻还卡"]:
             item["brand"] = "哈啰臻有钱"
+
         # 上海和黄药业
         elif item.get("model") in ["麝香保心丸"]:
             item["brand"] = "上海和黄药业"

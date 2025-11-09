@@ -9,7 +9,7 @@
 # }
 
 #测试环境doris配置
-doris_config = {
+DORIS_CONFIG = {
     "host": "192.168.67.140",
     "port": 9030,
     "user": "bfd_geo_normal",

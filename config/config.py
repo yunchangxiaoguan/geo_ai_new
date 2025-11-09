@@ -9,12 +9,12 @@
 # }
 
 #测试环境doris配置
-DORIS_CONFIG = {
+doris_config = {
     "host": "192.168.67.140",
     "port": 9030,
-    "user": "data_product",
-    "password": "data_product@create",
-    "database": "mf_data_brand_test"
+    "user": "bfd_geo_normal",
+    "password": "bfd_geo@data",
+    "database": "mf_data_product_test"
 }
 
 # 生产环境qdrant配置

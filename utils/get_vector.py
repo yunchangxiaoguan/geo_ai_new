@@ -4,12 +4,17 @@ import json
 import random
 from typing import Any, Optional
 from qdrant_client import AsyncQdrantClient, models
+from config.config import QDRANT_CONFIG
+
 
 # 获取文本向量接口地址
 url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 
 # 初始化 Qdrant 异步客户端
-client = AsyncQdrantClient("http://192.168.67.191:6333")
+client = AsyncQdrantClient(
+    url=QDRANT_CONFIG["host"],
+    port=QDRANT_CONFIG["port"],
+)
 
 
 async def get_text_embedding(

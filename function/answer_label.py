@@ -30,7 +30,7 @@ def render_prompt(template_str: str, variables: dict) -> str:
 
 class TextLabeler:
     """答案文本打标"""
-    MODEL_NAME = "doubao-1.5-pro"
+    MODEL_NAME = "qwen3-4b"
 
     def __init__(self):
         self.client = ModelClient()
@@ -44,11 +44,12 @@ class TextLabeler:
         prompt_template = self.prompts.get("default")
         prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
         messages = [
-            {"role": "system", "content": prompt},
+            {"role": "system", "content": prompt + "/no_think"},
             {"role": "user", "content": f"给定文本：\n{text}"},
         ]
         try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.3)
+            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7, top_p=0.8, top_k=20)
+            print(response)
         except Exception as e:
             logger.error(f"调用模型失败，错误：{e}")
             raise RuntimeError(f"调用模型失败: {e}")

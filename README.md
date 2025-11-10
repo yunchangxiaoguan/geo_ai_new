@@ -25,5 +25,3 @@
 ### tag 标签情感分类接口 /tag_sent
 
 ### 策略名及策略建议内容生成接口 /create_strategy_info
-
-###     

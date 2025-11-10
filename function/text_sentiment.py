@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
-# 废弃，直接从reason提取tags并判断情感
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, token: Optional[str] = None):

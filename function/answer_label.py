@@ -4,8 +4,6 @@ import json
 import re
 from typing import Any
 from json_repair import repair_json
-
-
 from jinja2 import Template
 
 from utils.logger import AppLogger
@@ -16,8 +14,8 @@ from utils.prompt_loader import load_prompts
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
 
-
 logger = AppLogger("answer_label")
+
 
 def render_prompt(template_str: str, variables: dict) -> str:
     """模板渲染"""
@@ -28,171 +26,8 @@ def render_prompt(template_str: str, variables: dict) -> str:
         raise ValueError(f"Prompt 渲染失败：{e}")
 
 
-class TextLabeler:
-    """答案文本打标"""
-    MODEL_NAME = "qwen3-4b"
-
-    def __init__(self):
-        self.client = ModelClient()
-        self.prompts = load_prompts("label")
-
-    async def text_label(
-            self, brand: str, product: str | None, label_type: str, text: str, company_id, brand_id, token=None
-    ) -> dict[Any, Any] | list | str:
-        """根据预设标签对文本进行打标"""
-        text = re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()  # 清洗掉答案文本中的[...]内容
-        prompt_template = self.prompts.get("default")
-        prompt = render_prompt(prompt_template, variables={"brand": brand, "product": product, "text": text})
-        messages = [
-            {"role": "system", "content": prompt + "/no_think"},
-            {"role": "user", "content": f"给定文本：\n{text}"},
-        ]
-        try:
-            response = await self.client.call_model(self.MODEL_NAME, messages, temperature=0.7, top_p=0.8, top_k=20)
-            print(response)
-        except Exception as e:
-            logger.error(f"调用模型失败，错误：{e}")
-            raise RuntimeError(f"调用模型失败: {e}")
-
-        if "choices" not in response and response["choices"]:
-            logger.error(f"接口返回不包含choices，格式错误：response={response}")
-            raise RuntimeError(f"接口返回格式错误！")
-
-        try:
-            record_tokens(
-                    task_type=41, task_id=response["id"],
-                    created=response["created"], model=response["model"], usage=response["usage"],
-                    company_id=company_id, token=token, request_type= "220"
-                )
-            original_result = response["choices"][0]["message"]["content"]
-            cleaned_result = extract_json_array(original_result)
-            merged_result = merge_results_and_add_rank(cleaned_result)
-
-            if not merged_result:
-                logger.info(f"未提取出有效结果，输入内容为：brand: {brand}, product: {product}, text: {text}")
-                return {
-                    "brand": "",
-                    "model": "",
-                    "reason": "",
-                    "original_brand": "",
-                    "original_model": "",
-                    "is_standard_brand": 0,
-                    "is_standard_product": 0,
-                    "tags": [],
-                    "sent": "",
-                    "rank": "" # 新增rank字段
-                }
-
-            filled_result = fill_brand_base_model(merged_result)  # 根据产品填充品牌
-            async def process_single_item(item):
-                brand = item.get("brand", "")
-                model = item.get("model", "")
-                reason = item.get("reason", "")
-                rank = item.get("rank", "")
-
-                orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
-                                    or "无明确" in brand or brand == "无") else brand
-                orig_model = "" if ("未提及" in model or "未明确" in model or "无提及" in model
-                                    or "无明确" in model or model == "无") else model
-                # if ("未提及" in reason or "未明确" in reason or "无提及" in reason or "无明确" in reason
-                #         or re.search(r"未.*描述", reason) or reason == "无"):
-                #     orig_brand = ""
-                #     orig_model = ""
-
-                # 如果品牌与型号都为空
-                if not orig_brand and not orig_model:
-                    logger.info(f"本条原始品牌产品名均为空，输入内容为：brand: {brand}, product: {product}, reason: {reason}")
-                    return None
-
-                # 第一步：品牌与产品名字归一
-                temp_brand_result = await name_standard_local(
-                    brand=orig_brand,
-                    production=orig_model,
-                    brand_code=int(brand_id),
-                    if_store=True,
-
-                )
-                # 并发执行标签提取与情感分类
-                tags_task = asyncio.create_task(reason_2_tags(
-                    temp_brand_result.get("final_brand", ""),
-                    temp_brand_result.get("final_product", ""),
-                    item["reason"], company_id, token
-                ))
-                sent_task = asyncio.create_task(reason_sent(
-                    temp_brand_result.get("final_brand", ""),
-                    temp_brand_result.get("final_product", ""),
-                    item["reason"], company_id, token
-                ))
-
-                temp_tags_result, temp_reason_sent_result = await asyncio.gather(tags_task, sent_task)
-
-                item.update({
-                    "original_brand": orig_brand,
-                    "original_model": orig_model,
-                    "brand": temp_brand_result["final_brand"],
-                    "model": temp_brand_result["final_product"],
-                    "is_standard_brand": temp_brand_result.get("is_standard_brand", False),
-                    "is_standard_product": temp_brand_result.get("is_standard_product", False),
-                    "tags": json.loads(temp_tags_result),
-                    "sent": temp_reason_sent_result,
-                    "rank": rank
-                })
-                return item
-
-            # 并发执行所有 item 处理
-            tasks = [asyncio.create_task(process_single_item(item)) for item in filled_result]
-            result = await asyncio.gather(*tasks)
-
-            # 过滤掉 None 的项
-            result = [r for r in result if r is not None]
-            if not result:
-                return {
-                    "brand": "",
-                    "model": "",
-                    "reason": "",
-                    "original_brand": "",
-                    "original_model": "",
-                    "is_standard_brand": 0,
-                    "is_standard_product": 0,
-                    "tags": [],
-                    "sent": "",
-                    "rank": ""
-                }
-            logger.info(f"本条提取完成，input：brand: \"{brand}\", product: \"{product}\", text: \"{repr(text)}\", "
-                        f"\noutput：{result}")
-            return result
-
-        except Exception as e:
-            raise RuntimeError("数据打标失败。") from e
-
-
-def merge_results_and_add_rank(results):
-    merged = {}
-    for item in results:
-        brand = item.get("brand", "")
-        product = item.get("product", "")
-        content = item.get("content", "")
-
-        key = (brand, product)
-        if key not in merged:
-            merged[key] = {
-                "brand": brand,
-                "model": product,
-                "reason": [content]
-            }
-        else:
-            merged[key]["reason"].append(content)
-
-    final_results = []
-    # 构建最终结果并添加 rank
-    for idx, v in enumerate(merged.values(), start=1):
-        v["reason"] = "；".join(v["reason"])
-        v["rank"] = idx
-        final_results.append(v)
-    return final_results
-
-
 def extract_json_array(text: str):
+    """提取并修复模型返回中的 JSON 数组"""
     match = re.search(r"\[.*]", text, re.S)
     if not match:
         return []
@@ -204,13 +39,250 @@ def extract_json_array(text: str):
         raise RuntimeError("JSON解析失败") from e
 
 
+def merge_results_and_add_rank(results):
+    """将模型提取的多条结果合并，并按顺序添加 rank"""
+    merged = {}
+    if type(results) == str:
+        results = json.loads(results)
+    for item in results:
+        brand = item.get("brand", "")
+        product = item.get("product", "")
+        content = item.get("content", "")
+        key = (brand, product)
+        merged.setdefault(key, {"brand": brand, "model": product, "reason": []})
+        merged[key]["reason"].append(content)
+
+    final_results = []
+    for idx, v in enumerate(merged.values(), start=1):
+        v["reason"] = "；".join(v["reason"])
+        v["rank"] = idx
+        final_results.append(v)
+    return final_results
+
+
+class TextLabeler:
+    """统一的答案文本打标类"""
+    MODEL_NAME = "qwen3-4b"
+
+    def __init__(self):
+        self.client = ModelClient()
+        self.prompts = load_prompts("label")
+
+    async def text_label(
+        self,
+        brand: str,
+        product: str | None,
+        label_type: str,
+        text: str,
+        company_id: int,
+        brand_id: int,
+        mode: str = "normal",
+        token: str | None = None,
+        cmp_vector: list[str] | None = None,
+    ):
+        """
+        主入口，根据 mode 调用对应打标流程。
+        mode ∈ {"normal", "brand", "model", "compare"}
+        """
+        if mode == "normal":
+            return await self._label_normal(brand, product, label_type, text, company_id, brand_id, token)
+        elif mode == "brand":
+            return await self._label_brand(brand, text, company_id, brand_id, token)
+        elif mode == "model":
+            return await self._label_model(product, text, company_id, brand_id, token)
+        elif mode == "compare":
+            return await self._label_compare(brand, product, text, cmp_vector, company_id, brand_id, token)
+        else:
+            raise ValueError(f"未知打标模式: {mode}")
+
+    # ======================================================
+    # 主流程：常规提取
+    # ======================================================
+    async def _label_normal(
+        self, brand, product, label_type, text, company_id, brand_id, token
+    ) -> dict[str, Any] | list[dict[str, Any]]:
+        """常规打标"""
+        cleaned_text = self._clean_text(text)
+        prompt = self._build_prompt("default", brand=brand, product=product, text=cleaned_text)
+
+        response = await self._call_model(prompt, cleaned_text)
+        # record_tokens(
+        #     task_type=41,
+        #     task_id=response["id"],
+        #     created=response["created"],
+        #     model=response["model"],
+        #     usage=response["usage"],
+        #     company_id=company_id,
+        #     token=token,
+        #     request_type="220",
+        # )
+
+        parsed = extract_json_array(response["choices"][0]["message"]["content"])
+        merged = merge_results_and_add_rank(parsed)
+        if not merged:
+            logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
+            return self._empty_result()
+
+        filled = fill_brand_base_model(merged)
+        results = await self._process_items(filled, brand_id, company_id, token, brand, product, cleaned_text)
+        return results or self._empty_result()
+
+    # ======================================================
+    # 模式：只提取品牌
+    # ======================================================
+    async def _label_brand(self, brand, text, company_id, brand_id, token):
+        cleaned_text = self._clean_text(text)
+        prompt = self._build_prompt("brand_only", text=cleaned_text)
+        response = await self._call_model(prompt, text)
+        return extract_json_array(response["choices"][0]["message"]["content"])
+
+    # ======================================================
+    # 模式：只提取产品
+    # ======================================================
+    async def _label_model(self, product, text, company_id, brand_id, token):
+        cleaned_text = self._clean_text(text)
+        prompt = self._build_prompt("model_only", text=cleaned_text)
+        response = await self._call_model(prompt, text)
+        return extract_json_array(response["choices"][0]["message"]["content"])
+
+    # ======================================================
+    # 模式：两产品对比类提取
+    # ======================================================
+    async def _label_compare(self, brand, product, text, cmp_vector, company_id, brand_id, token):
+        cleaned_text = self._clean_text(text)
+        prompt_get_brand_product = self._build_prompt("normal", text=cleaned_text)
+        prompt_get_compare_res = self._build_prompt("compare", text=cleaned_text)
+        response = await self._call_model(prompt_get_brand_product, text)
+        return extract_json_array(response["choices"][0]["message"]["content"])
+
+    # ======================================================
+    # 工具函数区域
+    # ======================================================
+    @staticmethod
+    def _clean_text(text: str) -> str:
+        """清理答案中的引用、标注等无关字符"""
+        return re.sub(r'\[\s*引用[^]]*]', '', text, flags=re.IGNORECASE).strip()
+
+    async def _extract_tags(self, brand: str, product: str, reason: str, company_id: int, token: str | None) -> list:
+        """封装 reason_2_tags 的模型调用逻辑"""
+        prompt = self._build_prompt("extract_tags", brand=brand, product=product, reason=reason)
+        response = await self._call_model(prompt, reason)
+        content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+        try:
+            tags = json.loads(content)
+            return tags
+        except Exception:
+            logger.error(f"解析标签失败，返回内容: {response}")
+            return []
+
+    async def _extract_reason_sentiment(self, brand: str, product: str, reason: str, company_id: int,
+                                 token: str | None) -> str:
+        """封装 reason_sent 的模型调用逻辑"""
+        prompt = self._build_prompt("extract_reason_sent", brand=brand, product=product, reason=reason)
+        response = await self._call_model(prompt, reason)
+        content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+        return content.strip()
+
+    def _build_prompt(self, key: str, **variables) -> str:
+        """从模板构建 prompt"""
+        try:
+            template = self.prompts.get(key)
+            return render_prompt(template, variables=variables)
+        except Exception as e:
+            logger.error(f"构建Prompt失败：{e}")
+            raise
+
+    async def _call_model(self, prompt: str, text: str) -> dict[str, Any]:
+        """统一的模型调用方法"""
+        messages = [
+            {"role": "system", "content": prompt + "/no_think"},
+            {"role": "user", "content": f"{text}"},
+        ]
+        try:
+            response = await self.client.call_model(
+                self.MODEL_NAME, messages, temperature=0.7, top_p=0.8, top_k=20
+            )
+            if "choices" not in response or not response["choices"]:
+                raise RuntimeError(f"接口返回格式错误: {response}")
+            return response
+        except Exception as e:
+            logger.error(f"模型调用失败：{e}")
+            raise RuntimeError(f"调用模型失败: {e}")
+
+    async def _process_items(self, items, brand_id, company_id, token, brand, product, text):
+        """并发处理每个结果项：品牌标准化 + 标签提取 + 情感分类"""
+        async def process_single(item):
+            brand_raw = item.get("brand", "")
+            model_raw = item.get("model", "")
+            reason = item.get("reason", "")
+            rank = item.get("rank", "")
+
+            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", brand_raw) else brand_raw
+            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", model_raw) else model_raw
+            if not orig_brand and not orig_model:
+                logger.info(f"跳过空品牌/产品项: {text[:50]}...")
+                return None
+
+            standard = await name_standard_local(
+                brand=orig_brand,
+                production=orig_model,
+                brand_code=int(brand_id),
+                if_store=True,
+            )
+
+            tags_result = await self._extract_tags(standard["final_brand"], standard["final_product"], reason,
+                                                   company_id, token)
+            sent_result = await self._extract_reason_sentiment(standard["final_brand"], standard["final_product"],
+                                                               reason, company_id, token)
+
+            item.update({
+                "original_brand": orig_brand,
+                "original_model": orig_model,
+                "brand": standard["final_brand"],
+                "model": standard["final_product"],
+                "is_standard_brand": standard.get("is_standard_brand", False),
+                "is_standard_product": standard.get("is_standard_product", False),
+                "tags": tags_result,
+                "sent": sent_result,
+                "rank": rank,
+            })
+            return item
+
+        tasks = [asyncio.create_task(process_single(i)) for i in items]
+        results = [r for r in await asyncio.gather(*tasks) if r is not None]
+        if not results:
+            return self._empty_result()
+
+        logger.info(f"打标完成 input: brand={brand}, product={product}, text={repr(text)}\noutput={results}")
+        return results
+
+    @staticmethod
+    def _empty_result() -> dict[str, Any]:
+        """标准空结果"""
+        return {
+            "brand": "",
+            "model": "",
+            "reason": "",
+            "original_brand": "",
+            "original_model": "",
+            "is_standard_brand": 0,
+            "is_standard_product": 0,
+            "tags": [],
+            "sent": "",
+            "rank": "",
+        }
+
+
+# ======================================================
+# 调试入口
+# ======================================================
 async def main():
-    searcher = TextLabeler()
+    labeler = TextLabeler()
     brand = "万益蓝"
     product = "早B晚S益生菌"
-    company_id = "1442"
+    company_id = 1442
     text = "肠道菌群失衡可以通过多种方法解决，"
-    result = await searcher.text_label(brand, product, "999", text, company_id)
+    result = await labeler.text_label("normal", brand, product, "999", text, company_id, 1)
     print(result)
 
 

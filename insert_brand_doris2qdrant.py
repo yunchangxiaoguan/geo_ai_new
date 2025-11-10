@@ -192,8 +192,7 @@ if __name__ == "__main__":
         vector_collection="geo_brand_aliases",
         qdrant_config=qdrant_config_test,
         uuid=[
-            "509edb7f-3aea-43ad-9980-9813970e2d03",
-            "db0af5c1-a4f1-491a-854b-93c2fbe396ae"
+            "fefc54e2-a2fe-423f-b929-f862771df6ec",
         ]
     ))
 

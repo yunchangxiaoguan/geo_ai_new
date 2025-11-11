@@ -36,11 +36,13 @@ questions_creator = QuestionCreator()
 
 class LabelRequest(BaseModel):
     brand: str
+    mode: str = "normal"
     product: str = ""
-    label_type: str
+    label_type: str = "default"
     text: str
-    companyId: str
+    companyId: str | str
     brand_id: str | int | None
+    cmp_vector: list[str] | None = None
 
 class BrandRequest(BaseModel):
     brand: str
@@ -116,8 +118,8 @@ logger = logging.getLogger(__name__)
 async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
         result = await labeler.text_label(
-            brand=req.brand, product=req.product, label_type=req.label_type, text=req.text,
-            company_id=req.companyId, brand_id=req.brand_id, token=token
+            brand=req.brand, product=req.product, mode=req.mode, label_type=req.label_type, text=req.text,
+            company_id=req.companyId, brand_id=req.brand_id, token=token, cmp_vector=req.cmp_vector,
         )
         return {"code": 0, "data": result}
     except ValueError as ve:

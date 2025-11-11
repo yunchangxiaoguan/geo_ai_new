@@ -33,7 +33,7 @@ def extract_json_array(text: str):
         return []
     try:
         json_str = repair_json(match.group(0))
-        result = [item for item in json.loads(json_str) if item.get("content")]
+        result = json.loads(json_str)
         return result
     except RuntimeError as e:
         raise RuntimeError("JSON解析失败") from e
@@ -74,7 +74,7 @@ class TextLabeler:
         product: str | None,
         label_type: str,
         text: str,
-        company_id: int,
+        company_id: int | str,
         brand_id: int,
         mode: str = "normal",
         token: str | None = None,
@@ -82,14 +82,14 @@ class TextLabeler:
     ):
         """
         主入口，根据 mode 调用对应打标流程。
-        mode ∈ {"normal", "brand", "model", "compare"}
+        mode ∈ {"normal", "brand_only", "model_first", "compare"}
         """
         if mode == "normal":
             return await self._label_normal(brand, product, label_type, text, company_id, brand_id, token)
-        elif mode == "brand":
-            return await self._label_brand(brand, text, company_id, brand_id, token)
-        elif mode == "model":
-            return await self._label_model(product, text, company_id, brand_id, token)
+        elif mode == "brand_only":
+            return await self._label_brand_only(brand, text, company_id, brand_id, token)
+        elif mode == "model_first":
+            return await self._label_model_first(product, text, company_id, brand_id, token)
         elif mode == "compare":
             return await self._label_compare(brand, product, text, cmp_vector, company_id, brand_id, token)
         else:
@@ -116,9 +116,9 @@ class TextLabeler:
         #     token=token,
         #     request_type="220",
         # )
-
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        merged = merge_results_and_add_rank(parsed)
+        cleaned_result = [item for item in parsed if item.get("content")]
+        merged = merge_results_and_add_rank(cleaned_result)
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
             return self._empty_result()
@@ -130,19 +130,25 @@ class TextLabeler:
     # ======================================================
     # 模式：只提取品牌
     # ======================================================
-    async def _label_brand(self, brand, text, company_id, brand_id, token):
+    async def _label_brand_only(self, brand, text, company_id, brand_id, token):
         cleaned_text = self._clean_text(text)
-        prompt = self._build_prompt("brand_only", text=cleaned_text)
-        response = await self._call_model(prompt, text)
-        return extract_json_array(response["choices"][0]["message"]["content"])
+        prompt = self._build_prompt("brand_only", brand=brand)
+        response = await self._call_model(prompt, cleaned_text)
+        parsed = extract_json_array(response["choices"][0]["message"]["content"])
+        merged = merge_results_and_add_rank(parsed)
+        if not merged:
+            logger.info(f"未提取出有效结果，输入内容为：brand={brand}, text={text}")
+            return self._empty_result()
+        results = await self._process_items(merged, brand_id, company_id, token, brand, product="", text=cleaned_text)
+        return results or self._empty_result()
 
     # ======================================================
-    # 模式：只提取产品
+    # 模式：先提取产品
     # ======================================================
-    async def _label_model(self, product, text, company_id, brand_id, token):
+    async def _label_model_first(self, product, text, company_id, brand_id, token):
         cleaned_text = self._clean_text(text)
-        prompt = self._build_prompt("model_only", text=cleaned_text)
-        response = await self._call_model(prompt, text)
+        prompt = self._build_prompt("product_first", text=cleaned_text)
+        response = await self._call_model(prompt, cleaned_text)
         return extract_json_array(response["choices"][0]["message"]["content"])
 
     # ======================================================
@@ -150,10 +156,11 @@ class TextLabeler:
     # ======================================================
     async def _label_compare(self, brand, product, text, cmp_vector, company_id, brand_id, token):
         cleaned_text = self._clean_text(text)
-        prompt_get_brand_product = self._build_prompt("normal", text=cleaned_text)
-        prompt_get_compare_res = self._build_prompt("compare", text=cleaned_text)
-        response = await self._call_model(prompt_get_brand_product, text)
-        return extract_json_array(response["choices"][0]["message"]["content"])
+        prompt = self._build_prompt("compare-1", brand=brand, product=product, text=cleaned_text)
+        response = await self._call_model(prompt, cleaned_text)
+        parsed = extract_json_array(response["choices"][0]["message"]["content"])
+
+        return parsed
 
     # ======================================================
     # 工具函数区域

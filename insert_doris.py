@@ -5,7 +5,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.models import VectorParams, Distance, PayloadSchemaType
 
 
-client = QdrantClient("192.168.67.131", port=6333)
+# client = QdrantClient("192.168.67.131", port=6333)
 
 BRAND_TABLE = "geo_brand_aliases"
 PRODUCT_TABLE = "geo_product_aliases"

@@ -159,8 +159,40 @@ class TextLabeler:
         prompt = self._build_prompt("compare-1", brand=brand, product=product, text=cleaned_text)
         response = await self._call_model(prompt, cleaned_text)
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
+        if not parsed or len(parsed) < 2:
+            logger.info(f"compare 阶段1未提取到有效品牌信息, text={text}")
+            return {
+                "pairs": [],
+                "results": []
+            }
 
-        return parsed
+            # 标准化品牌/产品名，防止后续维度判断时歧义
+        brand_products = [
+            f"{item.get('brand', '')} {item.get('product', '')}".strip() for item in parsed
+        ]
+        logger.info(f"compare 阶段1提取品牌产品对: {brand_products}")
+
+        # --- 阶段二：针对维度判断胜负 ---
+        prompt_stage2 = self._build_prompt(
+            "compare-2",
+            text=cleaned_text,
+            cmp_vector=json.dumps(cmp_vector, ensure_ascii=False),
+            items=json.dumps(brand_products, ensure_ascii=False),
+        )
+        response_stage2 = await self._call_model(prompt_stage2, cleaned_text)
+
+        cmp_results = extract_json_array(response_stage2["choices"][0]["message"]["content"])
+
+        if not cmp_results:
+            logger.info(f"compare 阶段2未提取出维度胜负, text={text}")
+            return {
+                "pairs": parsed,
+                "results": [
+                    {"dimension": dim, "winner": "", "loser": "", "reason": "", "sent": ""}
+                    for dim in cmp_vector
+                ]
+            }
+        return cmp_results
 
     # ======================================================
     # 工具函数区域

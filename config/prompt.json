@@ -65,7 +65,7 @@
     {
       "name": "compare-2",
       "note": "GEO数据打标-比较-提取维度对比结果",
-      "prompt": ""
+      "prompt": "你是一个专业的产品对比分析助手。\n以下是用户提供的对比文本：\n{{ text }}\n\n已识别出以下两款产品：\n{{ items }}\n\n请在以下维度上比较它们并判断哪一方更优：\n{{ cmp_vector }}\n\n输出JSON数组，每个元素格式如下：\n[\n  {\n    \"dimension\": \"外观\",\n    \"winner\": \"奇瑞 瑞虎9\",\n    \"loser\": \"吉利 星越L\",\n    \"reason\": \"瑞虎9外观更年轻运动\"\n  },\n  {\n    \"dimension\": \"动力\",\n    \"winner\": \"吉利 星越L\",\n    \"loser\": \"奇瑞 瑞虎9\",\n    \"reason\": \"星越L动力更强\"\n  }\n]"
     },
     {
       "name": "57",

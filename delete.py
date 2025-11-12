@@ -96,7 +96,7 @@ async def main():
     }
 
     uuids = [
-        "73c39056-db5c-4d66-8fd4-e337bbbf29db",
+        "84bdd31a-3d23-4e37-ad7c-600cece295ca",
     ]
     if not uuids:
         print("没有需要删除的 uuid")

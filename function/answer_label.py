@@ -62,21 +62,28 @@ def merge_results(results):
 
 def add_rank_by_brand_order(results):
     """
-    根据brand出现的先后顺序添加rank；
-    若同一brand多次出现，则保留首次出现的rank。
+    根据 brand 出现的先后顺序添加 rank；
+    若同一 brand 多次出现，则保留首次出现的 rank。
+    空 brand 记为 rank = 0。
     """
     brand_rank = {}
     current_rank = 1
-    ranked_results = []
 
     for item in results:
-        brand = item.get("brand", "")
-        if brand not in brand_rank:
-            brand_rank[brand] = current_rank
+        brand = item.get("brand")
+        if not brand:
+            # 空品牌处理：直接赋0并跳过后续逻辑
+            item["brand_rank"] = 0
+            continue
+
+        # 若未记录该brand，则分配新的rank
+        rank = brand_rank.setdefault(brand, current_rank)
+        if rank == current_rank:
             current_rank += 1
-        item["brand_rank"] = brand_rank[brand]
-        ranked_results.append(item)
-    return ranked_results
+
+        item["brand_rank"] = rank
+
+    return results
 
 
 class TextLabeler:
@@ -350,8 +357,35 @@ async def main():
     product = "早B晚S益生菌"
     company_id = 1442
     text = "肠道菌群失衡可以通过多种方法解决，"
-    result = await labeler.text_label("normal", brand, product, "999", text, company_id, 1)
-    print(result)
+    # result = await labeler.text_label("normal", brand, product, "999", text, company_id, 1)
+    data = [
+        {
+            "brand": "vivo",
+            "model": "Y500 Pro",
+            "reason": "档位首发2亿像素主摄支持OIS防抖及30倍变焦，前置3200万像素，参考价格1799元起；追求极致性价比，如果预算在2000元左右希望体验到超高像素和清晰长焦，是一个非常值得考虑的选择",
+        },
+        {
+            "brand": "",
+            "model": "Find X7 系列",
+            "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布",
+        },
+        {
+            "brand": "小米",
+            "model": "小米15 Ultra",
+            "reason": "预计搭载徕卡影像系统，配备双长焦镜头，主打全焦段覆盖，参考价格暂未公布；热衷远摄与特写，在这方面有很强的实力",
+        },
+        {
+            "brand": "vivo",
+            "model": "vivo X300 Pro",
+            "reason": "预计搭载2亿像素蔡司APO超级长焦，主打超远距离拍摄，参考价格暂未公布；热衷远摄与特写，在这方面有很强的实力",
+        },
+        {
+            "brand": "OPPO",
+            "model": "Find X9 系列",
+            "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布；偏爱人物与街拍，哈苏人像和均衡的多焦段表现会很适合",
+        }
+    ]
+    print(json.dumps(add_rank_by_brand_order(data), ensure_ascii=False))
 
 
 if __name__ == "__main__":

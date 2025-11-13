@@ -143,7 +143,7 @@ class TextLabeler:
             return self._empty_result()
         result_with_rank = add_rank_by_brand_order(merged)
         filled = fill_brand_base_model(result_with_rank)
-        results = await self._process_items(filled, brand_id, company_id, token, brand, product, cleaned_text)
+        results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, token)
         return results or self._empty_result()
 
     # ======================================================

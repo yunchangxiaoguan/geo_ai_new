@@ -179,7 +179,31 @@ if __name__ == "__main__":
         vector_collection="geo_product_aliases",
         qdrant_config=qdrant_config_test,
         uuid=[
-            "00003f50-8659-49e7-8a32-804a301ac10b"
+            "64676cc6-b961-46a9-b1bc-d3736b29f6cd",
+"c7eb8d89-16d0-4b10-a46c-283509f0d897",
+"c9a25e17-1c78-411f-b153-83eee24080ad",
+"eca3b9bb-d704-4aaa-8bbc-c636096cdd04",
+"21321588-662e-4d8e-9e05-49f8cab9c64d",
+"39dc2074-2ad2-4e99-8e07-313bcaaa53e9",
+"503e8b84-1f01-44ee-ad16-558ce5106b5c",
+"b047f34e-9f91-4cf3-9046-648489177114",
+"c19531f5-0f93-45a4-8356-ca873ea14e4e",
+"56ca3f6c-35a0-4c84-8a67-11ed5248de72",
+"f0e5f081-09d3-4c80-bb7c-806874c1eeaf",
+"56ff77b5-43da-4469-8b3c-22dd7e9b18b5",
+"7545d2c1-dcac-4d2a-a312-809f0d0e9aff",
+"8c5fdc43-d961-44cd-965e-9a41c3495c10",
+"abe76a83-c974-43a4-b8fb-6a26d7709701",
+"1af5284e-9d39-4303-b8a8-b1edcaf2f487",
+"505dc148-e886-458c-8186-d691770f034b",
+"8b131158-1fd4-48d9-9c78-89fab6141b71",
+"b4b3fae5-2118-4249-a2b4-d09846a220c9",
+"c62f7812-79f8-4f61-9d03-baed45dd283f",
+"a437fd43-31ee-46ff-ab5c-c62f6be78f7a",
+"3e0fb779-e11b-4bdf-a32c-05508f92fcdb",
+"5b23ae6a-cb30-44ba-b77c-d7fbd4efd27a",
+"7558ec6b-079c-4ff2-8145-6c73c054c90d",
+"e00174dd-a3b2-4502-b4df-c03e82f90c62",
         ]
     ))
 

@@ -79,7 +79,7 @@ class TextLabeler:
                     "is_standard_product": 0,
                     "tags": [],
                     "sent": "",
-                    "rank": "" # 新增rank字段
+                    "brand_rank": "" # 新增rank字段
                 }
 
             filled_result = fill_brand_base_model(merged_result)  # 根据产品填充品牌
@@ -87,7 +87,7 @@ class TextLabeler:
                 brand = item.get("brand", "")
                 model = item.get("model", "")
                 reason = item.get("reason", "")
-                rank = item.get("rank", "")
+                brand_rank = item.get("brand_rank", "")
 
                 orig_brand = "" if ("未提及" in brand or "未明确" in brand or "无提及" in brand
                                     or "无明确" in brand or brand == "无") else brand
@@ -134,7 +134,7 @@ class TextLabeler:
                     "is_standard_product": temp_brand_result.get("is_standard_product", False),
                     "tags": json.loads(temp_tags_result),
                     "sent": temp_reason_sent_result,
-                    "rank": rank
+                    "brand_rank": brand_rank
                 })
                 return item
 
@@ -155,7 +155,7 @@ class TextLabeler:
                     "is_standard_product": 0,
                     "tags": [],
                     "sent": "",
-                    "rank": ""
+                    "brand_rank": ""
                 }
             logger.info(f"本条提取完成，input：brand: \"{brand}\", product: \"{product}\", text: \"{repr(text)}\", "
                         f"\noutput：{result}")
@@ -194,7 +194,7 @@ def merge_results_and_add_rank(results):
         if brand not in brand_rank:
             brand_rank[brand] = current_rank
             current_rank += 1
-        item["rank"] = brand_rank[brand]
+        item["brand_rank"] = brand_rank[brand]
         ranked_results.append(item)
     return ranked_results
 

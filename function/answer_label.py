@@ -129,9 +129,10 @@ class TextLabeler:
     ) -> dict[str, Any] | list[dict[str, Any]]:
         """常规打标"""
         cleaned_text = self._clean_text(text)
+        input_text = f"给定文本：\n{cleaned_text}"
         prompt = self._build_prompt("default", brand=brand, product=product, text=cleaned_text)
 
-        response = await self._call_model(prompt, cleaned_text, company_id, token)
+        response = await self._call_model(prompt, input_text, company_id, token)
         # record_tokens(
         #     task_type=41,
         #     task_id=response["id"],

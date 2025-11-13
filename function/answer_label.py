@@ -283,7 +283,7 @@ class TextLabeler:
             brand_raw = item.get("brand", "")
             model_raw = item.get("model", "")
             reason = item.get("reason", "")
-            rank = item.get("rank", "")
+            brand_rank = item.get("brand_rank", "")
 
             orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", brand_raw) else brand_raw
             orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", model_raw) else model_raw
@@ -312,7 +312,7 @@ class TextLabeler:
                 "is_standard_product": standard.get("is_standard_product", False),
                 "tags": tags_result,
                 "sent": sent_result,
-                "rank": rank,
+                "brand_rank": brand_rank,
             })
             return item
 
@@ -337,7 +337,7 @@ class TextLabeler:
             "is_standard_product": 0,
             "tags": [],
             "sent": "",
-            "rank": "",
+            "brand_rank": "",
         }
 
 

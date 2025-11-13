@@ -265,7 +265,7 @@ class TextLabeler:
         ]
         try:
             response = await self.client.call_model(
-                self.MODEL_NAME, messages, temperature=0.7, top_p=0.8, top_k=20
+                self.MODEL_NAME, messages, temperature=0.3,
             )
             if "choices" not in response or not response["choices"]:
                 raise RuntimeError(f"接口返回格式错误: {response}")
@@ -370,7 +370,7 @@ async def main():
             "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布",
         },
         {
-            "brand": "小米",
+            "brand": "",
             "model": "小米15 Ultra",
             "reason": "预计搭载徕卡影像系统，配备双长焦镜头，主打全焦段覆盖，参考价格暂未公布；热衷远摄与特写，在这方面有很强的实力",
         },

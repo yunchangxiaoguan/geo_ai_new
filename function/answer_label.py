@@ -167,28 +167,36 @@ class TextLabeler:
 
 def merge_results_and_add_rank(results):
     merged = {}
+    if isinstance(results, str):
+        results = json.loads(results)
+
     for item in results:
         brand = item.get("brand", "")
         product = item.get("product", "")
         content = item.get("content", "")
-
         key = (brand, product)
-        if key not in merged:
-            merged[key] = {
-                "brand": brand,
-                "model": product,
-                "reason": [content]
-            }
-        else:
-            merged[key]["reason"].append(content)
+        merged.setdefault(key, {"brand": brand, "model": product, "reason": []})
+        merged[key]["reason"].append(content)
 
-    final_results = []
-    # 构建最终结果并添加 rank
-    for idx, v in enumerate(merged.values(), start=1):
+    # 合并后的结果转为列表，并拼接reason
+    merged_results = []
+    for v in merged.values():
         v["reason"] = "；".join(v["reason"])
-        v["rank"] = idx
-        final_results.append(v)
-    return final_results
+        merged_results.append(v)
+
+    # 增加品牌排排名
+    brand_rank = {}
+    current_rank = 1
+    ranked_results = []
+
+    for item in merged_results:
+        brand = item.get("brand", "")
+        if brand not in brand_rank:
+            brand_rank[brand] = current_rank
+            current_rank += 1
+        item["rank"] = brand_rank[brand]
+        ranked_results.append(item)
+    return ranked_results
 
 
 def extract_json_array(text: str):

@@ -79,7 +79,7 @@ class TextLabeler:
                     "is_standard_product": 0,
                     "tags": [],
                     "sent": "",
-                    "brand_rank": "" # 新增rank字段
+                    "brand_rank": "" # 新增品牌rank字段
                 }
 
             filled_result = fill_brand_base_model(merged_result)  # 根据产品填充品牌

@@ -39,11 +39,12 @@ def extract_json_array(text: str):
         raise RuntimeError("JSON解析失败") from e
 
 
-def merge_results_and_add_rank(results):
+def merge_results(results):
     """将模型提取的多条结果合并，并按顺序添加 rank"""
     merged = {}
-    if type(results) == str:
+    if isinstance(results, str):
         results = json.loads(results)
+
     for item in results:
         brand = item.get("brand", "")
         product = item.get("product", "")
@@ -53,11 +54,29 @@ def merge_results_and_add_rank(results):
         merged[key]["reason"].append(content)
 
     final_results = []
-    for idx, v in enumerate(merged.values(), start=1):
+    for v in merged.values():
         v["reason"] = "；".join(v["reason"])
-        v["rank"] = idx
         final_results.append(v)
     return final_results
+
+
+def add_rank_by_brand_order(results):
+    """
+    根据brand出现的先后顺序添加rank；
+    若同一brand多次出现，则保留首次出现的rank。
+    """
+    brand_rank = {}
+    current_rank = 1
+    ranked_results = []
+
+    for item in results:
+        brand = item.get("brand", "")
+        if brand not in brand_rank:
+            brand_rank[brand] = current_rank
+            current_rank += 1
+        item["brand_rank"] = brand_rank[brand]
+        ranked_results.append(item)
+    return ranked_results
 
 
 class TextLabeler:
@@ -118,12 +137,12 @@ class TextLabeler:
         # )
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
         cleaned_result = [item for item in parsed if item.get("content")]
-        merged = merge_results_and_add_rank(cleaned_result)
+        merged = merge_results(cleaned_result)
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
             return self._empty_result()
-
-        filled = fill_brand_base_model(merged)
+        result_with_rank = add_rank_by_brand_order(merged)
+        filled = fill_brand_base_model(result_with_rank)
         results = await self._process_items(filled, brand_id, company_id, token, brand, product, cleaned_text)
         return results or self._empty_result()
 
@@ -135,7 +154,7 @@ class TextLabeler:
         prompt = self._build_prompt("brand_only", brand=brand)
         response = await self._call_model(prompt, cleaned_text, company_id, token)
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        merged = merge_results_and_add_rank(parsed)
+        merged = merge_results(parsed)
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, text={text}")
             return self._empty_result()

@@ -46,6 +46,11 @@
       "url": "http://172.18.2.16:10001/v1/chat/completions",
       "model": "/models/Qwen3-4B-AWQ"
     },
+    "qwen3-8b": {
+      "api_key": "",
+      "url": "http://172.18.2.16:10001/v1/chat/completions",
+      "model": "/models/Qwen3-8B-AWQ"
+    },
     "doubao-1.5-pro": {
       "api_key": "13057f3d-a85e-4b4e-9686-91de721dc99c",
       "url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",

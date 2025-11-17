@@ -70,7 +70,7 @@ async def log_failed_record(file, record: dict):
         await f.write(json.dumps(record_with_time, ensure_ascii=False) + "\n")
 
 
-async def name_standard_local(brand: str, production: str, brand_threshold: float = 0.9,
+async def name_standard_local(brand: str, production: str = "", brand_threshold: float = 0.9,
                               production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
                               limit: int = 3, brand_code: int = 0, ):
     # 初始化

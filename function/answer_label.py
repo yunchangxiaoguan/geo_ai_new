@@ -10,20 +10,20 @@ from utils.logger import AppLogger
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
 from utils.normalize_all import fill_brand_base_model
-from utils.prompt_loader import load_prompts
+from utils.prompt_loader import load_prompts, render_prompt
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
 
 logger = AppLogger("answer_label")
 
 
-def render_prompt(template_str: str, variables: dict) -> str:
-    """模板渲染"""
-    try:
-        template = Template(template_str)
-        return template.render(**variables)
-    except Exception as e:
-        raise ValueError(f"Prompt 渲染失败：{e}")
+# def render_prompt(template_str: str, variables: dict) -> str:
+#     """模板渲染"""
+#     try:
+#         template = Template(template_str)
+#         return template.render(**variables)
+#     except Exception as e:
+#         raise ValueError(f"Prompt 渲染失败：{e}")
 
 
 def extract_json_array(text: str):

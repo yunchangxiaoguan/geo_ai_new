@@ -88,7 +88,7 @@ def add_rank_by_brand_order(results):
 
 class TextLabeler:
     """统一的答案文本打标类"""
-    MODEL_NAME = "doubao-1.5-pro"
+    MODEL_NAME = "qwen3-8b"
 
     def __init__(self):
         self.client = ModelClient()
@@ -266,7 +266,7 @@ class TextLabeler:
         ]
         try:
             response = await self.client.call_model(
-                self.MODEL_NAME, messages, temperature=0.3,
+                self.MODEL_NAME, messages, temperature=0.7, top_k=20, top_p=0.8
             )
             if "choices" not in response or not response["choices"]:
                 raise RuntimeError(f"接口返回格式错误: {response}")

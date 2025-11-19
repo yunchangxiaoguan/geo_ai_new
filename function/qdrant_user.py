@@ -33,7 +33,6 @@ client = AsyncQdrantClient(
 
 BRAND_COLLECTION_NAME = "geo_brand_aliases"
 PRODUCT_COLLECTION_NAME = "geo_product_aliases"
-BRANDS_VECTORS_COLLECTION = get_brand_vectors_collection()   # 未入库的品牌向量
 
 
 async def qdt_search_similar_brands(brand_name, if_one_brand) -> list:
@@ -43,7 +42,8 @@ async def qdt_search_similar_brands(brand_name, if_one_brand) -> list:
         score_threshold = 0.9
         limit = 1
     else:
-        collection_name = BRANDS_VECTORS_COLLECTION
+        brand_vectors_collection = get_brand_vectors_collection()  # 未入库的品牌向量
+        collection_name = brand_vectors_collection
         key = "key"
         score_threshold = 0.8
         limit = 100

@@ -137,7 +137,7 @@ async def insert_vectors_from_doris(
                     "brand_name": row['brand_name'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "brand_id": row['standard_brand_id'],
+                    "brand_code": row['standard_brand_id'],
                     "standard_id": row['standard_product_id'],
                 }
             )

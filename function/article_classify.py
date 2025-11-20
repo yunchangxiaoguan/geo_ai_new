@@ -30,18 +30,23 @@ async def article_classify(title: str, summary: str, company_id: str, token: Opt
             #     created=response["created"], model=response["model"], usage=response["usage"],
             #     company_id=company_id, token=token, request_type="500"
             # )
-            result = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-            print(result)
-            if result not in ["排行榜", "体验分享", "测评比较", "攻略指南", "商业分析", "消费投诉", "品牌宣发", "产品详解", "百科词条"]:
-                result = "其他"
-            return result
+            article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+            print(article_type)
+            if article_type not in ["排行榜", "体验分享", "测评比较", "攻略指南", "商业分析", "消费投诉", "品牌宣发", "产品详解", "百科词条"]:
+                article_type = "其他"
+
+            brand_result = await _article_brand_extract(title, summary, article_type, company_id)
+            return {
+                "type": article_type,
+                "brand": brand_result
+            }
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
         # return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
         raise RuntimeError('文章分类失败') from e
 
 
-async def article_brand_extract(
+async def _article_brand_extract(
         title: str, summary: str, article_type: str, company_id: str, token: Optional[str] = None
 ):
     article_type_map = {
@@ -72,8 +77,11 @@ async def article_brand_extract(
             #     company_id=company_id, token=token, request_type="500"
             # )
             result = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-            standardized_result = await name_standard_local(result)
-            final_result = standardized_result.get("final_brand", "")
+            if result:
+                standardized_result = await name_standard_local(result)
+                final_result = standardized_result.get("final_brand", "")
+            else:
+                final_result = ""
             return final_result
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
@@ -780,8 +788,8 @@ SaaS服务全场景+八大增长模式，用友YonSuite构筑SaaS第一竞争力
 勒索病毒规模攻击用友畅捷通用户，中毒终端超2000台仍在上升"""
     company_id = "1442"
     result = await article_classify(title, summary, company_id)
-    result2 = await article_brand_extract(title, summary, result, company_id)
-    print(result, result2)
+    # result2 = await article_brand_extract(title, summary, result, company_id)
+    print(result)
 
 if __name__ == "__main__":
     asyncio.run(main())

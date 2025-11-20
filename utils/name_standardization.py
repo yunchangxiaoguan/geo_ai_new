@@ -75,7 +75,9 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
                               limit: int = 3, brand_code: int = 0, ):
     # 初始化
     final_brand = brand or ""
+    standard_brand_id = ""
     final_production = production or ""
+    standard_product_id = ""
     confidence_brand = 0
     confidence_product = 0
     brand_top_res, production_top_res = [], []
@@ -89,6 +91,8 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
             "product_top_results": [],
             "is_standard_brand": 0,
             "is_standard_product": 0,
+            "standard_brand_id": "",
+            "standard_product_id": "",
             "confidence_brand": 0,
             "confidence_product": 0
         }
@@ -96,8 +100,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(brand_vector, collection="geo_brand_aliases", top_k=limit,
                                                          threshold=brand_threshold, brand_code=brand_code)
-    print(brand_top_res)
-
     if not brand_top_res:
         if log_failed:
             await log_failed_record(BRAND_LOG_FILE, {"type": "brand", "input_brand": brand, "top_results": []})
@@ -118,6 +120,7 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 
     if brand_passed:
         final_brand = brand_top_res[0]["payload"]["standard_name"]
+        standard_brand_id = brand_top_res[0]["payload"]["standard_id"]
 
         # ================= 产品名标准化 =================
         if production:
@@ -126,10 +129,10 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
             production_top_res = await compute_similarity_from_qdrant(production_vector,
                                                                             collection="geo_product_aliases",
                                                                             top_k=limit, threshold=production_threshold,
-                                                                            brand_code=brand_code)
-
+                                                                            brand_code=standard_brand_id)
             if production_top_res and production_top_res[0]["score"] >= production_threshold:
                 final_production = production_top_res[0]["payload"]["standard_name"]
+                standard_product_id = production_top_res[0]["payload"]["standard_id"]
                 confidence_product = production_top_res[0]["score"]
             else:
                 confidence_product = 0
@@ -158,6 +161,8 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         "product_top_results": [i["payload"]["standard_name"] for i in production_top_res[:3]],
         "is_standard_brand": int(confidence_brand >= brand_threshold),
         "is_standard_product": int(confidence_product >= production_threshold),
+        "standard_brand_id": standard_brand_id,
+        "standard_product_id": standard_product_id,
         "confidence_brand": confidence_brand,
         "confidence_product": confidence_product,
     }
@@ -167,6 +172,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 if __name__ == "__main__":
     brand_code = 0
     result = asyncio.run(name_standard_local(
-        "北京天安门22", "益生菌卫生巾",
+        "华为", "Mate 70 Pro+",
         brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

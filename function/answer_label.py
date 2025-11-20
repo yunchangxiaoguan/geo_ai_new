@@ -318,6 +318,8 @@ class TextLabeler:
                 "model": standard["final_product"],
                 "is_standard_brand": standard.get("is_standard_brand", False),
                 "is_standard_product": standard.get("is_standard_product", False),
+                "standard_brand_id": standard.get("standard_brand_id", ""),
+                "standard_product_id": standard.get("standard_product_id", ""),
                 "tags": tags_result,
                 "sent": sent_result,
                 "brand_rank": brand_rank,

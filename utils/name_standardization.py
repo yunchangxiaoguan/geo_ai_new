@@ -94,13 +94,9 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         }
 
     brand_vector = await get_text_embedding(normalize_text(brand))
-    brand_top_res = await compute_similarity_from_qdrant(
-        brand_vector,
-        threshold=brand_threshold,
-        collection="geo_brand_aliases",
-        top_k=limit,
-        brand_code=brand_code,
-    )
+    brand_top_res = await compute_similarity_from_qdrant(brand_vector, collection="geo_brand_aliases", top_k=limit,
+                                                         threshold=brand_threshold, brand_code=brand_code)
+    print(brand_top_res)
 
     if not brand_top_res:
         if log_failed:
@@ -127,13 +123,10 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         if production:
             production_norm = f"{normalize_text(final_brand)} {normalize_text(production)}".strip()
             production_vector = await get_text_embedding(production_norm)
-            production_top_res = await compute_similarity_from_qdrant(
-                production_vector,
-                threshold= production_threshold,
-                collection="geo_product_aliases",
-                top_k=limit,
-                brand_code=brand_code,
-            )
+            production_top_res = await compute_similarity_from_qdrant(production_vector,
+                                                                            collection="geo_product_aliases",
+                                                                            top_k=limit, threshold=production_threshold,
+                                                                            brand_code=brand_code)
 
             if production_top_res and production_top_res[0]["score"] >= production_threshold:
                 final_production = production_top_res[0]["payload"]["standard_name"]

@@ -270,16 +270,16 @@ class TextLabeler:
             )
             if "choices" not in response or not response["choices"]:
                 raise RuntimeError(f"接口返回格式错误: {response}")
-            record_tokens(
-                task_type=41,
-                task_id=response["id"],
-                created=response["created"],
-                model=response["model"],
-                usage=response["usage"],
-                company_id=company_id,
-                token=token,
-                request_type="220",
-            )
+            # record_tokens(
+            #     task_type=41,
+            #     task_id=response["id"],
+            #     created=response["created"],
+            #     model=response["model"],
+            #     usage=response["usage"],
+            #     company_id=company_id,
+            #     token=token,
+            #     request_type="220",
+            # )
             return response
         except Exception as e:
             logger.error(f"模型调用失败：{e}")

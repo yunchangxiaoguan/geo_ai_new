@@ -50,7 +50,7 @@ async def delete_vectors_by_brand_uuids(qdrant_config, uuids):
     delete_filter = rest.Filter(
         must=[
             rest.FieldCondition(
-                key="brand_id",
+                key="aliases_id",
                 match=rest.MatchAny(any=uuids)
             )
         ]
@@ -72,7 +72,7 @@ async def delete_vectors_by_product_uuids(qdrant_config, uuids):
     delete_filter = rest.Filter(
         must=[
             rest.FieldCondition(
-                key="product_id",
+                key="aliases_id",
                 match=rest.MatchAny(any=uuids)
             )
         ]

@@ -13,7 +13,7 @@ url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 # 初始化 Qdrant 异步客户端
 client = AsyncQdrantClient(
     # url=QDRANT_CONFIG["host"],
-    url = "192.168.67.191",
+    url = "192.168.67.131",
     port=QDRANT_CONFIG["port"],
 )
 
@@ -59,14 +59,14 @@ async def compute_similarity_from_qdrant(
     collection: str,
     top_k: int = 3,
     threshold: float = 0.0,
-    brand_code: int = 0,
+    brand_code: str | int = 0,
 ):
     """
     在 qdrant 中查询最相似的向量
     优先查询 brand_code = 指定值，如果无结果则 fallback 到 brand_code = 0
     """
 
-    async def _search_with_brand(b_code: int):
+    async def _search_with_brand_id(b_code: int):
         score_threshold = 0 if b_code == 0 else threshold
 
         query_filter = models.Filter(
@@ -90,13 +90,13 @@ async def compute_similarity_from_qdrant(
     results = []
     # Step 1: 先查指定 brand_code
     if brand_code != 0:
-        results = await _search_with_brand(brand_code)
+        results = await _search_with_brand_id(brand_code)
         # Step 2: 如果没查到结果，再查 brand_code=0
         if not results:
-            results = await _search_with_brand(0)
+            results = await _search_with_brand_id(0)
 
     else:
-        results = await _search_with_brand(0)
+        results = await _search_with_brand_id(0)
 
     formatted = [
         {

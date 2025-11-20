@@ -1,19 +1,16 @@
 import asyncio
-import os
-import json
 import pymysql
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import PointStruct
-from utils.get_vector import get_text_embedding
 from utils.name_standardization import normalize_text
 from typing import List, Union
-from insert_brand_doris2qdrant import  save_checkpoint, load_checkpoint, generate_embedding
+from insert_brand_doris2qdrant import save_checkpoint, load_checkpoint, generate_embedding
 
 # -----------------------------
 # 配置
 # -----------------------------
 CHECKPOINT_FILE = "last_pd_uuid_checkpoint.json"
-BATCH_SIZE = 50
+BATCH_SIZE = 100
 MAX_CONCURRENCY = 25  # 同时生成向量数量
 
 # -----------------------------
@@ -43,7 +40,8 @@ async def insert_vectors_from_doris(
     client = QdrantClient(
         host=qdrant_config.get('host', 'localhost'),
         port=qdrant_config.get('port', 6333),
-        api_key=qdrant_config.get('api_key', None)
+        api_key=qdrant_config.get('api_key', None),
+        timeout=10
     )
 
     semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
@@ -59,7 +57,7 @@ async def insert_vectors_from_doris(
 
         for single_uuid in uuid_list:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
                 FROM {table_name}
                 WHERE uuid = %s
             """
@@ -81,7 +79,8 @@ async def insert_vectors_from_doris(
                     "brand_name": row['brand_name'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "brand_code": row['brand_id'],
+                    "standard_brand_id": row['standard_brand_id'],
+                    "standard_id": row['standard_product_id'],
                 }
             )
             loop = asyncio.get_running_loop()
@@ -99,17 +98,18 @@ async def insert_vectors_from_doris(
     while True:
         if last_uuid:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
                 FROM {table_name}
-                WHERE uuid > %s
+                WHERE is_active = 1 AND uuid > %s
                 ORDER BY uuid
                 LIMIT %s
             """
             params = (last_uuid, batch_size)
         else:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
                 FROM {table_name}
+                WHERE is_active = 1
                 ORDER BY uuid
                 LIMIT %s
             """
@@ -133,12 +133,13 @@ async def insert_vectors_from_doris(
                 id=row['uuid'],
                 vector=vec,
                 payload={
-                    "product_id": row['uuid'],
+                    "aliases_id": row['uuid'],
                     "brand_name": row['brand_name'],
                     "aliases": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "brand_code": row['brand_id'],
-                },
+                    "brand_id": row['standard_brand_id'],
+                    "standard_id": row['standard_product_id'],
+                }
             )
             for row, vec in zip(rows, embeddings)
         ]
@@ -164,29 +165,29 @@ if __name__ == "__main__":
         "port": 9030,
         "user": "bfd_bmf_test",
         "password": "bfd_ibg_mf@168",
-        "database": "bfd_geo_data_v1"
+        "database": "mf_data_product_test"   ## "bfd_geo_data_v1"
     }
 
     qdrant_config_test = {
-        "host": "192.168.67.191",
+        "host": "192.168.67.131",
         "port": 6333
     }
 
     # 多条插入
-    asyncio.run(insert_vectors_from_doris(
-        doris_config_test,
-        table_name="geo_product_aliases",
-        vector_collection="geo_product_aliases",
-        qdrant_config=qdrant_config_test,
-        uuid=[
-            "64676cc6-b961-46a9-b1bc-d3736b29f6cd",
-        ]
-    ))
-
-    # 全量插入
     # asyncio.run(insert_vectors_from_doris(
     #     doris_config_test,
     #     table_name="geo_product_aliases",
     #     vector_collection="geo_product_aliases",
-    #     qdrant_config=qdrant_config_test
+    #     qdrant_config=qdrant_config_test,
+    #     uuid=[
+    #         "64676cc6-b961-46a9-b1bc-d3736b29f6cd",
+    #     ]
     # ))
+
+    # 全量插入
+    asyncio.run(insert_vectors_from_doris(
+        doris_config_test,
+        table_name="geo_product_aliases",
+        vector_collection="geo_product_aliases",
+        qdrant_config=qdrant_config_test
+    ))

@@ -57,14 +57,24 @@
       "prompt": "### 任务\n对给定的文本进行结构化提取，提取对象需要和我给的例子是同行业和同样的颗粒度。\n\n### 例子：\n{\"brand\": \"{{ brand }}\"}\n\n\n### 以JSON数组形式输出：\n[\n  {\"brand\": \"品牌1\", \"content\": \"品牌1提及内容\"},\n  {\"brand\": \"品牌2\", \"content\": \"品牌2提及内容\"}\n]\n\n## 输出规则（强制约束）：\n- 所有 brand 必须在文本中出现；\n- 严禁生成、补全或推测未在原文中出现的信息。"
     },
     {
-      "name": "compare-1",
+      "name": "compare-extract",
       "note": "GEO数据打标-比较-提取品牌和产品",
       "prompt": "### 任务\n对给定的文本进行结构化提取，提取文本中作比较的两个品牌和对应产品。\n\n### 以JSON数组形式输出：\n[\n  {\"brand\": \"品牌名A\", \"product\": \"品牌A的产品名\"},\n  {\"brand\": \"品牌名B\", \"product\": \"品牌B的产品名\"}\n]\n\n## 输出规则（强制约束）：\n- 所有 brand 必须在文本中出现；\n- 严禁生成、补全或推测未在原文中出现的信息。"
     },
     {
-      "name": "compare-2",
+      "name": "compare-by_dimensions",
       "note": "GEO数据打标-比较-提取维度对比结果",
-      "prompt": "你是一个专业的产品对比分析助手。\n以下是用户提供的对比文本：\n{{ text }}\n\n已识别出以下两款产品：\n{{ items }}\n\n请在以下维度上比较它们并判断哪一方更优：\n{{ cmp_vector }}\n\n输出JSON数组，每个元素格式如下：\n[\n  {\n    \"dimension\": \"外观\",\n    \"winner\": \"奇瑞 瑞虎9\",\n    \"loser\": \"吉利 星越L\",\n    \"reason\": \"瑞虎9外观更年轻运动\"\n  },\n  {\n    \"dimension\": \"动力\",\n    \"winner\": \"吉利 星越L\",\n    \"loser\": \"奇瑞 瑞虎9\",\n    \"reason\": \"星越L动力更强\"\n  }\n]"
+      "prompt": "## 任务\n已知{\"brand_a\": \"{{ brand_a }}\", \"brand_b\": \"{{ brand_b }}\"}\n分析出文本中对于 brand_a 与 brand_b 在“{{ cmp_dimension }}”维度下的对比结果。\n\n## 胜负规则\n- 有明显胜负的，胜方分数为1，败方分数为0；\n- 无明显胜负倾向的，双方分数均为1；\n- 文本中没有关于该维度的比较，双方分数均为0。\n\n## 输出\n输出JSON数组，每个元素格式如下：\n[{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n},\n{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n}]\n\n## 要求\n- 最后的结果除json数组外，禁止输出其他额外内容；\n- 实事求是，禁止联想。\n"
+    },
+    {
+      "name": "check_extract",
+      "note": "GEO数据打标-检查提取品牌是否正确",
+      "prompt": "### 任务\n\n判断问答内容中是否提及{{ brand }} {{ product }} 。\n\n若被提及，输出： “是”；\n若没有提及，输出： “否”。\n\n### 要求\n- 不得进行主观推测，不得生成不存在的信息；\n- 你只能输出是/否两个字中的一个，禁止输出其他多余信息。"
+    },
+    {
+      "name": "check_extract_no_use",
+      "note": "GEO数据打标-检查提取品牌是否正确-还未使用",
+      "prompt": "### 任务\n\n判断问答内容中是否提及 {\"brand\": {{ brand }}, \"product\": \"{{ product }}\"}。若被提及，请提取**回答**里与 {{ brand }} {{ product }} 相关的文字内容。\n\n### 输出格式\n#### 若有提及：\n{\n  \"brand\": \"{{ brand }}\",\n  \"product\": \"{{ product }}\",\n  \"content\": \"\"  // 提及到的相关内容，可为空\n}\n#### 若有提及：\n{\n  \"brand\": \"\",\n  \"product\": \"\",\n  \"content\": \"\"\n}\n\n### 要求\n- 不得进行主观推测，不得生成不存在的信息。\n- 若仅出现品牌或产品名称，但无实质内容，可将 content 留空。\n- 输出必须为规定的json格式，不得输出其他额外内容。"
     },
     {
       "name": "57",

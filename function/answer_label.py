@@ -144,15 +144,15 @@ class TextLabeler:
         #     request_type="220",
         # )
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        cleaned_result = [item for item in parsed if item.get("content")]
-        merged = merge_results(cleaned_result)
+        # cleaned_result = [item for item in parsed if item.get("content")]
+        merged = merge_results(parsed)
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
-            return self._empty_result()
+            return self._normal_empty_result()
         result_with_rank = add_rank_by_brand_order(merged)
         filled = fill_brand_base_model(result_with_rank)
         results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, token)
-        return results or self._empty_result()
+        return results or self._normal_empty_result()
 
     # ======================================================
     # 模式：只提取品牌
@@ -165,9 +165,9 @@ class TextLabeler:
         merged = merge_results(parsed)
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, text={text}")
-            return self._empty_result()
+            return self._normal_empty_result()
         results = await self._process_items(merged, brand_id, company_id, token, brand, product="", text=cleaned_text)
-        return results or self._empty_result()
+        return results or self._normal_empty_result()
 
     # ======================================================
     # 模式：先提取产品
@@ -181,12 +181,12 @@ class TextLabeler:
     # ======================================================
     # 模式：两产品对比类提取
     # ======================================================
-    async def _label_compare(self, brand, product, text, cmp_vector, company_id, brand_id, token: str | None):
+    async def _label_compare(self, brand, product, text, cmp_dimensions, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
-        prompt = self._build_prompt("compare-1", brand=brand, product=product, text=cleaned_text)
+        prompt = self._build_prompt("compare-extract", brand=brand, product=product, text=cleaned_text)
         response = await self._call_model(prompt, cleaned_text, company_id, token)
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        if not parsed or len(parsed) < 2:
+        if not parsed or len(parsed) != 2:
             logger.info(f"compare 阶段1未提取到有效品牌信息, text={text}")
             return {
                 "pairs": [],
@@ -194,18 +194,14 @@ class TextLabeler:
             }
 
             # 标准化品牌/产品名，防止后续维度判断时歧义
-        brand_products = [
-            f"{item.get('brand', '')} {item.get('product', '')}".strip() for item in parsed
-        ]
-        logger.info(f"compare 阶段1提取品牌产品对: {brand_products}")
+        brand_a =  parsed[0]["brand"]
+        brand_b = parsed[1]["brand"]
 
         # --- 阶段二：针对维度判断胜负 ---
         prompt_stage2 = self._build_prompt(
-            "compare-2",
-            text=cleaned_text,
-            cmp_vector=json.dumps(cmp_vector, ensure_ascii=False),
-            items=json.dumps(brand_products, ensure_ascii=False),
-        )
+            "compare-by_dimensions",
+            {"brand_a": brand_a, "brand_b": brand_b, "cmp_dimensions": cmp_dimensions})
+
         response_stage2 = await self._call_model(prompt_stage2, cleaned_text, company_id, token)
 
         cmp_results = extract_json_array(response_stage2["choices"][0]["message"]["content"])
@@ -213,13 +209,19 @@ class TextLabeler:
         if not cmp_results:
             logger.info(f"compare 阶段2未提取出维度胜负, text={text}")
             return {
-                "pairs": parsed,
+                "brand_a": brand_a,
+                "brand_b": brand_b,
                 "results": [
-                    {"dimension": dim, "winner": "", "loser": "", "reason": "", "sent": ""}
-                    for dim in cmp_vector
+                    {"dimension": dim, "a_score": "0", "b_score": "0", "reason": ""}
+                    for dim in cmp_dimensions
                 ]
             }
-        return cmp_results
+        final_results = {
+            "brand_a": brand_a,
+            "brand_b": brand_b,
+            "results": cmp_results
+        }
+        return final_results
 
     # ======================================================
     # 工具函数区域
@@ -237,9 +239,10 @@ class TextLabeler:
         try:
             tags = json.loads(content)
             return tags
-        except Exception:
-            logger.error(f"解析标签失败，返回内容: {response}")
+        except Exception as e:
+            logger.error(f"提取标签失败，返回内容, from {e}")
             return []
+
 
     async def _extract_reason_sentiment(self, brand: str, product: str, reason: str, company_id: int,
                                  token: str | None) -> str:
@@ -248,6 +251,38 @@ class TextLabeler:
         response = await self._call_model(prompt, reason, company_id, token)
         content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
         return content.strip()
+
+
+    async def _check_extract_brand_product(self, brand, product, text, company_id):
+        """
+        返回 (clean_brand, clean_product)
+        若最终判定“未提及”，则两个返回值均为空字符串
+        """
+        def normalize(value: str) -> str:
+            if not value:
+                return ""
+            if re.search(r"(未提及|未明确|无提及|无明确|^无$)", value):
+                return ""
+            return value
+
+        clean_brand = normalize(brand)
+        clean_product = normalize(product)
+
+        if not clean_brand and not clean_product:
+            return "", ""
+
+        prompts = load_prompts("label")
+        prompt = render_prompt(prompts.get("check_extract"), {"brand": brand, "product": product})
+        response = await self._call_model(prompt, text, company_id, token=None)
+        content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+
+        is_mentioned = str(content).strip() == "是"
+
+        if not is_mentioned:
+            return "", ""
+
+        # 最终返回清洗后的品牌/产品
+        return clean_brand, clean_product
 
     def _build_prompt(self, key: str, **variables) -> str:
         """从模板构建 prompt"""
@@ -287,14 +322,17 @@ class TextLabeler:
 
     async def _process_items(self, items, brand_id, company_id, brand, product, text, token: str | None):
         """并发处理每个结果项：品牌标准化 + 标签提取 + 情感分类"""
+
         async def process_single(item):
             brand_raw = item.get("brand", "")
             model_raw = item.get("model", "")
             reason = item.get("reason", "")
             brand_rank = item.get("brand_rank", "")
 
-            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", brand_raw) else brand_raw
-            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", model_raw) else model_raw
+            orig_brand, orig_model = await self._check_extract_brand_product(
+                brand_raw, model_raw, text, company_id
+            )
+
             if not orig_brand and not orig_model:
                 logger.info(f"跳过空品牌/产品项: {text[:50]}...")
                 return None
@@ -328,14 +366,14 @@ class TextLabeler:
 
         tasks = [asyncio.create_task(process_single(i)) for i in items]
         results = [r for r in await asyncio.gather(*tasks) if r is not None]
+        results = add_rank_by_brand_order(results) # 最后再次排序，防止中间有清洗时导致排序断裂
         if not results:
-            return self._empty_result()
-
+            return self._normal_empty_result()
         logger.info(f"打标完成 input: brand={brand}, product={product}, text={repr(text)}\noutput={results}")
         return results
 
     @staticmethod
-    def _empty_result() -> dict[str, Any]:
+    def _normal_empty_result() -> dict[str, Any]:
         """标准空结果"""
         return {
             "brand": "",

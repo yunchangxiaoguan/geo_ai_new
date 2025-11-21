@@ -42,7 +42,7 @@ class LabelRequest(BaseModel):
     text: str
     companyId: str | str
     brand_id: str | int | None
-    cmp_vector: list[str] | None = None
+    cmp_dimensions: list[str] | None = None
 
 class BrandRequest(BaseModel):
     brand: str
@@ -56,6 +56,7 @@ class ArticleSentRequest(BaseModel):
     companyId: str
 
 class ArticleClassifyRequest(BaseModel):
+    brand: str
     title: str
     summary: str
     companyId: str
@@ -119,7 +120,7 @@ async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
         result = await labeler.text_label(
             brand=req.brand, product=req.product, mode=req.mode, label_type=req.label_type, text=req.text,
-            company_id=req.companyId, brand_id=req.brand_id, token=token, cmp_vector=req.cmp_vector,
+            company_id=req.companyId, brand_id=req.brand_id, token=token, cmp_dimensions=req.cmp_dimensions,
         )
         return {"code": 0, "data": result}
     except ValueError as ve:
@@ -147,7 +148,7 @@ async def tag_sent_endpoint(req: ArticleSentRequest, token: Optional[str] = None
 @app.post("/article_classify")
 async def article_content_classify(req: ArticleClassifyRequest, token: Optional[str] = None):
     try:
-        result = await article_classify(req.title, req.summary, req.companyId, token)
+        result = await article_classify(req.brand, req.title, req.summary, req.companyId, token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

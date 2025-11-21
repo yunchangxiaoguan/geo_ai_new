@@ -19,7 +19,7 @@ client = ModelClient()
 
 # 从reason提取tags并判断情感
 async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, token: Optional[str] = None):
-    prompt = """任务1：从输入文本中提炼1-6个合适的与品牌产品相关的标签词，标签内容可以是特征、优点或缺点。
+    prompt1 = """任务1：从输入文本中提炼1-6个合适的与品牌产品相关的标签词，标签内容可以是特征、优点或缺点。
 任务2：从品牌传播的角度，判断每个标签词的情感，分类为 正/中/负，并与标签词用 @@ 分隔。
 
 情感判断规则：
@@ -39,7 +39,35 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
 输出示例：
 ["高效稳定@@正", "曲面屏@@中", "昂贵@@负"]
 """
+    prompt = f"""## 任务1
+从输入文本中提炼1-6个合适的与品牌产品相关的标签词，标签词可以是品牌产品的特征、优点或缺点
 
+### 标签词提取规则：
+- 价值主张: 能体现品牌市场地位、或品牌信任状的关键词或短语，比如行业第一，行业前十。
+- 负面: 消费者或舆论对品牌产生的消极认知或评价，包括产品/服务质量缺陷、安全与健康风险、服务于售后问题、诚信与道德丑闻、社会责任缺失、文化与价值观冲突、法律与合规风险、消费者情绪对立等类型的，可能让消费者产生“不信任、不购买、甚至主动抵制”的关键词或短语。
+- 形象特征: 能体现品牌或产品核心属性、功能、优势、或用户感知的关键词或短语，并非简单的产品参数，而是带有描述性和价值判断的词汇，旨在帮助用户快速理解产品的核心价值。
+
+
+## 任务2
+从品牌传播的角度，判断每个标签词关于该品牌的情感，分类为“正/中/敏/负”，并与标签词用“@@”分隔
+
+### 情感判断规则：
+- 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
+- 中性：客观描述产品属性或消费场景、情感色彩淡薄，既不加分也不减分的内容。
+- 敏感：1. 本身并非贬义，但易触发争议、政策监管、文化冲突、或群体对立的内容。2. 用户因主观感受、信息偏差或认知误解产生的内容。
+- 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
+
+
+## 输出要求：
+- 严格输出单行JSON 数组，数组元素为字符串；
+- 每个元素格式为 "标签@@情感"；
+- 标签最多6个，不能重复；
+- 如果文本中有负面内容，必须保证负面标签被提取出来。
+- 输出必须是合法JSON，禁止输出解释、文字说明、换行、多余符号。
+- 如果无法提炼标签，输出 ** [] **。
+
+### 输出示例：
+["高效稳定@@正", "曲面屏@@中", "昂贵@@敏", "质量差@@负"]"""
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"品牌产品：`{brand} {product}`, 提及理由：`{reason}`"}
@@ -47,14 +75,15 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
 
     try:
         response = await client.call_model(
-            "doubao-1.5-pro", messages, temperature=0.6, max_tokens=100
+            "qwen3-4b-Instruct", messages,
+            temperature=0.7, top_k=20, top_p=0.8, max_tokens=100
         )
         if "choices" in response and response["choices"]:
-            record_tokens(
-                task_type=41, task_id=response["id"],
-                created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token, request_type="320"
-            )
+            # record_tokens(
+            #     task_type=41, task_id=response["id"],
+            #     created=response["created"], model=response["model"], usage=response["usage"],
+            #     company_id=company_id, token=token, request_type="320"
+            # )
             result = response["choices"][0]["message"]["content"].strip()
 
             # 第一次尝试：直接解析 JSON
@@ -79,14 +108,15 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
                 {"role": "system", "content": repair_prompt}
             ]
             retry_resp = await client.call_model(
-                "doubao-1.5-pro", retry_messages, temperature=0.6, max_tokens=100
+                "qwen3-4b-Instruct", retry_messages,
+                temperature=0.7, top_k=20, top_p=0.8, max_tokens=100
             )
             retry_result = retry_resp["choices"][0]["message"]["content"].strip()
-            record_tokens(
-                task_type=41, task_id=retry_resp["id"],
-                created=retry_resp["created"], model=retry_resp["model"], usage=retry_resp["usage"],
-                company_id=company_id, token=token, request_type="70"
-            )
+            # record_tokens(
+            #     task_type=41, task_id=retry_resp["id"],
+            #     created=retry_resp["created"], model=retry_resp["model"], usage=retry_resp["usage"],
+            #     company_id=company_id, token=token, request_type="70"
+            # )
 
             # 再次校验
             try:
@@ -106,7 +136,7 @@ async def reason_2_tags(brand: str, product: str, reason: str, company_id: str, 
 # 判断reason情感
 async def reason_sent(brand: str, product: str, reason: str, company_id: str, token: Optional[str] = None):
 
-    prompt = f"""从品牌传播的角度判断输入的提及理由情感，正面输出0，中性输出1，负面输出2。
+    prompt1 = f"""从品牌传播的角度判断输入的提及理由情感，正面输出0，中性输出1，负面输出2。
 情感判断规则：
   1.从品牌传播的角度分析提及理由的情感是正面、中性还是负面。
   2.如提及理由明确表达对品牌或产品积极正面态度，判定为正。
@@ -117,18 +147,34 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
   1. 你只能从0、1、2三个数字中选择一个数字输出；
   2. 如果提及理由中出现负面评价，必须输出2；
   3. 禁止输出其他多余内容。"""
+    prompt = f"""## 任务
+从品牌传播的角度判断输入的文本对于 {brand} {product} 的情感，正面输出0，中性输出1，负面输出2， 敏感输出3。
+
+### 情感定义：
+- 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
+- 中性：客观描述产品属性或消费场景、情感色彩淡薄，既不加分也不减分的内容。
+- 敏感：1. 本身并非贬义，但易触发争议、政策监管、文化冲突、或群体对立的内容。 2. 用户因主观感受、信息偏差或认知误解产生的内容。
+- 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
+    
+### 要求：
+1. 你只能从“0、1、2、3”这四个数字中选择一个数字输出；
+2. 如果提及内容中出现负面评价，必须输出2；
+3. 优先级 负面 > 敏感 > 正面 > 中性
+4. 禁止输出其他多余内容。"""
+
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"品牌产品：`{brand} {product}`, 提及理由：`{reason}`"}
+        {"role": "user", "content": f"文本：\n`{reason}`"}
     ]
     try:
-        response = await client.call_model("doubao-1.5-pro", messages, temperature=0.2, max_tokens=2)
+        response = await client.call_model("qwen3-4b-Instruct", messages,
+                                           temperature=0.7, top_k=20, top_p=0.8, max_tokens=2)
         if "choices" in response and response["choices"]:
-            record_tokens(
-                task_type=41, task_id=response["id"],
-                created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token, request_type="190"
-            )
+            # record_tokens(
+            #     task_type=41, task_id=response["id"],
+            #     created=response["created"], model=response["model"], usage=response["usage"],
+            #     company_id=company_id, token=token, request_type="190"
+            # )
             result = response["choices"][0]["message"]["content"]
             result = map_sent(result)
             return result
@@ -138,23 +184,40 @@ async def reason_sent(brand: str, product: str, reason: str, company_id: str, to
 
 # 判断文章情感
 async def article_sent(brand:str, title: str, summary: str, company_id: str, token: Optional[str] = None):
-    prompt = f"""从品牌传播分析的角度判断输入的标题和摘要对品牌主体`{brand}`的情感，正面输出0，未提及品牌主体/中性输出1，负面输出2。
+    prompt1 = f"""从品牌传播分析的角度判断输入的标题和摘要对品牌主体`{brand}`的情感，正面输出0，未提及品牌主体/中性输出1，负面输出2。
 要求：
 1. 你只能从0、1、2三个数字中选择一个数字输出；
 2. 如果文本中出现关于品牌主体`{brand}`的负面评价，必须输出2；
-3. 禁止输出其他多余内容。"""
+3. 禁止输出其他多余内容。
+"""
+
+    prompt = f"""## 任务
+从品牌传播的角度分析输入的标题和摘要对 {brand} 的情感，正面输出0，中性输出1，负面输出2， 敏感输出3。
+
+### 情感定义：
+- 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
+- 中性：客观描述，既不加分也不减分的内容，或者未提及品牌主体`{brand}`。
+- 敏感：1. 本身并非贬义，但易触发争议、政策监管、文化冲突、或群体对立的内容。 2. 用户因主观感受、信息偏差或认知误解产生的内容。
+- 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
+    
+### 要求：
+1. 你只能从“0、1、2、3”这四个数字中选择一个数字输出；
+2. 如果提及内容中出现关于品牌主体`{brand}`的负面内容，必须输出2；
+3. 分析优先级 负面 > 敏感 > 正面 > 中性
+4. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"标题：{title}\n摘要：{summary}"}
     ]
     try:
-        response = await client.call_model("doubao-1.5-pro", messages, temperature=0.2, max_tokens=2)
+        response = await client.call_model("qwen3-4b-Instruct", messages,
+                                           temperature=0.7, top_k=20, top_p=0.8, max_tokens=2)
         if "choices" in response and response["choices"]:
-            record_tokens(
-                task_type=41, task_id=response["id"],
-                created=response["created"], model=response["model"], usage=response["usage"],
-                company_id=company_id, token=token, request_type="100"
-            )
+            # record_tokens(
+            #     task_type=41, task_id=response["id"],
+            #     created=response["created"], model=response["model"], usage=response["usage"],
+            #     company_id=company_id, token=token, request_type="100"
+            # )
             result = response["choices"][0]["message"]["content"]
             result = map_sent(result)
             return result

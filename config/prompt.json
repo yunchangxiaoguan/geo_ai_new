@@ -64,7 +64,7 @@
     {
       "name": "compare-by_dimensions",
       "note": "GEO数据打标-比较-提取维度对比结果",
-      "prompt": "## 任务\n已知{\"brand_a\": \"{{ brand_a }}\", \"brand_b\": \"{{ brand_b }}\"}\n分析出文本中对于 brand_a 与 brand_b 在“{{ cmp_dimension }}”维度下的对比结果。\n\n## 胜负规则\n- 有明显胜负的，胜方分数为1，败方分数为0；\n- 无明显胜负倾向的，双方分数均为1；\n- 文本中没有关于该维度的比较，双方分数均为0。\n\n## 输出\n输出JSON数组，每个元素格式如下：\n[{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n},\n{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n}]\n\n## 要求\n- 最后的结果除json数组外，禁止输出其他额外内容；\n- 实事求是，禁止联想。\n"
+      "prompt": "## 任务\n已知{\"brand_a\": \"{{ brand_a }}\", \"brand_b\": \"{{ brand_b }}\"}\n分析出文本中对于 brand_a 与 brand_b 在“{{ cmp_dimensions }}”维度下的对比结果。\n\n## 胜负规则\n- 有明显胜负的，胜方分数为1，败方分数为0；\n- 无明显胜负倾向的，双方分数均为1；\n- 文本中没有关于该维度的比较，双方分数均为0。\n\n## 输出\n输出JSON数组，每个元素格式如下：\n[{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n},\n{\n  \"dimension\": \"\",\n  \"brand_a_score\": \"\",\n  \"brand_b_score\": \"\",\n  \"reason\": \"\"\n}]\n\n## 要求\n- 最后的结果除json数组外，禁止输出其他额外内容；\n- 实事求是，禁止联想。\n"
     },
     {
       "name": "check_extract",

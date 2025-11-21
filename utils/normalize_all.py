@@ -118,8 +118,30 @@ def map_sent(text):
         return "1"
     if "2" in text:
         return "2"
+    if "3" in text:
+        return "3"
     else:
         return "1"
+
+def map_article_type(article_type: str | None) -> str:
+    if not article_type:
+        return "其他"
+
+    normalized = article_type.strip()
+
+    valid_types = {
+        "排行榜",
+        "体验分享",
+        "测评比较",
+        "攻略指南",
+        "商业分析",
+        "消费投诉",
+        "品牌宣发",
+        "产品详解",
+        "百科词条",
+    }
+
+    return normalized if normalized in valid_types else "其他"
 
 
 def fill_brand(results: list[dict]) -> list[dict]:

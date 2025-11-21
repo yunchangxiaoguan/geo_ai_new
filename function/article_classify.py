@@ -8,13 +8,14 @@ from config.client import ModelClient
 from utils.token_recorder import record_tokens
 from utils.name_standardization import name_standard_local
 from utils.prompt_loader import load_prompts, render_prompt
+from utils.normalize_all import map_sent, map_article_type
 
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 client = ModelClient()
-async def article_classify(title: str, summary: str, company_id: str, token: Optional[str] = None):
+async def article_classify(brand: str, title: str, summary: str, company_id: str, token: Optional[str] = None):
     template = load_prompts(prompt_type="article")
     prompt = render_prompt(template.get("article_classify"), variables={})
     messages = [
@@ -23,27 +24,25 @@ async def article_classify(title: str, summary: str, company_id: str, token: Opt
     ]
 
     try:
-        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, max_tokens=8)
+        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=8)
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],
             #     created=response["created"], model=response["model"], usage=response["usage"],
             #     company_id=company_id, token=token, request_type="500"
             # )
-            article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-            print(article_type)
-            if article_type not in ["排行榜", "体验分享", "测评比较", "攻略指南", "商业分析", "消费投诉", "品牌宣发", "产品详解", "百科词条"]:
-                article_type = "其他"
-
-            brand_result = await _article_brand_extract(title, summary, article_type, company_id)
+            first_article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+            final_article_type = map_article_type(first_article_type)
+            brand_result = await _article_brand_extract(title, summary, final_article_type, company_id)
+            article_sent = await _article_sent(brand, title, summary, company_id)
             return {
-                "type": article_type,
-                "brand": brand_result
+                "type": final_article_type,
+                "brand": brand_result,
+                "sent": article_sent
             }
     except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        # return f"检查品牌及url有效性失败, 错误：调用模型失败: {e}"
-        raise RuntimeError('文章分类失败') from e
+        raise RuntimeError(f'文章分类失败') from e
 
 
 async def _article_brand_extract(
@@ -69,7 +68,7 @@ async def _article_brand_extract(
     ]
 
     try:
-        response = await client.call_model("qwen3-8b", messages, temperature=0.7, max_tokens=100)
+        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=100)
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],
@@ -78,14 +77,52 @@ async def _article_brand_extract(
             # )
             result = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
             if result:
+                # TODO 此处计划新增 brand_code
                 standardized_result = await name_standard_local(result)
                 final_result = standardized_result.get("final_brand", "")
             else:
                 final_result = ""
             return final_result
     except Exception as e:
+        logger.warning(f"章提取品牌时调用模型失败，错误: {e}")
+        # raise RuntimeError(f'文章提取品牌失败') from e
+        return ""
+
+
+async def _article_sent(brand: str, title: str, summary: str, company_id: str, token: Optional[str] = None):
+    prompt = f"""## 任务
+从品牌传播的角度分析输入的标题和摘要对 {brand} 的情感，正面输出0，中性输出1，负面输出2， 敏感输出3。
+
+### 情感定义：
+- 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
+- 中性：客观描述，既不加分也不减分的内容，或者未提及品牌主体`{brand}`。
+- 敏感：1. 本身并非贬义，但易触发争议、政策监管、文化冲突、或群体对立的内容。 2. 用户因主观感受、信息偏差或认知误解产生的内容。
+- 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
+
+### 要求：
+1. 你只能从“0、1、2、3”这四个数字中选择一个数字输出；
+2. 如果提及内容中出现关于品牌主体`{brand}`的负面内容，必须输出2；
+3. 分析优先级 负面 > 敏感 > 正面 > 中性
+4. 禁止输出其他多余内容。"""
+    messages = [
+        {"role": "system", "content": prompt},
+        {"role": "user", "content": f"标题：{title}\n摘要：{summary}"}
+    ]
+    try:
+        response = await client.call_model("qwen3-4b-Instruct", messages,
+                                           temperature=0.7, top_k=20, top_p=0.8, max_tokens=2)
+        if "choices" in response and response["choices"]:
+            # record_tokens(
+            #     task_type=41, task_id=response["id"],
+            #     created=response["created"], model=response["model"], usage=response["usage"],
+            #     company_id=company_id, token=token, request_type="100"
+            # )
+            result = response["choices"][0]["message"]["content"]
+            result = map_sent(result)
+            return result
+    except Exception as e:
         logger.warning(f"调用模型失败，错误: {e}")
-        raise RuntimeError('检查品牌及url有效性失败') from e
+        raise RuntimeError('文章情感判断失败') from e
 
 
 async def main():

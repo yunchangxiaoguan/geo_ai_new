@@ -104,7 +104,7 @@ class TextLabeler:
         brand_id: int,
         mode: str = "normal",
         token: str | None = None,
-        cmp_vector: list[str] | None = None,
+        cmp_dimensions: list[str] | None = None,
     ):
         """
         主入口，根据 mode 调用对应打标流程。
@@ -117,7 +117,7 @@ class TextLabeler:
         elif mode == "model_first":
             return await self._label_model_first(product, text, company_id, brand_id, token)
         elif mode == "compare":
-            return await self._label_compare(brand, product, text, cmp_vector, company_id, brand_id, token)
+            return await self._label_compare(brand, product, text, cmp_dimensions, company_id, brand_id, token)
         else:
             raise ValueError(f"未知打标模式: {mode}")
 
@@ -183,8 +183,8 @@ class TextLabeler:
     # ======================================================
     async def _label_compare(self, brand, product, text, cmp_dimensions, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
-        prompt = self._build_prompt("compare-extract", brand=brand, product=product, text=cleaned_text)
-        response = await self._call_model(prompt, cleaned_text, company_id, token)
+        prompt_stage1 = self._build_prompt("compare-extract", brand=brand, product=product, text=cleaned_text)
+        response = await self._call_model(prompt_stage1, cleaned_text, company_id, token)
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
         if not parsed or len(parsed) != 2:
             logger.info(f"compare 阶段1未提取到有效品牌信息, text={text}")
@@ -200,7 +200,8 @@ class TextLabeler:
         # --- 阶段二：针对维度判断胜负 ---
         prompt_stage2 = self._build_prompt(
             "compare-by_dimensions",
-            {"brand_a": brand_a, "brand_b": brand_b, "cmp_dimensions": cmp_dimensions})
+            brand_a = brand_a, brand_b=brand_b, cmp_dimensions = cmp_dimensions)
+        print(prompt_stage2)
 
         response_stage2 = await self._call_model(prompt_stage2, cleaned_text, company_id, token)
 

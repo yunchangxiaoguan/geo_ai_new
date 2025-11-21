@@ -159,7 +159,7 @@ async def strategy_creator(
 
 要求：
 每个策略必须包含：
-- 为该策略生成的方案名（strategy_title）
+- 为该策略生成的方案名（strategy_title），方案名不能包含“盲选期、选择期、比较期、行动期、症状焦虑期、拥护期”此类词汇。
 - 策略简要描述和建议（description）
 - 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略只能选一个最合适网站类型。  
 
@@ -177,7 +177,7 @@ async def strategy_creator(
 
 要求：
 每个策略必须包含：
-- 为该策略生成的方案名（strategy_title）
+- 为该策略生成的方案名（strategy_title），方案名不能包含“盲选期、选择期、比较期、行动期、症状焦虑期、拥护期”此类词汇。
 - 策略简要描述和建议（description）
 - 对应投放网站类型（web_type）是一个list，网站类型可选：{web_type_list}，每个策略只能选一个最合适网站类型。
 

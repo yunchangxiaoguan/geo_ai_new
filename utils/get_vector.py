@@ -13,7 +13,6 @@ url = "http://intrest.llm.mediaforce.cn/llm/getTextEmbed"
 # 初始化 Qdrant 异步客户端
 client = AsyncQdrantClient(
     url=QDRANT_CONFIG["host"],
-    # url = "192.168.67.131",
     port=QDRANT_CONFIG["port"],
 )
 

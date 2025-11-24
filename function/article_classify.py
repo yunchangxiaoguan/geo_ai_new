@@ -41,8 +41,9 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
                 "sent": article_sent
             }
     except Exception as e:
-        logger.warning(f"调用模型失败，错误: {e}")
-        raise RuntimeError(f'文章分类失败') from e
+        logger.error(f"文章类型判断调用模型失败，错误: {e}")
+        return ""
+        # raise RuntimeError(f'文章分类失败') from e
 
 
 async def _article_brand_extract(
@@ -84,25 +85,24 @@ async def _article_brand_extract(
                 final_result = ""
             return final_result
     except Exception as e:
-        logger.warning(f"章提取品牌时调用模型失败，错误: {e}")
+        logger.error(f"文章提取品牌调用模型失败，错误: {e}")
         # raise RuntimeError(f'文章提取品牌失败') from e
         return ""
 
 
 async def _article_sent(brand: str, title: str, summary: str, company_id: str, token: Optional[str] = None):
     prompt = f"""## 任务
-从品牌传播的角度分析输入的标题和摘要对 {brand} 的情感，正面输出0，中性输出1，负面输出2， 敏感输出3。
+从品牌传播的角度分析输入的标题和摘要对 {brand} 的情感，正面输出0，中性输出1，负面输出2。
 
 ### 情感定义：
 - 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
-- 中性：客观描述，既不加分也不减分的内容，或者未提及品牌主体`{brand}`。
-- 敏感：1. 本身并非贬义，但易触发争议、政策监管、文化冲突、或群体对立的内容。 2. 用户因主观感受、信息偏差或认知误解产生的内容。
+- 中性：客观描述，既不加分也不减分的内容，或者文本未提及品牌主体`{brand}`。
 - 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
 
 ### 要求：
-1. 你只能从“0、1、2、3”这四个数字中选择一个数字输出；
+1. 你只能从“0、1、2”这三个数字中选择一个数字输出；
 2. 如果提及内容中出现关于品牌主体`{brand}`的负面内容，必须输出2；
-3. 分析优先级 负面 > 敏感 > 正面 > 中性
+3. 分析优先级 负面 > 正面 > 中性
 4. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
@@ -121,11 +121,13 @@ async def _article_sent(brand: str, title: str, summary: str, company_id: str, t
             result = map_sent(result)
             return result
     except Exception as e:
-        logger.warning(f"调用模型失败，错误: {e}")
-        raise RuntimeError('文章情感判断失败') from e
+        logger.error(f"文章情感判断调用模型失败，错误: {e}")
+        # raise RuntimeError('文章情感判断失败') from e
+        return "1"
 
 
 async def main():
+    brand = "brand"
     title = "用友网络科技股份有限公司[成立于北京的企业云服务与软件提供商]_百科"
     summary = f"""用友网络科技股份有限公司[成立于北京的企业云服务与软件提供商]_百科
 用友网络科技股份有限公司(Yonyou Network Technology Co., Ltd.)是一家企业云服务与软件提供商，主营业务为软件及服务业务、企业互联网服务、互联网金融服务等。用友网络成立于1988年，总部位于北京市海淀区北清路68号。截至2024年5月，用友网络董事长为王文京，总裁为陈强兵。
@@ -824,7 +826,7 @@ SaaS服务全场景+八大增长模式，用友YonSuite构筑SaaS第一竞争力
 艾媒金榜|2022年中国数字云财务企业发展竞争力排行榜TOP10
 勒索病毒规模攻击用友畅捷通用户，中毒终端超2000台仍在上升"""
     company_id = "1442"
-    result = await article_classify(title, summary, company_id)
+    result = await article_classify(brand, title, summary, company_id)
     # result2 = await article_brand_extract(title, summary, result, company_id)
     print(result)
 

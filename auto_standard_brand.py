@@ -11,7 +11,8 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 FAILED_BRAND_LOG = "logs/failed_brand_records.log"
 
-BRAND_TABLE = "geo_brand_aliases"
+BRAND_ALIASES_TABLE = "geo_brand_aliases"
+BRAND_STANDARD_TABLE = "geo_standard_brand"
 BRAND_COLLECTION = "geo_brand_aliases"
 
 # Doris 连接配置
@@ -68,7 +69,7 @@ async def auto_insert_failed_brands():
 
     for input_brand, record in unique_records.items():
         # 先查询 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {BRAND_TABLE} WHERE alias_name = %s AND brand_id = %s"
+        check_sql = f"SELECT COUNT(*) FROM {BRAND_ALIASES_TABLE} WHERE alias_name = %s AND brand_id = %s"
         cursor.execute(check_sql, (input_brand, 0))
         exists = cursor.fetchone()[0]
 
@@ -77,8 +78,14 @@ async def auto_insert_failed_brands():
             continue  # 已存在，直接跳过
 
         try:
-            # 调用归一接口，拿到标准品牌名
-            brand_top_res = await name_standard_local(input_brand, production="", log_failed=False, if_store= False, brand_code=0)
+            # 1. 调用归一接口，拿到标准品牌名
+            brand_top_res = await name_standard_local(
+                input_brand,
+                production="",
+                log_failed=False,
+                if_store=False,
+                brand_code=0
+            )
             speculated_brands = brand_top_res.get("brand_top_results", [])
             final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
@@ -86,22 +93,59 @@ async def auto_insert_failed_brands():
                 print(f"[跳过] {input_brand} 自动生成标准品牌失败。")
                 continue
 
-            # Doris 插入数据
+            # 2. 查询 Doris，是否已存在相同的 standard_name
+            search_sql = f"""
+                SELECT standard_brand_id 
+                FROM {BRAND_ALIASES_TABLE}
+                WHERE standard_name = %s
+                LIMIT 1
+            """
+            cursor.execute(search_sql, (final_brand,))
+            row = cursor.fetchone()
+
+            if row:
+                # 存在 → 复用已有的 standard_brand_id
+                standard_brand_id = row[0]
+            else:
+                # 不存在 → 生成新的 standard_brand_id（UUID 或 bigint 均可）
+                standard_brand_id = str(uuid.uuid4())
+                create_uuid = str(uuid.uuid4())
+
+                # 插入一条“标准品牌定义”记录（如果你的表需要）
+                # 若你的表不要求在此时立刻插入，可以删除以下代码块
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                insert_standard_sql = f"""
+                    INSERT INTO {BRAND_ALIASES_TABLE}
+                    (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
+                     standard_brand_id, create_time, update_time)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """
+                cursor.execute(insert_standard_sql, (
+                    create_uuid,  # aliases的uuid
+                    input_brand,
+                    final_brand,
+                    0,
+                    "自动",
+                    1,
+                    0,
+                    standard_brand_id,
+                    now,
+                    now
+                ))
+                conn.commit()
+
+            # 3. 插入 alias → standard 映射关系
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
-                INSERT INTO {BRAND_TABLE}
-                (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id, create_time, update_time)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO {BRAND_STANDARD_TABLE}
+                (uuid, standard_name,source, creator, create_time, update_time)
+                VALUES (%s, %s,%s, %s, %s, %s)
             """
-            create_uuid = str(uuid.uuid4())
             values = (
-                create_uuid,
-                input_brand,
+                standard_brand_id,
                 final_brand,
-                0,
                 "自动",
-                1,
-                0,
+                "自动",
                 now,
                 now
             )
@@ -111,7 +155,7 @@ async def auto_insert_failed_brands():
             # 插入向量库（单条）
             await insert_vectors_from_doris(
                 doris_config,
-                table_name=BRAND_TABLE,
+                table_name=BRAND_ALIASES_TABLE,
                 vector_collection=BRAND_COLLECTION,
                 qdrant_config=qdrant_config,
                 uuid=create_uuid

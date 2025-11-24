@@ -11,7 +11,8 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
 FAILED_PRODUCT_LOG = "logs/failed_product_records.log"
-PRODUCT_TABLE = "geo_product_aliases"
+PRODUCT_ALIASES_TABLE = "geo_product_aliases"
+PRODUCT_STANDARD_TABLE = "geo_standard_product"
 PRODUCT_COLLECTION = "geo_product_aliases"
 
 # Doris 连接配置
@@ -72,7 +73,7 @@ async def auto_insert_failed_products():
             continue
 
         # 先检查 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_TABLE} WHERE alias_name = %s AND brand_id = %s"
+        check_sql = f"SELECT COUNT(*) FROM {PRODUCT_ALIASES_TABLE} WHERE alias_name = %s AND brand_id = %s"
         cursor.execute(check_sql, (input_product,0))
         exists = cursor.fetchone()[0]
 
@@ -87,35 +88,71 @@ async def auto_insert_failed_products():
             if product_top_res.get("is_brand_standard", "") == 1:
                 speculated_products = product_top_res.get("product_top_results", [])
                 final_brand = product_top_res.get("final_brand", "").strip()
+                standard_brand_id = product_top_res.get("standard_brand_id").strip()
             else:
-                print(f"[跳过] 品牌归一失败: 原品牌='{input_brand}'")
+                print(f"[跳过] 品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
                 continue
 
             if not final_brand:
-                print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'")
+                print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'，原产品='{input_product}'，结束本条产品归一。")
                 continue
 
             final_product = await production_auto_standard(final_brand, input_product, speculated_products)
             if final_product == "null":
-                print(f"[跳过] {input_product} 自动生成标准产品名失败。")
+                print(f"[跳过] 原品牌='{input_brand}'，原产品='{input_product}' 自动生成标准产品名失败。")
                 continue
 
-            # Doris 插入数据
+            search_sql = f"""
+                            SELECT standard_product_id 
+                            FROM {PRODUCT_ALIASES_TABLE}
+                            WHERE standard_name = %s AND standard_brand_id = %s
+                            LIMIT 1
+                        """
+            cursor.execute(search_sql, (final_product, standard_brand_id))
+            row = cursor.fetchone()
+
+            if row:
+                # 存在 → 复用已有的 standard_product_id
+                standard_product_id = row[0]
+            else:
+                # 不存在 → 生成新的 standard_product_id（UUID 或 bigint 均可）
+                standard_product_id = str(uuid.uuid4())
+                create_uuid = str(uuid.uuid4())
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                insert_standard_sql = f"""
+                                INSERT INTO {PRODUCT_ALIASES_TABLE}
+                                (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id,
+                                 standard_brand_id, standard_product_id, create_time, update_time)
+                                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            """
+                cursor.execute(insert_standard_sql, (
+                    create_uuid,  # aliases的uuid
+                    final_brand,
+                    input_product,
+                    final_product,
+                    "自动",
+                    1,
+                    0,
+                    standard_brand_id,
+                    standard_product_id,
+                    now,
+                    now
+                ))
+                conn.commit()
+
+            # 3. 插入 alias → standard 映射关系
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             insert_sql = f"""
-                INSERT INTO {PRODUCT_TABLE}
-                (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id, create_time, update_time)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-            """
-            create_uuid = str(uuid.uuid4())
+                            INSERT INTO {PRODUCT_STANDARD_TABLE}
+                            (uuid, standard_brand_id, standard_name, source, creator, create_time, update_time)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        """
             values = (
-                create_uuid,
-                final_brand,
-                input_product,
+                standard_product_id,
+                standard_brand_id,
                 final_product,
                 "自动",
-                1,
-                0,
+                "自动",
                 now,
                 now
             )
@@ -125,7 +162,7 @@ async def auto_insert_failed_products():
             # 插入向量库（单条）
             await insert_vectors_from_doris(
                 doris_config,
-                table_name=PRODUCT_TABLE,
+                table_name=PRODUCT_ALIASES_TABLE,
                 vector_collection=PRODUCT_COLLECTION,
                 qdrant_config=qdrant_config,
                 uuid=create_uuid

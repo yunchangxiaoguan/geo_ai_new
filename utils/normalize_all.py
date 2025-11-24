@@ -118,8 +118,8 @@ def map_sent(text):
         return "1"
     if "2" in text:
         return "2"
-    if "3" in text:
-        return "3"
+    # if "3" in text:
+    #     return "3"
     else:
         return "1"
 

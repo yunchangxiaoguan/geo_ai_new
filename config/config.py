@@ -14,7 +14,7 @@
 #     "port": 9030,
 #     "user": "data_product",
 #     "password": "data_product@create",
-#     "database": "mf_data_brand_test"
+#     "database": "mf_data_product_test"
 # }
 
 DORIS_CONFIG = {
@@ -22,7 +22,7 @@ DORIS_CONFIG = {
     "port": 9030,
     "user": "bfd_bmf_test",
     "password": "bfd_ibg_mf@168",
-    "database": "mf_data_brand_test"
+    "database": "mf_data_product_test"
 }
 
 # 生产环境qdrant配置

@@ -9,11 +9,19 @@
 # }
 
 #测试环境doris配置
+# DORIS_CONFIG = {
+#     "host": "192.168.67.140",
+#     "port": 9030,
+#     "user": "data_product",
+#     "password": "data_product@create",
+#     "database": "mf_data_brand_test"
+# }
+
 DORIS_CONFIG = {
     "host": "192.168.67.140",
     "port": 9030,
-    "user": "data_product",
-    "password": "data_product@create",
+    "user": "bfd_bmf_test",
+    "password": "bfd_ibg_mf@168",
     "database": "mf_data_brand_test"
 }
 

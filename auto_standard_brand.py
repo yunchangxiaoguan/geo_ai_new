@@ -157,8 +157,8 @@ async def auto_insert_failed_brands():
                 now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 insert_sql = f"""
                     INSERT INTO {BRAND_STANDARD_TABLE}
-                    (uuid, standard_name,source, creator, create_time, update_time)
-                    VALUES (%s, %s,%s, %s, %s, %s)
+                    (uuid, standard_name, source, creator, create_time, update_time)
+                    VALUES (%s, %s, %s, %s, %s, %s)
                 """
                 values = (
                     standard_brand_id,

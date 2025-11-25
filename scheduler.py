@@ -7,6 +7,7 @@ import time
 import asyncio
 from datetime import datetime, timedelta
 from qdrant_client import QdrantClient
+from config.config import QDRANT_CONFIG
 
 
 # ========== 日志配置 ==========
@@ -33,7 +34,7 @@ def delete_yesterday_collection():
         collection_name = f"geo_brand_vectors_{yesterday}"
 
         # 连接 Qdrant
-        client = QdrantClient(host="192.168.67.131", port=6333)
+        client = QdrantClient(host=QDRANT_CONFIG.get("host"), port=QDRANT_CONFIG.get("port"))
 
         # 检查 collection 是否存在
         collections = [c.name for c in client.get_collections().collections]

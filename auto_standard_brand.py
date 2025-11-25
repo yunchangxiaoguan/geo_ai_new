@@ -66,141 +66,141 @@ async def auto_insert_failed_brands():
 
     conn = pymysql.connect(**doris_config)
     cursor = conn.cursor()
+    try:
+        for input_brand, record in unique_records.items():
+            # 先查询 alias_name 是否已存在
+            check_sql = f"SELECT COUNT(*) FROM {BRAND_ALIASES_TABLE} WHERE alias_name = %s AND brand_id = %s"
+            cursor.execute(check_sql, (input_brand, 0))
+            exists = cursor.fetchone()[0]
 
-    for input_brand, record in unique_records.items():
-        # 先查询 alias_name 是否已存在
-        check_sql = f"SELECT COUNT(*) FROM {BRAND_ALIASES_TABLE} WHERE alias_name = %s AND brand_id = %s"
-        cursor.execute(check_sql, (input_brand, 0))
-        exists = cursor.fetchone()[0]
-
-        if exists > 0:
-            print(f"[跳过] {input_brand} 已存在于 Doris，跳过归一和插入")
-            continue  # 已存在，直接跳过
-
-        try:
-            # 1. 调用归一接口，拿到标准品牌名
-            brand_top_res = await name_standard_local(
-                input_brand,
-                production="",
-                log_failed=False,
-                if_store=False,
-                brand_code=0
-            )
-            speculated_brands = brand_top_res.get("brand_top_results", [])
-            final_brand = await auto_standard_dify(input_brand, speculated_brands)
-
-            if final_brand == "null":
-                print(f"[跳过] {input_brand} 自动生成标准品牌失败。")
+            if exists > 0:
+                print(f"[跳过] {input_brand} 已存在于 Doris，跳过归一和插入")
                 continue
 
-            # 2. 查询 Doris，是否已存在相同的 standard_name
-            search_sql = f"""
-                SELECT standard_brand_id 
-                FROM {BRAND_ALIASES_TABLE}
-                WHERE standard_name = %s
-                LIMIT 1
-            """
-            cursor.execute(search_sql, (final_brand,))
-            row = cursor.fetchone()
-
-            # 3. 插入新数据、更新旧字段
-            if row:
-                # 存在 → 复用已有的 standard_brand_id
-                standard_brand_id = row[0]
-                create_uuid = str(uuid.uuid4())
-                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                insert_standard_sql = f"""
-                                    INSERT INTO {BRAND_ALIASES_TABLE}
-                                    (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
-                                     standard_brand_id, create_time, update_time)
-                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                                """
-                cursor.execute(insert_standard_sql, (
-                    create_uuid,  # aliases的uuid
+            try:
+                # 1. 调用归一接口，拿到标准品牌名
+                brand_top_res = await name_standard_local(
                     input_brand,
-                    final_brand,
-                    0,
-                    "自动",
-                    1,
-                    0,
-                    standard_brand_id,
-                    now,
-                    now
-                ))
-                conn.commit()
-
-                # 更新映射表中is_new字段的内容
-                update_sql = f"""
-                    UPDATE {BRAND_STANDARD_TABLE}
-                    SET
-                        is_new = 1,
-                        update_time = NOW()
-                    WHERE uuid = %s
-                """
-                cursor.execute(update_sql, (standard_brand_id,))
-                conn.commit()
-
-            else:
-                # 不存在 → 生成新的 standard_brand_id（UUID 或 bigint 均可）
-                standard_brand_id = str(uuid.uuid4())
-                create_uuid = str(uuid.uuid4())
-
-                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                insert_standard_sql = f"""
-                    INSERT INTO {BRAND_ALIASES_TABLE}
-                    (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
-                     standard_brand_id, create_time, update_time)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """
-                cursor.execute(insert_standard_sql, (
-                    create_uuid,  # aliases的uuid
-                    input_brand,
-                    final_brand,
-                    0,
-                    "自动",
-                    1,
-                    0,
-                    standard_brand_id,
-                    now,
-                    now
-                ))
-                conn.commit()
-
-                # 插入 alias → standard 映射关系
-                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                insert_sql = f"""
-                    INSERT INTO {BRAND_STANDARD_TABLE}
-                    (uuid, standard_name, source, creator, create_time, update_time)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """
-                values = (
-                    standard_brand_id,
-                    final_brand,
-                    "自动",
-                    "自动",
-                    now,
-                    now
+                    production="",
+                    log_failed=False,
+                    if_store=False,
+                    brand_code=0
                 )
-                cursor.execute(insert_sql, values)
-                conn.commit()
+                speculated_brands = brand_top_res.get("brand_top_results", [])
+                final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
-            # 插入向量库（单条）
-            await insert_vectors_from_doris(
-                doris_config,
-                table_name=BRAND_ALIASES_TABLE,
-                vector_collection=BRAND_COLLECTION,
-                qdrant_config=qdrant_config,
-                uuid=create_uuid
-            )
+                if final_brand == "null":
+                    print(f"[跳过] {input_brand} 自动生成标准品牌失败。")
+                    continue
 
-            print(f"[成功] {input_brand} → {final_brand} 已写入 Doris 和 Qdrant")
+                # 2. 查询 Doris，是否已存在相同的 standard_name
+                search_sql = f"""
+                    SELECT uuid 
+                    FROM {BRAND_STANDARD_TABLE}
+                    WHERE standard_name = %s
+                    LIMIT 1
+                """
+                cursor.execute(search_sql, (final_brand,))
+                row = cursor.fetchone()
 
-        except Exception as e:
-            print(f"[失败] 处理 {input_brand} 出错: {e}")
+                # 3. 插入新数据、更新旧字段
+                if row:
+                    # 存在 → 复用已有的 standard_brand_id
+                    standard_brand_id = row[0]
+                    create_uuid = str(uuid.uuid4())
+                    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+                    insert_standard_sql = f"""
+                                        INSERT INTO {BRAND_ALIASES_TABLE}
+                                        (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
+                                         standard_brand_id, create_time, update_time)
+                                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                    """
+                    cursor.execute(insert_standard_sql, (
+                        create_uuid,  # aliases的uuid
+                        input_brand,
+                        final_brand,
+                        0,
+                        "自动",
+                        1,
+                        0,
+                        standard_brand_id,
+                        now,
+                        now
+                    ))
+                    conn.commit()
 
-    cursor.close()
-    conn.close()
+                    # 更新映射表中is_new字段的内容
+                    update_sql = f"""
+                        UPDATE {BRAND_STANDARD_TABLE}
+                        SET
+                            is_new = 1,
+                            update_time = NOW()
+                        WHERE uuid = %s
+                    """
+                    cursor.execute(update_sql, (standard_brand_id,))
+                    conn.commit()
+
+                else:
+                    # 不存在 → 生成新的 standard_brand_id
+                    standard_brand_id = str(uuid.uuid4())
+                    create_uuid = str(uuid.uuid4())
+                    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+                    insert_standard_sql = f"""
+                        INSERT INTO {BRAND_ALIASES_TABLE}
+                        (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
+                         standard_brand_id, create_time, update_time)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """
+                    cursor.execute(insert_standard_sql, (
+                        create_uuid,  # aliases的uuid
+                        input_brand,
+                        final_brand,
+                        0,
+                        "自动",
+                        1,
+                        0,
+                        standard_brand_id,
+                        now,
+                        now
+                    ))
+                    conn.commit()
+
+                    # 插入 alias → standard 映射关系
+                    insert_sql = f"""
+                        INSERT INTO {BRAND_STANDARD_TABLE}
+                        (uuid, standard_name, source, creator, create_time, update_time)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                    """
+                    values = (
+                        standard_brand_id,
+                        final_brand,
+                        "自动",
+                        "自动",
+                        now,
+                        now
+                    )
+                    cursor.execute(insert_sql, values)
+                    conn.commit()
+
+                # 插入向量库（单条）
+                await insert_vectors_from_doris(
+                    doris_config,
+                    table_name=BRAND_ALIASES_TABLE,
+                    vector_collection=BRAND_COLLECTION,
+                    qdrant_config=qdrant_config,
+                    uuid=create_uuid
+                )
+
+                print(f"[成功] {input_brand} → {final_brand} 已写入 Doris 和 Qdrant")
+
+            except Exception as e:
+                print(f"[失败] 处理 {input_brand} 出错: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
 
 
 if __name__ == "__main__":

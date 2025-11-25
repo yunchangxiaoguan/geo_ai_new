@@ -22,7 +22,7 @@
       "model": "ep-20250205142402-p2ncx"
     },
       "doubao-online": {
-      "api_key": "efec0d8f-9092-48fe-844f-02ef82b8c542",
+      "api_key": "13abcd16-887d-4cef-b3ed-73b9769e7026",
       "url": "https://ark.cn-beijing.volces.com/api/v3/bots/chat/completions",
       "model": "bot-20251107164157-ws5n4"
     },
@@ -57,12 +57,12 @@
       "model": "qwen3-8b"
     },
     "doubao-1.5-pro": {
-      "api_key": "13057f3d-a85e-4b4e-9686-91de721dc99c",
+      "api_key": "13abcd16-887d-4cef-b3ed-73b9769e7026",
       "url": "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
       "model": "ep-20251107162646-594vr"
     },
     "doubao-web-analyze": {
-      "api_key": "381fb370-0514-4b27-931e-6de4bf77fdd6",
+      "api_key": "13abcd16-887d-4cef-b3ed-73b9769e7026",
       "url": "https://ark.cn-beijing.volces.com/api/v3/bots/chat/completions",
       "model": "bot-20250814152933-vnt4z"
     }

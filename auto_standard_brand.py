@@ -106,13 +106,32 @@ async def auto_insert_failed_brands():
             if row:
                 # 存在 → 复用已有的 standard_brand_id
                 standard_brand_id = row[0]
+                create_uuid = str(uuid.uuid4())
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                insert_standard_sql = f"""
+                                    INSERT INTO {BRAND_ALIASES_TABLE}
+                                    (uuid, alias_name, standard_name, keep_region, source, is_active, brand_id,
+                                     standard_brand_id, create_time, update_time)
+                                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                                """
+                cursor.execute(insert_standard_sql, (
+                    create_uuid,  # aliases的uuid
+                    input_brand,
+                    final_brand,
+                    0,
+                    "自动",
+                    1,
+                    0,
+                    standard_brand_id,
+                    now,
+                    now
+                ))
+                conn.commit()
             else:
                 # 不存在 → 生成新的 standard_brand_id（UUID 或 bigint 均可）
                 standard_brand_id = str(uuid.uuid4())
                 create_uuid = str(uuid.uuid4())
 
-                # 插入一条“标准品牌定义”记录（如果你的表需要）
-                # 若你的表不要求在此时立刻插入，可以删除以下代码块
                 now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 insert_standard_sql = f"""
                     INSERT INTO {BRAND_ALIASES_TABLE}
@@ -134,23 +153,23 @@ async def auto_insert_failed_brands():
                 ))
                 conn.commit()
 
-            # 3. 插入 alias → standard 映射关系
-            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            insert_sql = f"""
-                INSERT INTO {BRAND_STANDARD_TABLE}
-                (uuid, standard_name,source, creator, create_time, update_time)
-                VALUES (%s, %s,%s, %s, %s, %s)
-            """
-            values = (
-                standard_brand_id,
-                final_brand,
-                "自动",
-                "自动",
-                now,
-                now
-            )
-            cursor.execute(insert_sql, values)
-            conn.commit()
+                # 3. 插入 alias → standard 映射关系
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                insert_sql = f"""
+                    INSERT INTO {BRAND_STANDARD_TABLE}
+                    (uuid, standard_name,source, creator, create_time, update_time)
+                    VALUES (%s, %s,%s, %s, %s, %s)
+                """
+                values = (
+                    standard_brand_id,
+                    final_brand,
+                    "自动",
+                    "自动",
+                    now,
+                    now
+                )
+                cursor.execute(insert_sql, values)
+                conn.commit()
 
             # 插入向量库（单条）
             await insert_vectors_from_doris(

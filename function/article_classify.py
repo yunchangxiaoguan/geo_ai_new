@@ -47,7 +47,11 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
             }
     except Exception as e:
         logger.error(f"文章类型判断调用模型失败，错误: {e}")
-        return ""
+        return {
+        "type": "",
+        "brand": "",
+        "sent": "1"
+    }
         # raise RuntimeError(f'文章分类失败') from e
 
 

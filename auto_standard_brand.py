@@ -103,6 +103,7 @@ async def auto_insert_failed_brands():
             cursor.execute(search_sql, (final_brand,))
             row = cursor.fetchone()
 
+            # 3. 插入新数据、更新旧字段
             if row:
                 # 存在 → 复用已有的 standard_brand_id
                 standard_brand_id = row[0]
@@ -127,6 +128,18 @@ async def auto_insert_failed_brands():
                     now
                 ))
                 conn.commit()
+
+                # 更新映射表中is_new字段的内容
+                update_sql = f"""
+                    UPDATE {BRAND_STANDARD_TABLE}
+                    SET
+                        is_new = 1,
+                        update_time = NOW()
+                    WHERE uuid = %s
+                """
+                cursor.execute(update_sql, (standard_brand_id,))
+                conn.commit()
+
             else:
                 # 不存在 → 生成新的 standard_brand_id（UUID 或 bigint 均可）
                 standard_brand_id = str(uuid.uuid4())
@@ -153,7 +166,7 @@ async def auto_insert_failed_brands():
                 ))
                 conn.commit()
 
-                # 3. 插入 alias → standard 映射关系
+                # 插入 alias → standard 映射关系
                 now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 insert_sql = f"""
                     INSERT INTO {BRAND_STANDARD_TABLE}

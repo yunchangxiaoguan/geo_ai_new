@@ -33,8 +33,13 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
             # )
             first_article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
             final_article_type = map_article_type(first_article_type)
-            brand_result = await _article_brand_extract(title, summary, final_article_type, company_id)
-            article_sent = await _article_sent(brand, title, summary, company_id)
+            if final_article_type == "其他":
+                final_article_type = ""
+                article_sent = await _article_sent(brand, title, summary, company_id)
+                brand_result = ""
+            else:
+                brand_result = await _article_brand_extract(title, summary, final_article_type, company_id)
+                article_sent = await _article_sent(brand, title, summary, company_id)
             return {
                 "type": final_article_type,
                 "brand": brand_result,
@@ -64,7 +69,7 @@ async def _article_brand_extract(
     template = load_prompts(prompt_type="article")
     prompt = render_prompt(template.get("article_brand_extract"), variables={article_type: article_type_map[article_type]})
     messages = [
-        {"role": "system", "content": prompt + "no_think"},
+        {"role": "system", "content": prompt},
         {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}
     ]
 

@@ -33,7 +33,7 @@ def delete_yesterday_collection():
         collection_name = f"geo_brand_vectors_{yesterday}"
 
         # 连接 Qdrant
-        client = QdrantClient(host="192.168.67.191", port=6333)
+        client = QdrantClient(host="192.168.67.131", port=6333)
 
         # 检查 collection 是否存在
         collections = [c.name for c in client.get_collections().collections]

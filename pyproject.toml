@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "aiofiles>=24.1.0",
+    "apscheduler>=3.11.1",
     "asyncio>=4.0.0",
     "beautifulsoup4>=4.13.5",
     "bs4>=0.0.2",

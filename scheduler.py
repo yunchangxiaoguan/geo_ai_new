@@ -28,12 +28,12 @@ def delete_yesterday_collection():
     删除 Qdrant 中前一天的 collection，命名规则为 geo_brand_vectors_test_YYYYMMDD
     """
     try:
-        # 计算前两天日期
+        # 计算前一天日期
         yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
         collection_name = f"geo_brand_vectors_{yesterday}"
 
         # 连接 Qdrant
-        client = QdrantClient(host="192.168.67.131", port=6333)
+        client = QdrantClient(host="192.168.67.191", port=6333)
 
         # 检查 collection 是否存在
         collections = [c.name for c in client.get_collections().collections]

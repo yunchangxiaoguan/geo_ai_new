@@ -85,7 +85,7 @@ async def auto_insert_failed_products():
             # 调用归一接口获取标准品牌和产品
             product_top_res = await name_standard_local(
                 brand=input_brand, production=input_product, log_failed=False, if_store= False, brand_code=0)
-            if product_top_res.get("is_brand_standard", "") == 1:
+            if product_top_res.get("is_standard_brand", "") == 1:
                 speculated_products = product_top_res.get("product_top_results", [])
                 final_brand = product_top_res.get("final_brand", "").strip()
                 standard_brand_id = product_top_res.get("standard_brand_id").strip()

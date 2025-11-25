@@ -133,16 +133,16 @@ class TextLabeler:
         prompt = self._build_prompt("default", brand=brand, product=product, text=cleaned_text)
 
         response = await self._call_model(prompt, input_text, company_id, token)
-        # record_tokens(
-        #     task_type=41,
-        #     task_id=response["id"],
-        #     created=response["created"],
-        #     model=response["model"],
-        #     usage=response["usage"],
-        #     company_id=company_id,
-        #     token=token,
-        #     request_type="220",
-        # )
+        record_tokens(
+            task_type=41,
+            task_id=response["id"],
+            created=response["created"],
+            model=response["model"],
+            usage=response["usage"],
+            company_id=company_id,
+            token=token,
+            request_type="220",
+        )
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
         cleaned_result = [item for item in parsed if item.get("content")]
         merged = merge_results(cleaned_result)

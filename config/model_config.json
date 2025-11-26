@@ -63,7 +63,7 @@
     "qwen3-8b": {
       "api_key": "",
       "url": "http://172.18.2.16:10001/v1/chat/completions",
-      "model": "/models/Qwen3-8B-AWQ"
+      "model": "qwen3-8b"
     }
   }
 }

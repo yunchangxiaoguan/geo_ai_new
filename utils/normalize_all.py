@@ -264,6 +264,10 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
         # 上海和黄药业
         elif item.get("model") in ["麝香保心丸"]:
             item["brand"] = "上海和黄药业"
+
+        # 麒麟软件和麒麟区分
+        elif item.get("model") in ["麒麟信安"]:
+            item["brand"] = "麒麟信安"
     return results
 
 

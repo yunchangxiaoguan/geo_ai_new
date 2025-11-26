@@ -109,7 +109,6 @@ async def insert_vectors_from_doris(
 
         cursor.close()
         conn.close()
-        return
 
     # -----------------------------
     # 全量插入

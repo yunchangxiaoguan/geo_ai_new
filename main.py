@@ -93,11 +93,11 @@ class QdtSearchBrandRequest(BaseModel):
 
 class QdtUpsertRequest(BaseModel):
     upsert_type: str
-    uuid: str
-    aliases: str
-    standard_name: str
-    industry_code: int
-    brand_name: str
+    uuids: list[str]
+    # aliases: str
+    # standard_name: str
+    # industry_code: int
+    # brand_name: str
     companyId: str
 
 class QdtDelRequest(BaseModel):
@@ -238,10 +238,10 @@ async def qdt_search(req: QdtSearchBrandRequest, token: Optional[str] = None):
 @app.post("/qdt/upsert")
 async def qdt_upsert(req: QdtUpsertRequest, token: Optional[str] = None):
     try:
-        await qdt_upsert_data(
-            req.upsert_type,req.uuid, req.aliases, req.standard_name, req.industry_code, req.brand_name
+        result = await qdt_upsert_data(
+            req.upsert_type, req.uuids
         )
-        return {"code": 0, "data": "Success"}
+        return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -1,9 +1,11 @@
 import asyncio
 import pymysql
+import json
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import PointStruct
 from utils.name_standardization import normalize_text
 from typing import List, Union
+from utils.get_vector import get_text_embedding
 from insert_brand_doris2qdrant import save_checkpoint, load_checkpoint, generate_embedding
 
 # -----------------------------
@@ -12,6 +14,28 @@ from insert_brand_doris2qdrant import save_checkpoint, load_checkpoint, generate
 CHECKPOINT_FILE = "last_pd_uuid_checkpoint.json"
 BATCH_SIZE = 100
 MAX_CONCURRENCY = 25  # 同时生成向量数量
+
+
+# -----------------------------
+# 工具函数
+# -----------------------------
+def save_checkpoint(last_uuid: str):
+    with open(CHECKPOINT_FILE, "w") as f:
+        json.dump({"last_uuid": last_uuid}, f)
+
+
+def load_checkpoint() -> str:
+    if os.path.exists(CHECKPOINT_FILE):
+        with open(CHECKPOINT_FILE, "r") as f:
+            data = json.load(f)
+            return data.get("last_uuid")
+    return None
+
+
+async def generate_embedding(semaphore: asyncio.Semaphore, text: str):
+    async with semaphore:
+        return await get_text_embedding(normalize_text(text))
+
 
 # -----------------------------
 # 主逻辑
@@ -57,7 +81,7 @@ async def insert_vectors_from_doris(
 
         for single_uuid in uuid_list:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
                 WHERE uuid = %s
             """
@@ -75,12 +99,11 @@ async def insert_vectors_from_doris(
                 id=row['uuid'],
                 vector=vector,
                 payload={
-                    "brand_id": row['uuid'],
                     "brand_name": row['brand_name'],
-                    "aliases": row['alias_name'],
+                    "alias_id": row['uuid'],
+                    "alias": row['alias_name'],
                     "standard_name": row['standard_name'],
-                    "standard_brand_id": row['standard_brand_id'],
-                    "standard_id": row['standard_product_id'],
+                    "brand_code": row['standard_brand_id'],
                 }
             )
             loop = asyncio.get_running_loop()
@@ -97,7 +120,7 @@ async def insert_vectors_from_doris(
     while True:
         if last_uuid:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
                 WHERE is_active = 1 AND uuid > %s
                 ORDER BY uuid
@@ -106,7 +129,7 @@ async def insert_vectors_from_doris(
             params = (last_uuid, batch_size)
         else:
             sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
+                SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
                 WHERE is_active = 1
                 ORDER BY uuid
@@ -132,12 +155,11 @@ async def insert_vectors_from_doris(
                 id=row['uuid'],
                 vector=vec,
                 payload={
-                    "aliases_id": row['uuid'],
                     "brand_name": row['brand_name'],
-                    "aliases": row['alias_name'],
+                    "alias_id": row['uuid'],
+                    "alias": row['alias_name'],
                     "standard_name": row['standard_name'],
                     "brand_code": row['standard_brand_id'],
-                    "standard_id": row['standard_product_id'],
                 }
             )
             for row, vec in zip(rows, embeddings)

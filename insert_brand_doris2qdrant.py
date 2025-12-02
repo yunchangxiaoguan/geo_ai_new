@@ -96,8 +96,8 @@ async def insert_vectors_from_doris(
                 id=row['uuid'],
                 vector=vector,
                 payload={
-                    "aliases_id": row['uuid'],
-                    "aliases": row['alias_name'],
+                    "alias_id": row['uuid'],
+                    "alias": row['alias_name'],
                     "standard_name": row['standard_name'],
                     "standard_id": row['standard_brand_id'],
                     "brand_code": row['brand_id'],
@@ -148,8 +148,8 @@ async def insert_vectors_from_doris(
                 id=row['uuid'],
                 vector=vec,
                 payload={
-                    "aliases_id": row['uuid'],
-                    "aliases": row['alias_name'],
+                    "alias_id": row['uuid'],
+                    "alias": row['alias_name'],
                     "standard_name": row['standard_name'],
                     "standard_id": row['standard_brand_id'],
                     "brand_code": row['brand_id'],

@@ -139,7 +139,7 @@ async def compute_similarity_from_qdrant(
 
 
 if __name__ == "__main__":
-    collection: str = "geo_product_aliases"
+    collection: str = "geo_brand_aliases"
     top_k = 3
-    new_vector = asyncio.run(get_text_embedding("华为 mate 70 pro+"))
-    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.85, "6945c0fc-94ff-41e3-a1fe-12c450f79541")))
+    new_vector = asyncio.run(get_text_embedding("华为"))
+    print(asyncio.run(compute_similarity_from_qdrant(new_vector, collection, top_k, 0.9, 0)))

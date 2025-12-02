@@ -1,4 +1,5 @@
 import asyncio
+import ast
 import json
 import os
 import uuid
@@ -10,7 +11,7 @@ from insert_product_doris2qdrant import insert_vectors_from_doris
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
-FAILED_PRODUCT_LOG = "logs/failed_product_records.log"
+FAILED_PRODUCT_LOG = "logs/application_failed_product_record.log"
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
 PRODUCT_COLLECTION = "geo_product_aliases"
@@ -34,19 +35,24 @@ async def auto_insert_failed_products():
     """
     自动读取前一天的失败产品，归一后入库
     """
-    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
-    if not os.path.exists(FAILED_PRODUCT_LOG):
-        print(f"未找到日志文件 {FAILED_PRODUCT_LOG}")
+    if not os.path.exists(f"{FAILED_PRODUCT_LOG}.{yesterday}"):
+        print(f"未找到日志文件 {FAILED_PRODUCT_LOG}.{yesterday}")
         return
 
     # 读取日志文件
     records = []
-    with open(FAILED_PRODUCT_LOG, "r", encoding="utf-8") as f:
+    with open(f"{FAILED_PRODUCT_LOG}.{yesterday}", "r", encoding="utf-8") as f:
         for line in f:
             try:
-                data = json.loads(line.strip())
-                if data.get("time", "").startswith(yesterday) and data.get("type") == "product":
+                idx = line.find("{")
+                if idx == -1:
+                    continue
+                json_part = line[idx:].strip()
+                data = ast.literal_eval(json_part)
+
+                if data.get("type") == "product":
                     records.append(data)
             except Exception as e:
                 print(f"日志解析错误: {line}, {e}")
@@ -91,7 +97,7 @@ async def auto_insert_failed_products():
                     final_brand = product_top_res.get("final_brand", "").strip()
                     standard_brand_id = product_top_res.get("standard_brand_id").strip()
                 else:
-                    print(f"[跳过] 品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
+                    print(f"[跳过] 第一步品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
                     continue
 
                 if not final_brand:

@@ -35,17 +35,17 @@ client = AsyncQdrantClient(
 )
 
 BRAND_DORIS_NAME = "geo_brand_aliases"
-PRODUCT_DORIS_NAME = "geo_brand_aliases"
+PRODUCT_DORIS_NAME = "geo_product_aliases"
 BRAND_COLLECTION_NAME = "geo_brand_aliases"
 PRODUCT_COLLECTION_NAME = "geo_product_aliases"
 
 # 工具函数
 async def generate_embedding(semaphore: asyncio.Semaphore, text: str):
     async with semaphore:
-        return await get_text_embedding(normalize_text(text))
+        return await get_text_embedding(text)
 
 
-async def qdt_search_similar_brands(brand_name: str, if_one_brand: int, brand_id: int) -> list:
+async def qdt_search_similar_brands(brand_name: str, if_one_brand: int, brand_id: int = 0) -> list:
     """
     if_one_brand == 1, 从别名表里检索, 需要带上brand_id参数
     if_one_brand == 0, 从每日归一失败的表里检索, 无brand_id参数
@@ -81,126 +81,144 @@ async def qdt_search_similar_brands(brand_name: str, if_one_brand: int, brand_id
     return results
 
 
-async def qdt_upsert_data(
-        upsert_type: str, uuids: list[str]):
+async def qdt_upsert_data(upsert_type: str, uuids: list[str]):
     """
-    根据 point_id 更新/插入 Qdrant 向量
-    :param upsert_type: brand or product
-    :param uuids: doris表中的uuid
+    根据 point_id 更新/插入 Qdrant 向量，返回成功/失败统计
+    :param upsert_type: brand 或 product
+    :param uuids: Doris 表中的 uuid 列表
+    :return: dict { total, success, failed, failed_uuids }
     """
-    # points = []
-    # if upsert_type == "brand":
-    #     try:
-    #         brand_aliases = normalize_text(aliases)
-    #         vector = await get_text_embedding(brand_aliases)
-    #         points.append(
-    #             models.PointStruct(
-    #                 id= uuid,
-    #                 vector=vector,
-    #                 payload={
-    #                     "brand_id": uuid,
-    #                     "aliases": aliases,
-    #                     "standard_name": standard_name,
-    #                     "industry_code": industry_code,
-    #                     "is_activate": 1
-    #                 }
-    #             )
-    #         )
-    #         await client.upsert(collection_name=BRAND_COLLECTION_NAME, points=points)
-    #     except Exception as e:
-    #         raise RuntimeError(e)
-    # if upsert_type == "product":
-    #     try:
-    #         product_aliases = normalize_text(brand_name) + " " + normalize_text(aliases)
-    #         vector = await get_text_embedding(product_aliases)
-    #         points.append(
-    #             models.PointStruct(
-    #                 id= uuid,
-    #                 vector=vector,
-    #                 payload={
-    #                     "brand_id": uuid,
-    #                     "aliases": aliases,
-    #                     "standard_name": standard_name,
-    #                     "industry_code": industry_code,
-    #                     "is_activate": 1,
-    #                     "brand_name": brand_name
-    #                 }
-    #             )
-    #         )
-    #         await client.upsert(collection_name=PRODUCT_COLLECTION_NAME, points=points)
-    #     except Exception as e:
-    #         raise RuntimeError(e)
+
     semaphore = asyncio.Semaphore(40)
-    conn = pymysql.connect(
-        host=DORIS_CONFIG['host'],
-        port=DORIS_CONFIG['port'],
-        user=DORIS_CONFIG['user'],
-        password=DORIS_CONFIG['password'],
-        database=DORIS_CONFIG['database'],
-        charset='utf8mb4',
-        cursorclass=pymysql.cursors.DictCursor
-    )
-    cursor = conn.cursor()
 
-    if upsert_type == "brand":
+    conn = None
+    cursor = None
+    points = []
+
+    total = len(uuids)
+    success = 0
+    failed_uuids = []
+
+    try:
+        conn = pymysql.connect(
+            host=DORIS_CONFIG['host'],
+            port=DORIS_CONFIG['port'],
+            user=DORIS_CONFIG['user'],
+            password=DORIS_CONFIG['password'],
+            database=DORIS_CONFIG['database'],
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor
+        )
+        cursor = conn.cursor()
+
+        if upsert_type == "brand":
+            table_name = BRAND_DORIS_NAME
+            collection_name = BRAND_COLLECTION_NAME
+        else:
+            table_name = PRODUCT_DORIS_NAME
+            collection_name = PRODUCT_COLLECTION_NAME
+
         for single_uuid in uuids:
-            sql = f"""
-                    SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
-                    FROM {BRAND_DORIS_NAME}
-                    WHERE uuid = %s
-                """
-            cursor.execute(sql, (single_uuid,))
-            row = cursor.fetchone()
-            if not row:
-                print(f"未找到 uuid={single_uuid} 对应的数据")
-                continue
-            vector = await generate_embedding(semaphore, row['alias_name'])
-            point = PointStruct(
-                id=row['uuid'],
-                vector=vector,
-                payload={
-                    "aliases_id": row['uuid'],
-                    "aliases": row['alias_name'],
-                    "standard_name": row['standard_name'],
-                    "standard_id": row['standard_brand_id'],
-                    "brand_code": row['brand_id'],
-                }
-            )
-            loop = asyncio.get_running_loop()
-            await loop.run_in_executor(None, client.upsert, BRAND_COLLECTION_NAME, [point])
-            print(f"已插入 uuid={single_uuid}")
-    else:
-        for single_uuid in uuids:
-            sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_product_id, standard_brand_id
-                FROM {PRODUCT_DORIS_NAME}
-                WHERE uuid = %s
-            """
-            cursor.execute(sql, (single_uuid,))
-            row = cursor.fetchone()
-            if not row:
-                print(f"未找到 uuid={single_uuid} 对应的数据")
+            try:
+                # SQL 查询
+                if upsert_type == "brand":
+                    sql = f"""
+                        SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
+                        FROM {table_name}
+                        WHERE uuid = %s
+                    """
+                else:
+                    sql = f"""
+                        SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
+                        FROM {table_name}
+                        WHERE uuid = %s
+                    """
+
+                cursor.execute(sql, (single_uuid,))
+                row = cursor.fetchone()
+
+                if not row:
+                    print(f"[WARN] 未找到 uuid={single_uuid} 的 Doris 数据")
+                    failed_uuids.append(single_uuid)
+                    continue
+
+                # 构建 embedding 文本
+                if upsert_type == "brand":
+                    text = normalize_text(row['alias_name'])
+                else:
+                    brand_name = normalize_text(row.get('brand_name') or "")
+                    alias_name = normalize_text(row.get('alias_name') or "")
+                    text = f"{brand_name} {alias_name}".strip()
+
+                vector = await generate_embedding(semaphore, text)
+
+                # 构建 payload
+                if upsert_type == "brand":
+                    payload = {
+                        "alias_id": row['uuid'],
+                        "alias": row['alias_name'],
+                        "standard_name": row['standard_name'],
+                        "standard_id": row['standard_brand_id'],
+                        "brand_code": row['brand_id'],
+                    }
+                else:
+                    payload = {
+                        "brand_name": row['brand_name'],
+                        "alias_id": row['uuid'],
+                        "alias": row['alias_name'],
+                        "standard_name": row['standard_name'],
+                        "brand_code": row['standard_brand_id'],
+                    }
+
+                point = PointStruct(
+                    id=row['uuid'],
+                    vector=vector,
+                    payload=payload
+                )
+                points.append(point)
+                success += 1
+
+            except Exception as row_err:
+                print(f"[ERROR] 处理 uuid={single_uuid} 异常: {row_err}")
+                failed_uuids.append(single_uuid)
                 continue
 
-            brand_name = normalize_text(row.get('brand_name') or "")
-            alias_name = normalize_text(row.get('alias_name') or "")
-            text_to_embed = f"{brand_name} {alias_name}".strip()
-            vector = await generate_embedding(semaphore, text_to_embed)
-            point = PointStruct(
-                id=row['uuid'],
-                vector=vector,
-                payload={
-                    "brand_id": row['uuid'],
-                    "brand_name": row['brand_name'],
-                    "aliases": row['alias_name'],
-                    "standard_name": row['standard_name'],
-                    "standard_brand_id": row['standard_brand_id'],
-                    "standard_id": row['standard_product_id'],
-                }
-            )
-            loop = asyncio.get_running_loop()
-            await loop.run_in_executor(None, client.upsert, PRODUCT_COLLECTION_NAME, [point])
-            print(f"已插入 uuid={single_uuid}")
+        # Qdrant upsert
+        if points:
+            try:
+                await client.upsert(
+                    collection_name=collection_name,
+                    points=points
+                )
+            except Exception as upsert_err:
+                print(f"[ERROR] Qdrant 批量 upsert 失败: {upsert_err}")
+                failed_uuids.extend([p.id for p in points])
+                success = success - len(points)
+                points = []
+
+    except Exception as conn_err:
+        print(f"[ERROR] 数据库连接或初始化异常: {conn_err}")
+
+    finally:
+        if cursor:
+            try:
+                cursor.close()
+            except:
+                pass
+
+        if conn:
+            try:
+                conn.close()
+            except:
+                pass
+
+    return {
+        "total": total,
+        "success": success,
+        "failed": len(failed_uuids),
+        "failed_uuids": failed_uuids
+    }
+
 
 
 async def qdt_delete_data(delete_type, point_ids: list[str|int]):

@@ -1,5 +1,5 @@
 import asyncio
-import json
+import ast
 import os
 import uuid
 import pymysql
@@ -9,8 +9,7 @@ from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
-FAILED_BRAND_LOG = "logs/failed_brand_records.log"
-
+FAILED_BRAND_LOG = "logs/application_failed_brand_record.log"
 BRAND_ALIASES_TABLE = "geo_brand_aliases"
 BRAND_STANDARD_TABLE = "geo_standard_brand"
 BRAND_COLLECTION = "geo_brand_aliases"
@@ -35,19 +34,24 @@ async def auto_insert_failed_brands():
     """
     自动读取前一天的失败品牌日志，归一后入库到 Doris
     """
-    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
-    if not os.path.exists(FAILED_BRAND_LOG):
-        print(f"未找到日志文件 {FAILED_BRAND_LOG}")
+    if not os.path.exists(f"{FAILED_BRAND_LOG}.{yesterday}"):
+        print(f"未找到日志文件 {FAILED_BRAND_LOG}.{yesterday}")
         return
 
     # 读取日志文件
     records = []
-    with open(FAILED_BRAND_LOG, "r", encoding="utf-8") as f:
+    with open(f'{FAILED_BRAND_LOG}.{yesterday}', "r", encoding="utf-8") as f:
         for line in f:
             try:
-                data = json.loads(line.strip())
-                if data.get("time", "").startswith(yesterday) and data.get("type") == "brand":
+                idx = line.find("{")
+                if idx == -1:
+                    continue
+                json_part = line[idx:].strip()
+                data = ast.literal_eval(json_part)
+
+                if data.get("type") == "brand":
                     records.append(data)
             except Exception as e:
                 print(f"日志解析错误: {line}, {e}")
@@ -63,7 +67,6 @@ async def auto_insert_failed_brands():
             unique_records[input_brand] = r
 
     print(f"准备处理 {len(unique_records)} 条归一失败的品牌记录")
-
     conn = pymysql.connect(**doris_config)
     cursor = conn.cursor()
     try:

@@ -174,6 +174,6 @@ async def name_standard_local(brand: str, production: str, brand_threshold: floa
 if __name__ == "__main__":
     brand_code = 0
     result = asyncio.run(name_standard_local(
-        "北京天安门22", "益生菌卫生巾",
-        brand_code=brand_code, log_failed=False, if_store=True))
+        "东风奕派008", "e008",
+        brand_code=brand_code, log_failed=False, if_store=False))
     print(result)

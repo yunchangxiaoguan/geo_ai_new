@@ -134,7 +134,7 @@ def fill_brand(results: list[dict]) -> list[dict]:
     return results
 
 
-def fill_brand_base_model(results: list[dict]) -> list[dict]:
+def fill_brand_base_model(results: list[dict], brand_id: int) -> list[dict]:
     for item in results:
         # 辉瑞特
         if item.get("model") in [
@@ -242,6 +242,10 @@ def fill_brand_base_model(results: list[dict]) -> list[dict]:
         # 上海和黄药业
         elif item.get("model") in ["麝香保心丸"]:
             item["brand"] = "上海和黄药业"
+
+        # 东风奕派
+        elif any(kw in item.get("model") for kw in ["eπ", "奕派", "纳米", "e007", "008"]) and brand_id == 1971:
+            item["brand"] = "奕派"
     return results
 
 

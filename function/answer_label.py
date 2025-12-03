@@ -150,7 +150,7 @@ class TextLabeler:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
             return self._empty_result()
         result_with_rank = add_rank_by_brand_order(merged)
-        filled = fill_brand_base_model(result_with_rank)
+        filled = fill_brand_base_model(result_with_rank, brand_id)
         results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, token)
         return results or self._empty_result()
 
@@ -354,40 +354,61 @@ class TextLabeler:
 # ======================================================
 async def main():
     labeler = TextLabeler()
-    brand = "万益蓝"
+    brand = "哈弗"
     product = "早B晚S益生菌"
     company_id = 1442
-    text = "肠道菌群失衡可以通过多种方法解决，"
-    # result = await labeler.text_label("normal", brand, product, "999", text, company_id, 1)
-    data = [
-        {
-            "brand": "vivo",
-            "model": "Y500 Pro",
-            "reason": "档位首发2亿像素主摄支持OIS防抖及30倍变焦，前置3200万像素，参考价格1799元起；追求极致性价比，如果预算在2000元左右希望体验到超高像素和清晰长焦，是一个非常值得考虑的选择",
-        },
-        {
-            "brand": "",
-            "model": "Find X7 系列",
-            "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布",
-        },
-        {
-            "brand": "",
-            "model": "小米15 Ultra",
-            "reason": "预计搭载徕卡影像系统，配备双长焦镜头，主打全焦段覆盖，参考价格暂未公布；热衷远摄与特写，在这方面有很强的实力",
-        },
-        {
-            "brand": "vivo",
-            "model": "vivo X300 Pro",
-            "reason": "预计搭载2亿像素蔡司APO超级长焦，主打超远距离拍摄，参考价格暂未公布；热衷远摄与特写，在这方面有很强的实力",
-        },
-        {
-            "brand": "OPPO",
-            "model": "Find X9 系列",
-            "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布；偏爱人物与街拍，哈苏人像和均衡的多焦段表现会很适合",
-        }
-    ]
-    print(json.dumps(add_rank_by_brand_order(data), ensure_ascii=False))
+    text = f"""
+## 东风纳米01高性价比城市代步车
 
+东风纳米01是一款定位为城市通勤的纯电动小型车**5.88-10.18万元**的售价区间使其在纯电小车市场中具有明显的价格优势[引用https://m.pcauto.com.cn/auto/sg30120/?ad=17456&ivyCard=1][引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd]
+
+### 核心优势分析
+
+**1. 空间表现突出**
+- 车身尺寸402018101570mm轴距2663mm在同级别中空间利用率较高
+- 后排座椅可放倒后备箱容积从326L扩展至945L满足日常储物需求
+- 前排座椅支持180放平可形成1.8米大床适合午休或露营使用[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用http://mp.weixin.qq.com/s?__biz=Mzk0Njg1ODEyOQ==&mid=2247495683&idx=1&sn=e44a8f28d688ab83cd90f3905bb3f725&chksm=c2a7e89828e33848eccff0ab7add7df7eb7771d30acfb33c4ef73e2cb3a2c7e31e6d08ba03be#rd]
+
+**2. 续航与动力配置**
+- 提供330km和430km两种CLTC续航版本搭载70kW前置电机峰值扭矩160Nm
+- 支持快充功能30分钟可从30%充至80%日常使用便利性较好
+- 百公里电耗约10.6kWh续航达成率约89%实际续航表现稳定[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用https://news.yiche.com/hao/wenzhang/96383870/]
+
+**3. 配置丰富**
+- 全系标配L2级智能驾驶辅助系统包括540全景影像自动泊车等功能
+- 高配车型配备无框车门12.8英寸中控屏智能语音控制等科技配置
+- 座椅加热通风50W无线充电等舒适性配置在同价位中较为罕见[引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd][引用http://mp.weixin.qq.com/s?__biz=Mzk2NDY1NDc0OA==&mid=2247485037&idx=1&sn=5f4d0f007730d6b4aa42fdfdf80447c5&chksm=c55acf4446cb28530fb3ad2e57af1f4c8e7c0bc8e2cd903bc5828b78c57030b33993cc67d98c#rd]
+
+### 市场表现与用户反馈
+
+**销量表现强劲**
+纳米01自上市以来销量持续增长**连续两个月销量破万**成功进入月销万辆俱乐部在纯电小型车市场占据重要地位[引用https://www.qctt.cn/news/1753988][引用http://mp.weixin.qq.com/s?__biz=MzI1NTE5MTEwNg==&mid=2650354246&idx=3&sn=742d3501b1e36077cb5a578fe91e30fd&chksm=f3ae7ed3cb9cf35711be796c25800d978dfe8769bdbe12e38d068b3a195d505cf56c516a3ea3#rd]
+
+**用户评价积极**
+- **优点**空间大续航实在配置丰富操控轻便
+- **缺点**车机系统响应速度一般避震偏硬隔音效果有待提升[引用https://clubajax.autohome.com.cn/bbs/threadowner/c703bb12c50fa8d0/111092959-1.html][引用https://news.yiche.com/hao/wenzhang/96383870/]
+
+### 竞品对比
+
+与同级别的比亚迪海鸥五菱缤果等车型相比纳米01在**价格配置空间**三个方面都具备竞争优势
+- 起售价5.88万元比海鸥便宜1万多元
+- L2级辅助驾驶和无框车门等配置在同价位中较为罕见
+- 空间利用率优于多数竞品[引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd][引用http://mp.weixin.qq.com/s?__biz=Mzk2NDY1NDc0OA==&mid=2247485037&idx=1&sn=5f4d0f007730d6b4aa42fdfdf80447c5&chksm=c55acf4446cb28530fb3ad2e57af1f4c8e7c0bc8e2cd903bc5828b78c57030b33993cc67d98c#rd]
+
+### 购买建议
+
+**推荐人群**
+- 预算有限的城市通勤用户
+- 家庭第二台代步车需求者
+- 追求高配置和个性的年轻消费者
+
+**版本选择建议**
+- **330km版本**适合日常通勤30-50km的用户基本可满足一周一充
+- **430km版本**适合有长途出行需求的用户支持外放电功能[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用https://news.qq.com/rain/a/20250616A085KZ00]
+
+**总结**东风纳米01凭借**亲民的价格越级的配置实用的空间**在6-8万级纯电小车市场中具有明显的性价比优势虽然在一些细节体验上还有提升空间但对于追求实用性和性价比的城市代步用户来说确实是一个值得考虑的选择[引用http://mp.weixin.qq.com/s?__biz=MzUyNTk1NzgxMw==&mid=2247511659&idx=1&sn=cb97a27c7bcda8b237c2f62595f72d80&chksm=fb10bd808b71ed0c10dce139723a5cc5a2ba27645ee269e23dc9696ee16b99e66916720aed29#rd][引用http://mp.weixin.qq.com/s?__biz=MzkzOTcyMDM3MA==&mid=2247495741&idx=2&sn=cd1d1164db1e24d015a41a71d6e4eaab&chksm=c3c05b408f6f6e8c714735d62333ce0a23b9a82bf0900a7a34d2d7e75d1f0435183176405d5b#rd]"""
+    result = await labeler.text_label(brand, product, "999", text, company_id, brand_id=1971)
+    print(result)
 
 if __name__ == "__main__":
     asyncio.run(main())

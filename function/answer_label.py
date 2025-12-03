@@ -401,7 +401,7 @@ async def main():
     product = "早B晚S益生菌"
     company_id = 1442
     text = "肠道菌群失衡可以通过多种方法解决，"
-    # result = await labeler.text_label("normal", brand, product, "999", text, company_id, 1)
+    result = await labeler.text_label(brand, product, "999", text, company_id, 0)
     data = [
         {
             "brand": "vivo",
@@ -429,7 +429,8 @@ async def main():
             "reason": "哈苏影像系统，多焦段成像一致性好，人像模式抠图精准，参考价格暂未公布；偏爱人物与街拍，哈苏人像和均衡的多焦段表现会很适合",
         }
     ]
-    print(json.dumps(add_rank_by_brand_order(data), ensure_ascii=False))
+    # print(json.dumps(add_rank_by_brand_order(data), ensure_ascii=False))
+    print(result)
 
 
 if __name__ == "__main__":

@@ -89,6 +89,7 @@ class IndustryClassifyRequest(BaseModel):
 class QdtSearchBrandRequest(BaseModel):
     search_type:int
     brand: str
+    brand_id: int
     companyId: str
 
 class QdtUpsertRequest(BaseModel):
@@ -230,7 +231,12 @@ async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str]
 @app.post("/qdt/search")
 async def qdt_search(req: QdtSearchBrandRequest, token: Optional[str] = None):
     try:
-        result = await qdt_search_similar_brands(brand_name=req.brand, if_one_brand=req.search_type)
+        result = await qdt_search_similar_brands(
+            brand_name=req.brand,
+            if_one_brand=req.search_type,
+            brand_id=req.brand_id
+        )
+
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

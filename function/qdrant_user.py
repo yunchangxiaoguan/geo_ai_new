@@ -39,6 +39,7 @@ PRODUCT_DORIS_NAME = "geo_product_aliases"
 BRAND_COLLECTION_NAME = "geo_brand_aliases"
 PRODUCT_COLLECTION_NAME = "geo_product_aliases"
 
+
 # 工具函数
 async def generate_embedding(semaphore: asyncio.Semaphore, text: str):
     async with semaphore:

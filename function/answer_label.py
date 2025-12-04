@@ -9,7 +9,7 @@ from jinja2 import Template
 from utils.logger import AppLogger
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import fill_brand_base_model
+from utils.normalize_all import fill_brand_base_model, map_dimensions
 from utils.prompt_loader import load_prompts, render_prompt
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -88,7 +88,7 @@ def add_rank_by_brand_order(results):
 
 class TextLabeler:
     """统一的答案文本打标类"""
-    MODEL_NAME = "qwen3-8b"
+    MODEL_NAME = "qwen3-4b-Instruct"
 
     def __init__(self):
         self.client = ModelClient()
@@ -104,7 +104,6 @@ class TextLabeler:
         brand_id: int,
         mode: str = "normal",
         token: str | None = None,
-        cmp_dimensions: list[str] | None = None,
     ):
         """
         主入口，根据 mode 调用对应打标流程。
@@ -117,17 +116,14 @@ class TextLabeler:
         elif mode == "model_first":
             return await self._label_model_first(product, text, company_id, brand_id, token)
         elif mode == "compare":
-            return await self._label_compare(brand, product, text, cmp_dimensions, company_id, brand_id, token)
+            return await self._label_compare(brand, product, text, company_id, brand_id, token)
         else:
             raise ValueError(f"未知打标模式: {mode}")
 
-    # ======================================================
-    # 主流程：常规提取
-    # ======================================================
+    # 常规提取
     async def _label_normal(
         self, brand, product, label_type, text, company_id, brand_id, token: str | None
     ) -> dict[str, Any] | list[dict[str, Any]]:
-        """常规打标"""
         cleaned_text = self._clean_text(text)
         input_text = f"给定文本：\n{cleaned_text}"
         prompt = self._build_prompt("default", brand=brand, product=product, text=cleaned_text)
@@ -154,9 +150,7 @@ class TextLabeler:
         results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, token)
         return results or self._normal_empty_result()
 
-    # ======================================================
     # 模式：只提取品牌
-    # ======================================================
     async def _label_brand_only(self, brand, text, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
         prompt = self._build_prompt("brand_only", brand=brand)
@@ -169,60 +163,81 @@ class TextLabeler:
         results = await self._process_items(merged, brand_id, company_id, token, brand, product="", text=cleaned_text)
         return results or self._normal_empty_result()
 
-    # ======================================================
     # 模式：先提取产品
-    # ======================================================
     async def _label_model_first(self, product, text, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
         prompt = self._build_prompt("product_first", text=cleaned_text)
         response = await self._call_model(prompt, cleaned_text, company_id, token)
         return extract_json_array(response["choices"][0]["message"]["content"])
 
-    # ======================================================
-    # 模式：两产品对比类提取
-    # ======================================================
-    async def _label_compare(self, brand, product, text, cmp_dimensions, company_id, brand_id, token: str | None):
+    # 模式：产品对比类提取
+    async def _label_compare(self, brand, product, text, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
-        prompt_stage1 = self._build_prompt("compare-extract", brand=brand, product=product, text=cleaned_text)
-        response = await self._call_model(prompt_stage1, cleaned_text, company_id, token)
-        parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        if not parsed or len(parsed) != 2:
-            logger.info(f"compare 阶段1未提取到有效品牌信息, text={text}")
+
+        # Step 1：提取品牌信息
+        prompt_extract_brands = self._build_prompt(
+            "compare-extract_brand",
+            brand=brand,
+            product=product,
+            text=cleaned_text
+        )
+        response = await self._call_model(prompt_extract_brands, cleaned_text, company_id, token)
+        brands_result = extract_json_array(response["choices"][0]["message"]["content"])
+
+        # 拿到主品牌（第一个元素）
+        standard = await name_standard_local(brand=brands_result[0]["brand_master"], log_failed=False, brand_code=brand_id)
+        master_brand = standard["final_brand"]
+
+        # 其他对比品牌
+        competitors = brands_result[1:]
+
+        # Step 2：提取维度
+        prompt_extract_dimensions = self._build_prompt("compare-extract_dimensions")
+        response = await self._call_model(prompt_extract_dimensions, cleaned_text, company_id, token)
+        dimensions_raw = extract_json_array(response["choices"][0]["message"]["content"])
+        dimensions_result = map_dimensions(dimensions_raw)
+
+        # Step 3：主品牌 × 其他品牌 × 维度 组合对比
+        tasks = []
+
+        async def run_single_compare(brand_b: str, dim: str):
+            standard_b = await name_standard_local(brand=brand_b, log_failed=False, brand_code=brand_id)
+            standard_brand_b = standard_b["final_brand"]
+            prompt = self._build_prompt(
+                "compare-by_dimension",
+                brand_a=master_brand,
+                brand_b=standard_brand_b,
+                cmp_dimension=dim
+            )
+            resp = await self._call_model(prompt, cleaned_text, company_id, token)
+            cmp_json = json.loads(resp["choices"][0]["message"]["content"])
+            # cmp_json = extract_json_array(resp["choices"][0]["message"]["content"])
             return {
-                "pairs": [],
-                "results": []
-            }
+                    "dimension": dim,
+                    "brand_a": master_brand,
+                    "brand_b": brand_b,
+                    "brand_a_score": cmp_json.get("brand_a_score"),
+                    "brand_b_score": cmp_json.get("brand_b_score"),
+                    "brand_a_content": cmp_json.get("brand_a_content"),
+                    "brand_b_content": cmp_json.get("brand_b_content")
+                }
 
-            # 标准化品牌/产品名，防止后续维度判断时歧义
-        brand_a =  parsed[0]["brand"]
-        brand_b = parsed[1]["brand"]
+        # 为每个维度 × 每个竞争品牌创建任务
+        for competitor in competitors:
+            brand_b = competitor.get("brand")
+            for dim in dimensions_result:
+                tasks.append(
+                    asyncio.create_task(run_single_compare(brand_b, dim))
+                )
 
-        # --- 阶段二：针对维度判断胜负 ---
-        prompt_stage2 = self._build_prompt(
-            "compare-by_dimensions",
-            brand_a = brand_a, brand_b=brand_b, cmp_dimensions = cmp_dimensions)
-        print(prompt_stage2)
+        # 并发执行所有请求
+        compare_results_raw = await asyncio.gather(*tasks)
 
-        response_stage2 = await self._call_model(prompt_stage2, cleaned_text, company_id, token)
+        # 过滤 None
+        compare_results = [item for item in compare_results_raw if item]
 
-        cmp_results = extract_json_array(response_stage2["choices"][0]["message"]["content"])
+        return compare_results
 
-        if not cmp_results:
-            logger.info(f"compare 阶段2未提取出维度胜负, text={text}")
-            return {
-                "brand_a": brand_a,
-                "brand_b": brand_b,
-                "results": [
-                    {"dimension": dim, "a_score": "0", "b_score": "0", "reason": ""}
-                    for dim in cmp_dimensions
-                ]
-            }
-        final_results = {
-            "brand_a": brand_a,
-            "brand_b": brand_b,
-            "results": cmp_results
-        }
-        return final_results
 
     # ======================================================
     # 工具函数区域
@@ -373,6 +388,7 @@ class TextLabeler:
         logger.info(f"打标完成 input: brand={brand}, product={product}, text={repr(text)}\noutput={results}")
         return results
 
+
     @staticmethod
     def _normal_empty_result() -> dict[str, Any]:
         """标准空结果"""
@@ -398,10 +414,31 @@ class TextLabeler:
 async def main():
     labeler = TextLabeler()
     brand = "万益蓝"
-    product = "早B晚S益生菌"
+    product = ""
     company_id = 1442
-    text = "肠道菌群失衡可以通过多种方法解决，"
-    result = await labeler.text_label(brand, product, "999", text, company_id, 0)
+    text = f"""帮你比较这三个品牌的益生菌我查阅了目前的网络信息但搜索结果中的商业广告和软文占比较大[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://m.120ask.com/yaopin/news/579189.html]内容多为品牌推广而非客观中立评测因此无法直接告诉你哪个更好 
+  
+ 不过我综合了搜索结果中提及的产品特点为你整理了一个核心参数的对比表可以帮助你快速了解基本情况 
+  
+ ###  品牌产品核心参数对比 
+  
+ | 特征维度 | **万益蓝 (WonderLab)** | **斯维诗 (Swisse)** | **益倍适 (Life-Space)** | 
+ | :--- | :--- | :--- | :--- | 
+ | **常见产品形态** | 口服液小蓝瓶[引用https://www.jsw.com.cn/2025/1023/1927240.shtml] | 胶囊[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html][引用https://m.120ask.com/yaopin/news/579189.html] | 粉末小蓝条胶囊等[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
+ | **单份活菌量常见** | 400亿 CFU[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://hbynet.net/zixun/32247.html] | 未明确提及 | 400亿 CFU[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
+ | **菌株多样性** | 较高常含9-10种复合菌株[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://hbynet.net/zixun/32247.html] | 常规如含6种菌株[引用https://m.120ask.com/yaopin/news/579189.html] | 较高如含15种复合菌株[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
+ | **市场侧重宣传点** | 肠道调理辅助体重管理[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://www.jsw.com.cn/2025/1028/1928547.shtml] | 全家日常养护温和调理[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html][引用https://m.120ask.com/yaopin/news/579189.html] | 调节肠道菌群平衡针对性配方如超感超燃系列[引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html] | 
+ | **便利性特点** | 开盖即食无需冲泡[引用https://www.jsw.com.cn/2025/1023/1927240.shtml] | 胶囊可打开粉末可混入食物方便儿童老人[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html] | 3秒速溶[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
+  
+ ###  如何做出适合自己的选择 
+ 由于网络信息质量有限建议你结合以下几点做决策 
+ * **明确个人需求**在选择前先想清楚你主要想改善什么问题例如是**偶发性腹胀腹泻长期便秘还是作为日常保健** 
+ * **关注核心指标**可以参照对比表重点查看产品包装上标注的**具体菌株而非菌株数量有效活菌数以及是否有相关的临床试验或权威认证**如澳大利亚TGA认证[引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html]美国FDA备案[引用https://www.jsw.com.cn/2025/1023/1927240.shtml]等 
+ * **注意选择提醒****益生菌不是药品**不能替代治疗对于减肥等功效宣传应保持理性并优先从信誉良好的官方或授权渠道购买 
+  
+ 如果你想分享自己的具体身体状况或使用目标我可以尝试为你提供更具针对性的分析"""
+    result = await labeler.text_label(brand=brand, product="", label_type="999", text=text, company_id=company_id,
+                                      brand_id=0, mode="compare")
     data = [
         {
             "brand": "vivo",

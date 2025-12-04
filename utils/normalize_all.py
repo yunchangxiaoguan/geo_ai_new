@@ -138,10 +138,42 @@ def map_article_type(article_type: str | None) -> str:
         "消费投诉",
         "品牌宣发",
         "产品详解",
-        "百科词条",
+        "百科词条"
     }
+    for kw in valid_types:
+        if kw in normalized:
+            return kw
+    return "其他"
 
-    return normalized if normalized in valid_types else "其他"
+
+def map_question_type(question_type: str | None) -> str:
+    if not question_type:
+        return ""
+
+    normalized = question_type.strip()
+
+    valid_types = {
+        "了解",
+        "兴趣",
+        "询问",
+        "对比",
+        "决策",
+        "拥护"
+    }
+    for kw in valid_types:
+        if kw in normalized:
+            return kw
+
+    return ""
+
+def map_dimensions(dims: list[str]) ->list[str]:
+    dimension_map = [
+        "品牌定位", "核心技术", "主要功效", "性能参数", "价格/性价比", "使用体验", "用户口碑",
+        "服务体验", "产品质量", "产品保值率", "安全性", "使用成本", "智能化水平",
+        "生态协同", "充电续航", "产品创新"
+    ]
+
+    return [d for d in dims if d in dimension_map]
 
 
 def fill_brand(results: list[dict]) -> list[dict]:

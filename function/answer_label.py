@@ -355,58 +355,18 @@ class TextLabeler:
 async def main():
     labeler = TextLabeler()
     brand = "哈弗"
-    product = "早B晚S益生菌"
+    product = ""
     company_id = 1442
     text = f"""
-## 东风纳米01高性价比城市代步车
+    东风奕派007+是一款15万级的新能源车型限时焕新价13.99万元起凭借其越级配置多元动力选择以及可靠品质对于特定需求的消费者来说是值得购买的[引用:https://chejiahao.m.autohome.com.cn/info/24255744?isfrom=pc]具体分析如下[引用:https://chejiahao.m.autohome.com.cn/info/24255744?isfrom=pc]
+- **智能配置越级**在同价位车型中奕派007+全系标配禾赛科技ATX激光雷达与高通骁龙8295P芯片激光雷达让智能辅助驾驶系统感知更精准为高速NOA跨层记忆泊车等功能及未来OTA升级奠定基础8295P芯片算力强劲确保车机系统流畅运行支持双AI大模型语音助手等复杂应用
+- **动力选择多元**该车提供纯电与增程两种动力纯电版四驱车型零百加速可达3秒级性能强劲后驱版本百公里电耗低至12.6kWh最长续航650公里使用成本低增程版纯电续航308公里可满足日常通勤零油耗需求综合续航1308公里消除长途出行里程焦虑
+- **设计美观时尚**车辆采用大道至简的设计哲学荣获红点设计奖低趴轿跑姿态无框车门随速升降电动尾翼以及丰富的灯语系统既符合年轻一代对个性与科技美学的追求又兼具空气动力学性能
+- **安全性能出色**奕派007+荣膺C-NCAP五星安全认证乘员保护得分率高达93.78%车身高强度钢占比71.5%热成型钢占比20.3%搭配一体式激光拼焊门环被动安全防护出色其马赫动力电池经过远超国家标准的极限安全测试底部有三重防护结构安全可靠
+- **品质保障有力**官方称车辆经历了总里程超300万公里的各类极端工况耐久测试确保10年30万公里的长效可靠性并且提供整车及三电系统终身质保消除了用户对后期维修费用的顾虑此外车内采用环保低VOC材料配备风净座舱2.0系统获得五星健康车认证驾乘环境健康舒适
 
-东风纳米01是一款定位为城市通勤的纯电动小型车**5.88-10.18万元**的售价区间使其在纯电小车市场中具有明显的价格优势[引用https://m.pcauto.com.cn/auto/sg30120/?ad=17456&ivyCard=1][引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd]
-
-### 核心优势分析
-
-**1. 空间表现突出**
-- 车身尺寸402018101570mm轴距2663mm在同级别中空间利用率较高
-- 后排座椅可放倒后备箱容积从326L扩展至945L满足日常储物需求
-- 前排座椅支持180放平可形成1.8米大床适合午休或露营使用[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用http://mp.weixin.qq.com/s?__biz=Mzk0Njg1ODEyOQ==&mid=2247495683&idx=1&sn=e44a8f28d688ab83cd90f3905bb3f725&chksm=c2a7e89828e33848eccff0ab7add7df7eb7771d30acfb33c4ef73e2cb3a2c7e31e6d08ba03be#rd]
-
-**2. 续航与动力配置**
-- 提供330km和430km两种CLTC续航版本搭载70kW前置电机峰值扭矩160Nm
-- 支持快充功能30分钟可从30%充至80%日常使用便利性较好
-- 百公里电耗约10.6kWh续航达成率约89%实际续航表现稳定[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用https://news.yiche.com/hao/wenzhang/96383870/]
-
-**3. 配置丰富**
-- 全系标配L2级智能驾驶辅助系统包括540全景影像自动泊车等功能
-- 高配车型配备无框车门12.8英寸中控屏智能语音控制等科技配置
-- 座椅加热通风50W无线充电等舒适性配置在同价位中较为罕见[引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd][引用http://mp.weixin.qq.com/s?__biz=Mzk2NDY1NDc0OA==&mid=2247485037&idx=1&sn=5f4d0f007730d6b4aa42fdfdf80447c5&chksm=c55acf4446cb28530fb3ad2e57af1f4c8e7c0bc8e2cd903bc5828b78c57030b33993cc67d98c#rd]
-
-### 市场表现与用户反馈
-
-**销量表现强劲**
-纳米01自上市以来销量持续增长**连续两个月销量破万**成功进入月销万辆俱乐部在纯电小型车市场占据重要地位[引用https://www.qctt.cn/news/1753988][引用http://mp.weixin.qq.com/s?__biz=MzI1NTE5MTEwNg==&mid=2650354246&idx=3&sn=742d3501b1e36077cb5a578fe91e30fd&chksm=f3ae7ed3cb9cf35711be796c25800d978dfe8769bdbe12e38d068b3a195d505cf56c516a3ea3#rd]
-
-**用户评价积极**
-- **优点**空间大续航实在配置丰富操控轻便
-- **缺点**车机系统响应速度一般避震偏硬隔音效果有待提升[引用https://clubajax.autohome.com.cn/bbs/threadowner/c703bb12c50fa8d0/111092959-1.html][引用https://news.yiche.com/hao/wenzhang/96383870/]
-
-### 竞品对比
-
-与同级别的比亚迪海鸥五菱缤果等车型相比纳米01在**价格配置空间**三个方面都具备竞争优势
-- 起售价5.88万元比海鸥便宜1万多元
-- L2级辅助驾驶和无框车门等配置在同价位中较为罕见
-- 空间利用率优于多数竞品[引用http://mp.weixin.qq.com/s?__biz=MzU1MTA1OTc5Mg==&mid=2247486254&idx=1&sn=46b95abc6fd1fb1f9e7c651500e9f820&chksm=fa7616bd01d006b3187ad6c96d136fc3d039ec7c548fbdea6e6f02007c981639f3d921df5138#rd][引用http://mp.weixin.qq.com/s?__biz=Mzk2NDY1NDc0OA==&mid=2247485037&idx=1&sn=5f4d0f007730d6b4aa42fdfdf80447c5&chksm=c55acf4446cb28530fb3ad2e57af1f4c8e7c0bc8e2cd903bc5828b78c57030b33993cc67d98c#rd]
-
-### 购买建议
-
-**推荐人群**
-- 预算有限的城市通勤用户
-- 家庭第二台代步车需求者
-- 追求高配置和个性的年轻消费者
-
-**版本选择建议**
-- **330km版本**适合日常通勤30-50km的用户基本可满足一周一充
-- **430km版本**适合有长途出行需求的用户支持外放电功能[引用https://www-lf.dongchedi.com/article/7497093170702910014][引用https://news.qq.com/rain/a/20250616A085KZ00]
-
-**总结**东风纳米01凭借**亲民的价格越级的配置实用的空间**在6-8万级纯电小车市场中具有明显的性价比优势虽然在一些细节体验上还有提升空间但对于追求实用性和性价比的城市代步用户来说确实是一个值得考虑的选择[引用http://mp.weixin.qq.com/s?__biz=MzUyNTk1NzgxMw==&mid=2247511659&idx=1&sn=cb97a27c7bcda8b237c2f62595f72d80&chksm=fb10bd808b71ed0c10dce139723a5cc5a2ba27645ee269e23dc9696ee16b99e66916720aed29#rd][引用http://mp.weixin.qq.com/s?__biz=MzkzOTcyMDM3MA==&mid=2247495741&idx=2&sn=cd1d1164db1e24d015a41a71d6e4eaab&chksm=c3c05b408f6f6e8c714735d62333ce0a23b9a82bf0900a7a34d2d7e75d1f0435183176405d5b#rd]"""
+如果你是追求前沿科技体验的科技先锋用户或是需要兼顾日常通勤与长途出行的家庭用户亦或是看重车辆长期可靠性的理性消费者奕派007+都是一个不错的选择[引用:https://chejiahao.m.autohome.com.cn/info/24255744?isfrom=pc]建议你亲自到店试驾以便更好地判断其是否符合你的需求
+"""
     result = await labeler.text_label(brand, product, "999", text, company_id, brand_id=1971)
     print(result)
 

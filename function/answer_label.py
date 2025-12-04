@@ -293,8 +293,8 @@ class TextLabeler:
             reason = item.get("reason", "")
             brand_rank = item.get("brand_rank", "")
 
-            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|未知|^无$)", brand_raw) else brand_raw
-            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|未知|^无$)", model_raw) else model_raw
+            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", brand_raw) else brand_raw
+            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", model_raw) else model_raw
             if not orig_brand and not orig_model:
                 logger.info(f"跳过空品牌/产品项: {text[:50]}...")
                 return None

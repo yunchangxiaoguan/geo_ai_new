@@ -245,7 +245,7 @@ def fill_brand_base_model(results: list[dict], brand_id: int) -> list[dict]:
 
         # 东风奕派
         elif any(kw in item.get("model") for kw in ["eπ", "奕派", "纳米", "e007", "e008"]) and brand_id == 1971:
-            item["brand"] = "奕派"
+            item["brand"] = "东风奕派"
     return results
 
 

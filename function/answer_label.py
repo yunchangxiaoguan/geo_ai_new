@@ -293,8 +293,8 @@ class TextLabeler:
             reason = item.get("reason", "")
             brand_rank = item.get("brand_rank", "")
 
-            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", brand_raw) else brand_raw
-            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|^无$)", model_raw) else model_raw
+            orig_brand = "" if re.search(r"(未提及|未明确|无提及|无明确|未知|^无$)", brand_raw) else brand_raw
+            orig_model = "" if re.search(r"(未提及|未明确|无提及|无明确|未知|^无$)", model_raw) else model_raw
             if not orig_brand and not orig_model:
                 logger.info(f"跳过空品牌/产品项: {text[:50]}...")
                 return None
@@ -365,8 +365,10 @@ async def main():
 - **安全性能出色**奕派007+荣膺C-NCAP五星安全认证乘员保护得分率高达93.78%车身高强度钢占比71.5%热成型钢占比20.3%搭配一体式激光拼焊门环被动安全防护出色其马赫动力电池经过远超国家标准的极限安全测试底部有三重防护结构安全可靠
 - **品质保障有力**官方称车辆经历了总里程超300万公里的各类极端工况耐久测试确保10年30万公里的长效可靠性并且提供整车及三电系统终身质保消除了用户对后期维修费用的顾虑此外车内采用环保低VOC材料配备风净座舱2.0系统获得五星健康车认证驾乘环境健康舒适
 
-如果你是追求前沿科技体验的科技先锋用户或是需要兼顾日常通勤与长途出行的家庭用户亦或是看重车辆长期可靠性的理性消费者奕派007+都是一个不错的选择[引用:https://chejiahao.m.autohome.com.cn/info/24255744?isfrom=pc]建议你亲自到店试驾以便更好地判断其是否符合你的需求
-"""
+**避坑提示**注意"终身质保"的隐藏条款多数品牌限定首任车主+非营运+全程4S店保养且不包含电池容量衰减[引用http://mp.weixin.qq.com/s?__biz=Mzk5MDMyNTQ3Ng==&mid=2247484474&idx=1&sn=f415efa503e3b7903f4730332ae57f03&chksm=c4488347d25e66fe2e256c07b067704dfb570611c2f2e54d1d2f2de2275a19907b6989f5bae6#rd]
+
+10万级SUV市场已经进入"技术普惠"阶段消费者能够以更合理的价格获得更优质的产品建议根据日常通勤距离充电条件家庭出行需求等因素结合试驾体验做出选择[引用http://mp.weixin.qq.com/s?__biz=Mzk5MDMyNTQ3Ng==&mid=2247484474&idx=1&sn=f415efa503e3b7903f4730332ae57f03&chksm=c4488347d25e66fe2e256c07b067704dfb570611c2f2e54d1d2f2de2275a19907b6989f5bae6#rd]
+    """
     result = await labeler.text_label(brand, product, "999", text, company_id, brand_id=1971)
     print(result)
 

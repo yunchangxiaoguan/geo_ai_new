@@ -186,7 +186,9 @@ class TextLabeler:
 
         # 拿到主品牌（第一个元素）
         standard = await name_standard_local(brand=brands_result[0]["brand_master"], log_failed=False, brand_code=brand_id)
+        print(standard)
         master_brand = standard["final_brand"]
+        master_brand_alias_id = standard["alias_brand_id"]
 
         # 其他对比品牌
         competitors = brands_result[1:]
@@ -203,6 +205,7 @@ class TextLabeler:
         async def run_single_compare(brand_b: str, dim: str):
             standard_b = await name_standard_local(brand=brand_b, log_failed=False, brand_code=brand_id)
             standard_brand_b = standard_b["final_brand"]
+            standard_brand_b_alias_id = standard_b["alias_brand_id"]
             prompt = self._build_prompt(
                 "compare-by_dimension",
                 brand_a=master_brand,
@@ -211,11 +214,12 @@ class TextLabeler:
             )
             resp = await self._call_model(prompt, cleaned_text, company_id, token)
             cmp_json = json.loads(resp["choices"][0]["message"]["content"])
-            # cmp_json = extract_json_array(resp["choices"][0]["message"]["content"])
             return {
                     "dimension": dim,
                     "brand_a": master_brand,
                     "brand_b": brand_b,
+                    "alias_brand_id_a": master_brand_alias_id,
+                    "alias_brand_id_b": standard_brand_b_alias_id,
                     "brand_a_score": cmp_json.get("brand_a_score"),
                     "brand_b_score": cmp_json.get("brand_b_score"),
                     "brand_a_content": cmp_json.get("brand_a_content"),

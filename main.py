@@ -15,6 +15,7 @@ from function.answer_label import TextLabeler
 from function.text_sentiment import article_sent
 from function.article_creater import strategy_creator, article_content_creator
 from function.industry_classify import industry_classify
+from function.question_classify import question_classify
 from function.qdrant_user import qdt_upsert_data, qdt_delete_data, qdt_search_similar_brands
 
 
@@ -105,6 +106,10 @@ class BrandInfoRequest(BaseModel):
     brand: str
     url: str
     industry: str
+    companyId: str
+
+class QuestionClassifyRequest(BaseModel):
+    question: str
     companyId: str
 
 
@@ -220,6 +225,15 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
 async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str] = None):
     try:
         result = await industry_classify(brand=req.brand, company_id=req.companyId, token=token)
+        return {"code": 0, "data": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/question_classify")
+async def question_classifier(req: QuestionClassifyRequest, token: Optional[str] = None):
+    try:
+        result = await question_classify(question=req.question, company_id=req.companyId, token=token)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

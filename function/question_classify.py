@@ -22,7 +22,6 @@ async def question_classify(question: str, company_id: str, token: Optional[str]
 
     try:
         response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=100)
-        print(response)
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],

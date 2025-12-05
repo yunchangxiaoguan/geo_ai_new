@@ -288,6 +288,39 @@ class TextLabeler:
         return content.strip()
 
 
+    async def _check_text_brand_product(self, brand, product, text, company_id):
+        """
+        检查文本
+        """
+        def normalize(value: str) -> str:
+            if not value:
+                return ""
+            if re.search(r"(未提及|未明确|无提及|无明确|^无$)", value):
+                return ""
+            return value
+
+        clean_brand = normalize(brand)
+        clean_product = normalize(product)
+
+        if not clean_brand and not clean_product:
+            return "", ""
+
+        prompts = load_prompts("label")
+        prompt = render_prompt(prompts.get("check_extract"), {"brand": brand, "product": product})
+        print(prompt, text)
+        response = await self._call_model(prompt, text, company_id, token=None)
+        print(response)
+        content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+
+        is_mentioned = str(content).strip() == "是"
+
+        if not is_mentioned:
+            return "", ""
+
+        # 最终返回清洗后的品牌/产品
+        return clean_brand, clean_product
+
+
     async def _check_extract_brand_product(self, brand, product, text, company_id):
         """
         返回 (clean_brand, clean_product)

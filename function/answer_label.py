@@ -185,11 +185,13 @@ class TextLabeler:
         brands_result = extract_json_array(response["choices"][0]["message"]["content"])
 
         # 拿到主品牌（第一个元素）
-        standard = await name_standard_local(brand=brands_result[0]["brand_master"], log_failed=False, brand_code=brand_id)
-        print(standard)
-        master_brand = standard["final_brand"]
-        master_brand_alias_id = standard["alias_brand_id"]
-
+        standard = await name_standard_local(brand=brands_result[0]["main_brand"], log_failed=False, brand_code=brand_id)
+        main_brand = standard["final_brand"]
+        main_brand_alias_id = standard["alias_brand_id"]
+        main_brand_tags = brands_result[0]["tags"]
+        tags = [
+            {"brand": main_brand, "alias_brand_id": main_brand_alias_id, "brand_tags": main_brand_tags}
+        ]
         # 其他对比品牌
         competitors = brands_result[1:]
 
@@ -203,12 +205,9 @@ class TextLabeler:
         tasks = []
 
         async def run_single_compare(brand_b: str, dim: str):
-            standard_b = await name_standard_local(brand=brand_b, log_failed=False, brand_code=brand_id)
-            standard_brand_b = standard_b["final_brand"]
-            standard_brand_b_alias_id = standard_b["alias_brand_id"]
             prompt = self._build_prompt(
                 "compare-by_dimension",
-                brand_a=master_brand,
+                brand_a=main_brand,
                 brand_b=standard_brand_b,
                 cmp_dimension=dim
             )
@@ -216,22 +215,33 @@ class TextLabeler:
             cmp_json = json.loads(resp["choices"][0]["message"]["content"])
             return {
                     "dimension": dim,
-                    "brand_a": master_brand,
+                    "brand_a": main_brand,
                     "brand_b": brand_b,
-                    "alias_brand_id_a": master_brand_alias_id,
+                    "alias_brand_id_a": main_brand_alias_id,
                     "alias_brand_id_b": standard_brand_b_alias_id,
                     "brand_a_score": cmp_json.get("brand_a_score"),
                     "brand_b_score": cmp_json.get("brand_b_score"),
                     "brand_a_content": cmp_json.get("brand_a_content"),
                     "brand_b_content": cmp_json.get("brand_b_content")
-                }
+            }
 
         # 为每个维度 × 每个竞争品牌创建任务
         for competitor in competitors:
-            brand_b = competitor.get("brand")
+
+            brand_b_tags = competitor.get("tags")
+            standard_b = await name_standard_local(brand=competitor.get("brand"), log_failed=False, brand_code=brand_id)
+            standard_brand_b = standard_b["final_brand"]
+            standard_brand_b_alias_id = standard_b["alias_brand_id"]
+
+            tags.append({
+                "brand": standard_brand_b,
+                "alias_brand_id": standard_brand_b_alias_id,
+                "brand_tags": brand_b_tags
+            })
+
             for dim in dimensions_result:
                 tasks.append(
-                    asyncio.create_task(run_single_compare(brand_b, dim))
+                    asyncio.create_task(run_single_compare(standard_brand_b, dim))
                 )
 
         # 并发执行所有请求
@@ -240,7 +250,12 @@ class TextLabeler:
         # 过滤 None
         compare_results = [item for item in compare_results_raw if item]
 
-        return compare_results
+        result = {
+            "dimension_res": compare_results,
+            "tags_res": tags
+        }
+
+        return result
 
 
     # ======================================================
@@ -417,30 +432,76 @@ class TextLabeler:
 # ======================================================
 async def main():
     labeler = TextLabeler()
-    brand = "万益蓝"
+    brand = "oppo"
     product = ""
     company_id = 1442
-    text = f"""帮你比较这三个品牌的益生菌我查阅了目前的网络信息但搜索结果中的商业广告和软文占比较大[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://m.120ask.com/yaopin/news/579189.html]内容多为品牌推广而非客观中立评测因此无法直接告诉你哪个更好 
+    text = f"""
+在拍照方面vivo和OPPO都是国内手机影像领域的佼佼者但两者在技术路线和成像风格上存在明显差异以下是详细的对比分析 
   
- 不过我综合了搜索结果中提及的产品特点为你整理了一个核心参数的对比表可以帮助你快速了解基本情况 
+ ## **硬件配置对比** 
   
- ###  品牌产品核心参数对比 
+ **vivo旗舰机型** 
+ - **vivo X100 Ultra**搭载2亿像素蔡司APO超级长焦镜头1英寸云台级主摄5000万像素超广角镜头配备蔡司T*镀膜技术[引用https://wap.zol.com.cn/2003/2002105/index.html] 
+ - **vivo X300 Pro**采用2亿像素蔡司主摄5000万像素长焦配备蓝图影像芯片V3+[引用https://so.html5.qq.com/page/real/search_news?docid=70000021_8436904782a61052] 
   
- | 特征维度 | **万益蓝 (WonderLab)** | **斯维诗 (Swisse)** | **益倍适 (Life-Space)** | 
- | :--- | :--- | :--- | :--- | 
- | **常见产品形态** | 口服液小蓝瓶[引用https://www.jsw.com.cn/2025/1023/1927240.shtml] | 胶囊[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html][引用https://m.120ask.com/yaopin/news/579189.html] | 粉末小蓝条胶囊等[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
- | **单份活菌量常见** | 400亿 CFU[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://hbynet.net/zixun/32247.html] | 未明确提及 | 400亿 CFU[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
- | **菌株多样性** | 较高常含9-10种复合菌株[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://hbynet.net/zixun/32247.html] | 常规如含6种菌株[引用https://m.120ask.com/yaopin/news/579189.html] | 较高如含15种复合菌株[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
- | **市场侧重宣传点** | 肠道调理辅助体重管理[引用https://www.jsw.com.cn/2025/1023/1927240.shtml][引用https://www.jsw.com.cn/2025/1028/1928547.shtml] | 全家日常养护温和调理[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html][引用https://m.120ask.com/yaopin/news/579189.html] | 调节肠道菌群平衡针对性配方如超感超燃系列[引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html] | 
- | **便利性特点** | 开盖即食无需冲泡[引用https://www.jsw.com.cn/2025/1023/1927240.shtml] | 胶囊可打开粉末可混入食物方便儿童老人[引用https://m.163.com/dy/article/KE2S8FRD0514CQM6.html] | 3秒速溶[引用https://www.jsw.com.cn/2025/1201/1935312.shtml] | 
+ **OPPO旗舰机型** 
+ - **OPPO Find X7 Ultra**配备双潜望四主摄系统包括1英寸大底主摄5000万像素长焦和超长焦镜头搭载哈苏影像系统[引用https://wap.zol.com.cn/1972/1971108/index.html] 
+ - **OPPO Find X9 Pro**采用2亿像素长焦5000万像素主摄支持哈苏自然色彩优化[引用http://mp.weixin.qq.com/s?__biz=MjM5MTg5NTU0MQ==&mid=2654128369&idx=2&sn=012e56d05dbc6775dc70a4e5346e8371&chksm=bc899dbf58c8fcc6b1281f072540f23ae6ddce0665a7baed3d52fcee53a15b61774165925492#rd] 
   
- ###  如何做出适合自己的选择 
- 由于网络信息质量有限建议你结合以下几点做决策 
- * **明确个人需求**在选择前先想清楚你主要想改善什么问题例如是**偶发性腹胀腹泻长期便秘还是作为日常保健** 
- * **关注核心指标**可以参照对比表重点查看产品包装上标注的**具体菌株而非菌株数量有效活菌数以及是否有相关的临床试验或权威认证**如澳大利亚TGA认证[引用https://www.jsw.com.cn/2025/1201/1935312.shtml][引用https://cnpiw.cn/a/fuwuzhongxin/hezuo/20251031/28430.html]美国FDA备案[引用https://www.jsw.com.cn/2025/1023/1927240.shtml]等 
- * **注意选择提醒****益生菌不是药品**不能替代治疗对于减肥等功效宣传应保持理性并优先从信誉良好的官方或授权渠道购买 
+ ## **成像风格差异** 
   
- 如果你想分享自己的具体身体状况或使用目标我可以尝试为你提供更具针对性的分析"""
+ ### **vivo人像专精自然真实** 
+ vivo在**人像拍摄**方面表现突出其蔡司自然人像模式通过立体光影取代传统提亮磨皮能够还原肌理细节和真实立体感肤色处理偏向自然真实发丝虚化精准在85mm黄金人像焦段表现尤为出色[引用http://mp.weixin.qq.com/s?__biz=MzIwMjAwNDY4MA==&mid=2663426555&idx=2&sn=f7bceeddffd282562b828fd8a7b1107b&chksm=8c41f31251ea507c8005ad7b1cba2c796113b0a2c1f846fae434c6bcd743de345f11b2721903#rd][引用http://www.360doc.com/content/25/0317/15/9020620_1149233268.shtml] 
+  
+ ### **OPPO色彩讨喜氛围感强** 
+ OPPO的**色彩调校**更偏向风格化哈苏调校+丹霞原彩镜头主打"气血感"夜景人像面部红润透亮肤色算法更讨喜色彩表现更接近真实注重细节和自然感适合追求艺术感和真实感的用户[引用https://g.pconline.com.cn/x/1906/19068666.html][引用http://www.360doc.com/content/25/0317/15/9020620_1149233268.shtml] 
+  
+ ## **核心优势对比** 
+  
+ ### **vivo的核心优势** 
+ 1. **人像算法**发丝级抠图精准背景虚化自然过渡 
+ 2. **长焦表现**2亿像素长焦在30倍变焦下依然保持高清晰度 
+ 3. **防抖技术**微云台防抖和CIPA 5.0级防抖手持拍摄稳定 
+ 4. **夜景表现**逆光场景色彩还原真实暗光纯净度高[引用https://ask.zol.com.cn/x/28340715.html][引用http://www.360doc.com/content/25/0317/15/9020620_1149233268.shtml] 
+  
+ ### **OPPO的核心优势** 
+ 1. **色彩科学**哈苏自然色彩还原画面通透有层次感 
+ 2. **长焦覆盖**双潜望长焦覆盖14mm-135mm焦段畸变控制优秀 
+ 3. **视频防抖**HyperBoost防抖技术运动场景拍摄稳定 
+ 4. **实况照片**4K超清实况照片支持多张照片智能合成[引用https://www.sohu.com/a/958382767_121841545][引用http://mp.weixin.qq.com/s?__biz=MjM5MTg5NTU0MQ==&mid=2654128369&idx=2&sn=012e56d05dbc6775dc70a4e5346e8371&chksm=bc899dbf58c8fcc6b1281f072540f23ae6ddce0665a7baed3d52fcee53a15b61774165925492#rd] 
+  
+ ## **适用场景推荐** 
+  
+ ### **选择vivo更适合** 
+ - **人像摄影爱好者**追求自然真实的人像效果 
+ - **长焦拍摄需求**经常需要拍摄远景或演唱会等场景 
+ - **夜景拍摄**重视暗光环境下的画质表现 
+ - **专业创作者**需要丰富的后期调整空间[引用https://ask.zol.com.cn/x/28340715.html][引用http://mp.weixin.qq.com/s?__biz=MzIwMjAwNDY4MA==&mid=2663426555&idx=2&sn=f7bceeddffd282562b828fd8a7b1107b&chksm=8c41f31251ea507c8005ad7b1cba2c796113b0a2c1f846fae434c6bcd743de345f11b2721903#rd] 
+  
+ ### **选择OPPO更适合** 
+ - **色彩爱好者**喜欢鲜艳讨喜的色彩风格 
+ - **旅行摄影**需要全焦段覆盖的拍摄能力 
+ - **视频创作者**重视视频防抖和实况照片功能 
+ - **社交分享**追求直接出片的效果[引用http://mp.weixin.qq.com/s?__biz=MzYzNTA2MjAxMw==&mid=2247483925&idx=1&sn=e699346e12a5259f93c7441c4c27a1f8&chksm=f16bfbbb9d78ead5f0804bf4a95c0455c5b9ec12e43e86d6f22534588fac339a24029e545395#rd][引用http://mp.weixin.qq.com/s?__biz=MjM5MTg5NTU0MQ==&mid=2654128369&idx=2&sn=012e56d05dbc6775dc70a4e5346e8371&chksm=bc899dbf58c8fcc6b1281f072540f23ae6ddce0665a7baed3d52fcee53a15b61774165925492#rd] 
+  
+ ## **价格定位** 
+  
+ 从价格来看两者的旗舰机型定位相近 
+ - **vivo X100 Ultra**7299元起 
+ - **OPPO Find X7 Ultra**4678元起 
+ - **vivo X300 Pro**5499元起 
+ - **OPPO Find X9 Pro**4799元起[引用https://wap.zol.com.cn/2003/2002105/index.html][引用https://wap.zol.com.cn/1972/1971108/index.html] 
+  
+ ## **总结建议** 
+  
+ **选择vivo的理由** 
+ 如果你更注重人像拍摄的自然真实感长焦画质和夜景表现vivo的蔡司影像系统和自研芯片能够提供更专业的拍摄体验 
+  
+ **选择OPPO的理由** 
+ 如果你偏好鲜艳讨喜的色彩风格全焦段拍摄能力和视频创作需求OPPO的哈苏影像系统和实况照片功能更适合日常使用和社交分享 
+  
+ **最终建议**建议根据个人拍摄习惯和风格偏好进行选择如果可能建议到实体店实际体验两款手机的拍照效果感受不同的成像风格后再做决定[引用https://g.pconline.com.cn/x/1906/19068666.html][引用http://www.360doc.com/content/25/0317/15/9020620_1149233268.shtml]
+"""
     result = await labeler.text_label(brand=brand, product="", label_type="999", text=text, company_id=company_id,
                                       brand_id=0, mode="compare")
     data = [

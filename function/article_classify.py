@@ -15,15 +15,75 @@ logging.basicConfig(level=logging.INFO)
 client = ModelClient()
 async def article_classify(brand: str, title: str, summary: str, company_id: str, token: Optional[str] = None):
     template = load_prompts(prompt_type="article")
-    prompt = render_prompt(template.get("article_classify"), variables={})
+    # prompt = render_prompt(template.get("article_classify"), variables={})
+    prompt = f"""### 任务说明
+
+请根据输入的文章标题和摘要内容，从以下类型中选择最符合的文章内容类型：
+
+---
+
+### **排行榜**
+- 对品牌、产品、服务的排名信息
+- 出现评分内容。
+
+---
+
+### **体验分享**
+- 个人使用产品或服务后分享经验和感受 。
+
+---
+
+### **测评比较**
+- 必须出现多个品牌产品或服务的使用解读； 
+- 文章标题中可能会存在“横屏”“对比测评”等类型关键词的文章。
+
+---
+
+### **产品详解**
+- 围绕单个品牌产品或服务的使用解读； 
+- 文章标题可能会直接提及产品名。
+
+---
+
+### **攻略指南**
+- 围绕某个需求，给出相应建议、推荐； 
+- 标题可能包含“攻略”“指南”“选购要点”“如何选购”“避雷”“避坑”等类型关键词。
+
+---
+
+### **商业分析**
+- 分析品牌/企业经营状况。
+- 标题含“XX分析报告”“调研报告”等形式。
+
+---
+
+### **消费投诉**
+- 投诉类信息。
+
+---
+
+### **品牌宣发**
+- 品牌荣誉内容。
+- 产品官方说明文档。
+
+---
+
+### **百科词条**
+- 标题中包含“百科”字样。
+
+---
+
+### 输出要求
+- 只能输出最匹配的一个类型名（key）。  
+- 如果没有符合的类型，可输出为 **其他**。  
+- 禁止输出任何额外内容。"""
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}
+        {"role": "user", "content": f"文章标题：{title}, 摘要：{summary}"}
     ]
-    print(messages)
 
     try:
-        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=8)
+        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=500)
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],
@@ -31,6 +91,7 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
             #     company_id=company_id, token=token, request_type="500"
             # )
             first_article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+            print(first_article_type)
             final_article_type = map_article_type(first_article_type)
             if final_article_type == "其他":
                 final_article_type = ""
@@ -58,20 +119,19 @@ async def _article_brand_extract(
         title: str, summary: str, article_type: str, company_id: str, token: Optional[str] = None
 ):
     article_type_map = {
-"排行榜": "提取文章中被第一个提到的品牌",
-"体验分享": "提取文章中被第一个提到的品牌",
-"测评比较": "提取文章中被第一个提到的品牌",
+"排行榜": "提取文本中出现的第一个品牌名",
+"体验分享": "提取文本中出现的第一个品牌名",
+"测评比较": "提取文本中出现的第一个品牌名",
 "产品详解": "提取产品对应的品牌名",
-"攻略指南": "提取文章中被第一个提到的品牌",
-"商业分析": "提取文章中被第一个提到的品牌",
-"消费投诉": "提取文章中被第一个提到的品牌",
-"品牌宣发": "提取文章中被第一个提到的品牌",
-"百科词条": "提取文章中被第一个提到的品牌"
+"攻略指南": "提取文本中出现的第一个品牌名",
+"商业分析": "提取文本中出现的第一个品牌名",
+"消费投诉": "提取文本中出现的第一个品牌名",
+"品牌宣发": "提取文本中出现的第一个品牌名",
+"百科词条": "提取文本中出现的第一个品牌名"
 }
 
     template = load_prompts(prompt_type="article")
     prompt = render_prompt(template.get("article_brand_extract"), variables={"article_type": article_type_map[article_type]})
-    print(prompt)
 
     messages = [
         {"role": "system", "content": prompt},
@@ -79,7 +139,7 @@ async def _article_brand_extract(
     ]
 
     try:
-        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=100)
+        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=50)
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],

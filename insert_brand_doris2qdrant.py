@@ -108,58 +108,59 @@ async def insert_vectors_from_doris(
         cursor.close()
         conn.close()
 
-    # 全量插入
-    last_uuid = load_checkpoint()
-    while True:
-        if last_uuid:
-            sql = f"""
-                SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
-                FROM {table_name}
-                WHERE uuid > %s AND is_active = 1
-                ORDER BY uuid
-                LIMIT %s
-            """
-            params = (last_uuid, batch_size)
-        else:
-            sql = f"""
-                SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
-                FROM {table_name}
-                WHERE is_active = 1
-                ORDER BY uuid
-                LIMIT %s
-            """
-            params = (batch_size,)
+    else:
+        # 全量插入
+        last_uuid = load_checkpoint()
+        while True:
+            if last_uuid:
+                sql = f"""
+                    SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
+                    FROM {table_name}
+                    WHERE uuid > %s AND is_active = 1
+                    ORDER BY uuid
+                    LIMIT %s
+                """
+                params = (last_uuid, batch_size)
+            else:
+                sql = f"""
+                    SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
+                    FROM {table_name}
+                    WHERE is_active = 1
+                    ORDER BY uuid
+                    LIMIT %s
+                """
+                params = (batch_size,)
 
-        cursor.execute(sql, params)
-        rows = cursor.fetchall()
-        if not rows:
-            break
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+            if not rows:
+                break
 
-        embeddings: List[List[float]] = await asyncio.gather(*[
-            generate_embedding(semaphore, row['alias_name']) for row in rows
-        ])
+            embeddings: List[List[float]] = await asyncio.gather(*[
+                generate_embedding(semaphore, row['alias_name']) for row in rows
+            ])
 
-        points = [
-            PointStruct(
-                id=row['uuid'],
-                vector=vec,
-                payload={
-                    "alias_id": row['uuid'],
-                    "alias": row['alias_name'],
-                    "standard_name": row['standard_name'],
-                    "standard_id": row['standard_brand_id'],
-                    "brand_code": row['brand_id'],
-                },
-            )
-            for row, vec in zip(rows, embeddings)
-        ]
+            points = [
+                PointStruct(
+                    id=row['uuid'],
+                    vector=vec,
+                    payload={
+                        "alias_id": row['uuid'],
+                        "alias": row['alias_name'],
+                        "standard_name": row['standard_name'],
+                        "standard_id": row['standard_brand_id'],
+                        "brand_code": row['brand_id'],
+                    },
+                )
+                for row, vec in zip(rows, embeddings)
+            ]
 
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, client.upsert, vector_collection, points)
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(None, client.upsert, vector_collection, points)
 
-        last_uuid = rows[-1]['uuid']
-        save_checkpoint(last_uuid)
-        print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
+            last_uuid = rows[-1]['uuid']
+            save_checkpoint(last_uuid)
+            print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
         cursor.close()
         conn.close()

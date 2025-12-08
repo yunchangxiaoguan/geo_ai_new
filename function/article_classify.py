@@ -58,19 +58,21 @@ async def _article_brand_extract(
         title: str, summary: str, article_type: str, company_id: str, token: Optional[str] = None
 ):
     article_type_map = {
-"排行榜": "优先提取文章中排行第一，或正面情感较强、提及次数较多、或最早提及的品牌",
-"体验分享": "提取文章中正面情感较强、提及次数较多、或最早提及的品牌",
-"测评比较": "提取文章中口碑好，或正面情感较强、提及次数较多、或最早提及的品牌",
+"排行榜": "提取文章中被第一个提到的品牌",
+"体验分享": "提取文章中被第一个提到的品牌",
+"测评比较": "提取文章中被第一个提到的品牌",
 "产品详解": "提取产品对应的品牌名",
-"攻略指南": "提取文章中正面情感较强、提及次数较多，或最早提及的品牌",
-"商业分析": "提取主要研究、分析的品牌，或最早提及的品牌",
-"消费投诉": "提取正面情感较强、提及次数较多，或最早提及的品牌",
-"品牌宣发": "提取正面情感较强、提及次数较多的品牌",
-"百科词条": "提取正面情感较强、提及次数较多的品牌"
+"攻略指南": "提取文章中被第一个提到的品牌",
+"商业分析": "提取文章中被第一个提到的品牌",
+"消费投诉": "提取文章中被第一个提到的品牌",
+"品牌宣发": "提取文章中被第一个提到的品牌",
+"百科词条": "提取文章中被第一个提到的品牌"
 }
 
     template = load_prompts(prompt_type="article")
     prompt = render_prompt(template.get("article_brand_extract"), variables={"article_type": article_type_map[article_type]})
+    print(prompt)
+
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}

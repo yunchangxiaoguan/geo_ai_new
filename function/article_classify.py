@@ -20,6 +20,7 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}
     ]
+    print(messages)
 
     try:
         response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=8)
@@ -69,7 +70,7 @@ async def _article_brand_extract(
 }
 
     template = load_prompts(prompt_type="article")
-    prompt = render_prompt(template.get("article_brand_extract"), variables={article_type: article_type_map[article_type]})
+    prompt = render_prompt(template.get("article_brand_extract"), variables={"article_type": article_type_map[article_type]})
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}
@@ -84,6 +85,7 @@ async def _article_brand_extract(
             #     company_id=company_id, token=token, request_type="500"
             # )
             result = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+            print(result)
             if result:
                 # TODO 此处计划新增 brand_code
                 standardized_result = await name_standard_local(result)
@@ -134,12 +136,9 @@ async def _article_sent(brand: str, title: str, summary: str, company_id: str, t
 
 
 async def main():
-    brand = "brand"
-    title = "用友网络科技股份有限公司[成立于北京的企业云服务与软件提供商]_百科"
-    summary = f"""
-123
-
-123"""
+    brand = "三星"
+    title = "China gives first approvals for public trials of advanced autonomous driving"
+    summary = f"""China has approved its first batch of nine automakers to conduct public road tests of level three autonomous driving technologies. Key participants include BYD, Nio, Changan Automobile, GAC, and SAIC. Fleet operators, such as ride-hailing companies, will also join these trials. This initiative is part of China’s plan to accelerate the adoption of self-driving cars, allowing drivers to take their hands off the steering wheel, with automakers and operators bearing safety responsibilities. The move aims to facilitate the commercialisation of advanced autonomous technologies, potentially leading to the sale and use of level three vehicles by individual buyers and fleet operators. Tesla is also gearing up to offer its "Full Self-Driving" software in China."""
     company_id = "1442"
     result = await article_classify(brand, title, summary, company_id)
     # result2 = await article_brand_extract(title, summary, result, company_id)

@@ -70,9 +70,7 @@ async def insert_vectors_from_doris(
 
     semaphore = asyncio.Semaphore(MAX_CONCURRENCY)
 
-    # -----------------------------
     # 单条或指定 UUID 列表插入
-    # -----------------------------
     if uuid:
         if isinstance(uuid, str):
             uuid_list = [uuid]
@@ -110,9 +108,7 @@ async def insert_vectors_from_doris(
         cursor.close()
         conn.close()
 
-    # -----------------------------
     # 全量插入
-    # -----------------------------
     last_uuid = load_checkpoint()
     while True:
         if last_uuid:
@@ -165,9 +161,9 @@ async def insert_vectors_from_doris(
         save_checkpoint(last_uuid)
         print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
-    cursor.close()
-    conn.close()
-    print("全量插入完成！")
+        cursor.close()
+        conn.close()
+        print("全量插入完成！")
 
 
 # -----------------------------
@@ -188,20 +184,20 @@ if __name__ == "__main__":
     }
 
     # 多条插入
-    # asyncio.run(insert_vectors_from_doris(
-    #     doris_config_test,
-    #     table_name="geo_brand_aliases",
-    #     vector_collection="geo_brand_aliases",
-    #     qdrant_config=qdrant_config_test,
-    #     uuid=[
-    #         "c66435e7-86b1-40c7-bb5f-9b053eb7b69d",
-    #     ]
-    # ))
-
-    # 全量插入
     asyncio.run(insert_vectors_from_doris(
         doris_config_test,
         table_name="geo_brand_aliases",
         vector_collection="geo_brand_aliases",
-        qdrant_config=qdrant_config_test
+        qdrant_config=qdrant_config_test,
+        uuid=[
+            "4aa77a72-012c-4d97-967b-7a8cf6142612",
+        ]
     ))
+
+    # 全量插入
+    # asyncio.run(insert_vectors_from_doris(
+    #     doris_config_test,
+    #     table_name="geo_brand_aliases",
+    #     vector_collection="geo_brand_aliases",
+    #     qdrant_config=qdrant_config_test
+    # ))

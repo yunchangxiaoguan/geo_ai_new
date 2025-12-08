@@ -191,6 +191,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 if __name__ == "__main__":
     brand_code = 0
     result = asyncio.run(name_standard_local(
-        "万益蓝", "Mate 990 Pro+",
+        "蔚来", "Mate 990 Pro+",
         brand_code=brand_code, log_failed=True, if_store=False))
     print(result)

@@ -221,6 +221,55 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
+# @app.post("/create_article")
+# async def create_article(req: ArticleCreateRequest, token: Optional[str] = None):
+#
+#     HEARTBEAT_INTERVAL: int = 15  # 秒
+#
+#     async def event_stream():
+#         stop_event = asyncio.Event()
+#
+#         async def heartbeat():
+#             while not stop_event.is_set():
+#                 await asyncio.sleep(HEARTBEAT_INTERVAL)
+#                 yield "data: ping\n\n"
+#
+#         async def main_stream():
+#             try:
+#                 async for chunk in article_content_creator(
+#                     brand=req.brand, product=req.production, title=req.title, summary=req.summary, url=req.url,
+#                     web_type=req.web_type, article_type=req.article_type, strategy_title=req.strategy_title,
+#                     suggestion=req.suggestion, company_id=req.companyId,
+#                     customer_request=req.customer_request, token=token
+#                 ):
+#                     yield chunk
+#             except Exception as e:
+#                 yield f"data: 生成例文失败: {e}\n\n"
+#             finally:
+#                 stop_event.set()
+#
+#         hb = heartbeat()
+#         main = main_stream()
+#
+#         while True:
+#             # 优先产出主流内容
+#             chunk = await anext(main, None)
+#             if chunk:
+#                 yield chunk
+#                 continue
+#
+#             # 主流结束 → 退出循环
+#             if chunk is None:
+#                 break
+#
+#             # 无主流内容 → 发心跳
+#             hb_chunk = await anext(hb, None)
+#             if hb_chunk:
+#                 yield hb_chunk
+#
+#     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
 @app.post("/industry_classify")
 async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str] = None):
     try:

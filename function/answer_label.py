@@ -146,7 +146,7 @@ class TextLabeler:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
             return self._normal_empty_result()
         result_with_rank = add_rank_by_brand_order(merged)
-        filled = fill_brand_base_model(result_with_rank)
+        filled = fill_brand_base_model(result_with_rank, brand_id)
         results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, token)
         return results or self._normal_empty_result()
 

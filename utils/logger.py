@@ -4,6 +4,13 @@ import os
 import threading
 import time
 from datetime import datetime, timedelta
+import time
+
+os.environ.setdefault("TZ", "Asia/Shanghai")
+time.tzset()
+
+# 统一 logging 的时间为 localtime
+logging.Formatter.converter = time.localtime
 
 GLOBAL_LOG_DIR = os.path.join(os.path.dirname(__file__), "..", "logs")
 os.makedirs(GLOBAL_LOG_DIR, exist_ok=True)
@@ -20,12 +27,12 @@ class AppLogger:
 
         log_handler = TimedRotatingFileHandler(
             log_filename, when="midnight", interval=1,
-            backupCount=7, encoding="utf-8"
+            backupCount=7, encoding="utf-8", utc=False
         )
         log_handler.suffix = "%Y%m%d"
 
-        formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
-        log_handler.setFormatter(formatter)
+        log_formatter = logging.Formatter('%(asctime)s %(levelname)s %(message)s')
+        log_handler.setFormatter(log_formatter)
 
         logger = logging.getLogger(f"{self.logger_name}_logger")
         logger.setLevel(logging.INFO)

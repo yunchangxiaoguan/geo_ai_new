@@ -30,7 +30,7 @@ LOG_DIR.mkdir(exist_ok=True)  # 没有就创建
 BRAND_LOG_FILE = LOG_DIR / "failed_brand_records.log"
 PRODUCT_LOG_FILE = LOG_DIR / "failed_product_records.log"
 logger_brand = AppLogger("failed_brand_record")
-logger_production = AppLogger("failed_product_records")
+logger_production = AppLogger("failed_product_record")
 
 async def name_standard_from_ol(brand, production):
     headers = {"Content-Type": "application/json"}

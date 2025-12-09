@@ -120,7 +120,6 @@ logger = logging.getLogger(__name__)
 @app.post("/label")
 async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
-        print(req)
         result = await labeler.text_label(
             brand=req.brand, product=req.product, label_type=req.label_type,
             question=req.question, text=req.text,

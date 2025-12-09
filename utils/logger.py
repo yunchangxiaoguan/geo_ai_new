@@ -29,7 +29,7 @@ class AppLogger:
             encoding="utf-8",
             utc=False
         )
-
+        handler.suffix = "%Y%m%d"
         formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
         handler.setFormatter(formatter)
 

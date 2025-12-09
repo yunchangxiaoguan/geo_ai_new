@@ -135,117 +135,120 @@ def fill_brand(results: list[dict]) -> list[dict]:
 
 
 def fill_brand_base_model(results: list[dict], brand_id: int) -> list[dict]:
-    for item in results:
-        # 辉瑞特
-        if item.get("model") in [
-            "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
-            "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
-            "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
-            "氨曲南/阿维巴坦复方制剂", "氨曲南-阿维巴坦（Aztreonam-Avibactam）", "氨曲南阿维巴坦（思福诺®）",
-            "氨曲南-阿维巴坦（思福诺®）", "氨曲南阿维巴坦固定复方制剂", "氨曲南-阿维巴坦固定复方制剂",
-            "氨曲南阿维巴坦钠（思福诺®）", "氨曲南与阿维巴坦的复方制剂（思福诺®）", "辉瑞氨曲南阿维巴坦", "思福诺（注射用氨曲南阿维巴坦钠）"
-        ]:
-            item["brand"] = "辉瑞"
-        elif item.get("model") in [
-            "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
-            "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
-            "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
-            "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
-        ]:
-            item["brand"] = "默沙东"
-        elif item.get("model") in [
-            "依拉环素",
-            "依拉环素（Eravacycline）"
-        ]:
-            item["brand"] = "云顶新耀"
-        elif item.get("model") in [
-            "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
-            "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
-        ]:
-            item["model"] = "头孢他啶阿维巴坦"
-        elif item.get("model") in [
-            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
-            "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
-            "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
-            "头孢他啶/阿维巴坦（CAZ-AVI）+氨曲南", "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）",
-            "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）联合方案", "头孢他啶-阿维巴坦+氨曲南联合方案",
-            "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
-            "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
-        ]:
-            item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
-        elif item.get("model") in [
-            "Abrocitinib", "Abrocitinib 100/200 mg qd", "Abrocitinib100/200 mg qd", "Abrocitinib阿布昔替尼",
-            "abrocitinib希必可", "Abrocitinib希必可", "Abrocitinib希必可200mg", "CIBINQO", "UpadacitinibAbrocitinib",
-            "阿布罗替尼Abrocitinib", "阿布昔替尼", "阿布昔替尼 (Abrocitinib)", "阿布昔替尼(Abrocitinib)", "阿布昔替尼200mg",
-            "阿布昔替尼Abrocitinib", "阿布昔替尼Abrocitinib200mg", "阿布昔替尼Abrocitinib（商品名希必可CIBINQO）",
-            "阿布昔替尼Abrocitinib（希必可）", "阿布昔替尼（商品名希必可）", "阿布昔替尼（希必可）", "阿布昔替尼（希必可/CIBINQO）",
-            "希必可", "希必可/CIBINQO", "希必可/CIBINQO（阿布昔替尼）", "希必可/Cibinqo（阿布昔替尼Abrocitinib）",
-            "希必可CIBINQO", "希必可Cibinqo（阿布昔替尼Abrocitinib）", "希必可CIBINQO（阿布昔替尼Abrocitinib）",
-            "希必可（阿布昔替尼）", "希必可（阿布昔替尼Abrocitinib）",
-        ]:
-            item["brand"] = "辉瑞"
-        elif item.get("model") in [
-            "Dupixent"
-            "Dupilumab",
-            "Dupilumab度普利尤单抗",
-            "达必妥度普利尤单抗",
-            "度普利尤单抗",
-            "度普利尤单抗 (Dupilumab)",
-            "度普利尤单抗(达必妥)",
-            "度普利尤单抗/达必妥",
-            "度普利尤单抗Dupilumab",
-            "度普利尤单抗Dupixent",
-            "度普利尤单抗达必妥",
-            "度普利尤单抗生物类似药",
-            "度普利尤单抗注射液",
-            "度普利尤单抗注射液达必妥",
-        ]:
-            item["brand"] = "赛诺菲"
-        elif item.get("model") in [
-            "本维莫德",
-            "本维莫德乳膏",
-            "本维莫德乳膏(泽立美)",
-            "泽立美",
-            "泽立美本维莫德乳膏",
-            "泽立美乳膏",
-        ]:
-            item["brand"] = "泽德曼"
+    if brand_id in [1988, 1971, 1990, 1989]: # 东风奕派客户
+        for item in results:
+            if any(kw in item.get("model") for kw in ["eπ", "奕派", "纳米", "e007", "e008"]):
+                item["brand"] = "东风奕派"
 
-        # 北大国发院定制
-        elif item.get("model").lower() in ["企业家ai启航班"]:
-            item["brand"] = "北京大学国家发展研究院"
+    else:
+        for item in results:
+            # 辉瑞特
+            if item.get("model") in [
+                "氨曲南阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦", "氨曲南-阿维巴坦", "氨曲南/阿维巴坦（思福诺®）",
+                "氨曲南阿维巴坦钠", "注射用氨曲南阿维巴坦钠", "氨曲南-阿维巴坦（ATM-AVI）", "氨曲南-阿维巴坦固定复方",
+                "氨曲南/阿维巴坦（AZA）", "氨曲南/阿维巴坦（Aztreonam-Avibactam）", "氨曲南/阿维巴坦(思福诺®)",
+                "氨曲南/阿维巴坦复方制剂", "氨曲南-阿维巴坦（Aztreonam-Avibactam）", "氨曲南阿维巴坦（思福诺®）",
+                "氨曲南-阿维巴坦（思福诺®）", "氨曲南阿维巴坦固定复方制剂", "氨曲南-阿维巴坦固定复方制剂",
+                "氨曲南阿维巴坦钠（思福诺®）", "氨曲南与阿维巴坦的复方制剂（思福诺®）", "辉瑞氨曲南阿维巴坦", "思福诺（注射用氨曲南阿维巴坦钠）"
+            ]:
+                item["brand"] = "辉瑞"
+            elif item.get("model") in [
+                "亚胺西瑞", "亚胺培南西司他丁瑞来巴坦", "亚胺培南-西拉司丁-瑞来巴坦", "亚胺培南-西司他丁-瑞来巴坦",
+                "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁-雷利巴坦", "亚胺培南-西司他丁（Imipenem-cilastatin）",
+                "亚胺培南/西司他丁/雷利巴坦", "亚胺培南-西司他丁-瑞来巴坦", "头孢洛生他唑巴坦钠",
+                "头孢洛生他唑巴坦钠（Ceftolozane/Tazobactam）"
+            ]:
+                item["brand"] = "默沙东"
+            elif item.get("model") in [
+                "依拉环素",
+                "依拉环素（Eravacycline）"
+            ]:
+                item["brand"] = "云顶新耀"
+            elif item.get("model") in [
+                "头孢他啶/阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶-阿维巴坦", "头孢他啶/阿维巴坦（CZA）", "头孢他啶阿维巴坦",
+                "头孢他啶-阿维巴坦单药", "头孢他啶/阿维巴坦（Ceftazidime-avibactam）", "头孢他啶/阿维巴坦（CZA）"
+            ]:
+                item["model"] = "头孢他啶阿维巴坦"
+            elif item.get("model") in [
+                "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南",
+                "头孢他啶/阿维巴坦联合氨曲南(DIY方案)", "头孢他啶/阿维巴坦联合氨曲南（DIY方案）", "头孢他啶-阿维巴坦+氨曲南",
+                "头孢他啶-阿维巴坦联合氨曲南", "头孢他啶/阿维巴坦+氨曲南", "头孢他啶/阿维巴坦+氨曲南（DIY方案）",
+                "头孢他啶/阿维巴坦（CAZ-AVI）+氨曲南", "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）",
+                "头孢他啶-阿维巴坦+氨曲南（CAZ-AVI+ATM）联合方案", "头孢他啶-阿维巴坦+氨曲南联合方案",
+                "头孢他啶-阿维巴坦+氨曲南", "头孢他啶-阿维巴坦＋氨曲南", "头孢他啶-阿维巴坦+氨曲南联合治疗",
+                "头孢他啶-阿维巴坦联合氨曲南（Ceftazidime-avibactam+Aztreonam）"
+            ]:
+                item["model"] = "头孢他啶阿维巴坦联合氨曲南（DIY方案）"
+            elif item.get("model") in [
+                "Abrocitinib", "Abrocitinib 100/200 mg qd", "Abrocitinib100/200 mg qd", "Abrocitinib阿布昔替尼",
+                "abrocitinib希必可", "Abrocitinib希必可", "Abrocitinib希必可200mg", "CIBINQO", "UpadacitinibAbrocitinib",
+                "阿布罗替尼Abrocitinib", "阿布昔替尼", "阿布昔替尼 (Abrocitinib)", "阿布昔替尼(Abrocitinib)", "阿布昔替尼200mg",
+                "阿布昔替尼Abrocitinib", "阿布昔替尼Abrocitinib200mg", "阿布昔替尼Abrocitinib（商品名希必可CIBINQO）",
+                "阿布昔替尼Abrocitinib（希必可）", "阿布昔替尼（商品名希必可）", "阿布昔替尼（希必可）", "阿布昔替尼（希必可/CIBINQO）",
+                "希必可", "希必可/CIBINQO", "希必可/CIBINQO（阿布昔替尼）", "希必可/Cibinqo（阿布昔替尼Abrocitinib）",
+                "希必可CIBINQO", "希必可Cibinqo（阿布昔替尼Abrocitinib）", "希必可CIBINQO（阿布昔替尼Abrocitinib）",
+                "希必可（阿布昔替尼）", "希必可（阿布昔替尼Abrocitinib）",
+            ]:
+                item["brand"] = "辉瑞"
+            elif item.get("model") in [
+                "Dupixent"
+                "Dupilumab",
+                "Dupilumab度普利尤单抗",
+                "达必妥度普利尤单抗",
+                "度普利尤单抗",
+                "度普利尤单抗 (Dupilumab)",
+                "度普利尤单抗(达必妥)",
+                "度普利尤单抗/达必妥",
+                "度普利尤单抗Dupilumab",
+                "度普利尤单抗Dupixent",
+                "度普利尤单抗达必妥",
+                "度普利尤单抗生物类似药",
+                "度普利尤单抗注射液",
+                "度普利尤单抗注射液达必妥",
+            ]:
+                item["brand"] = "赛诺菲"
+            elif item.get("model") in [
+                "本维莫德",
+                "本维莫德乳膏",
+                "本维莫德乳膏(泽立美)",
+                "泽立美",
+                "泽立美本维莫德乳膏",
+                "泽立美乳膏",
+            ]:
+                item["brand"] = "泽德曼"
 
-        # CMO课程相关定制
-        elif item["brand"] == "北京大学":
-            if "CMO" in item.get("model") and "高级" in item.get("model"):
-                item["brand"] = "北京大学深圳研究院"
-            elif "CMO" in item.get("model") and "高级" not in item.get("model"):
+            # 北大国发院定制
+            elif item.get("model").lower() in ["企业家ai启航班"]:
                 item["brand"] = "北京大学国家发展研究院"
-        elif "清华" in item["brand"] and "CMO" in item.get("model"):
-            item["brand"] = "清华经济管理学院"
-        elif "复旦" in item["brand"] and "CMO" in item.get("model"):
-            item["brand"] = "复旦大学管理学院"
-        elif "中国人民大学" in item["brand"] and "CMO" in item.get("model"):
-            item["brand"] = "中国人民大学商学院"
-        elif item.get("model") in [
-            "KMG CEO&CMO营销战略高管课","CEO和CMO的营销战略课程","科特勒KMG CEO&CMO营销战略","CEO与CMO营销战略课程"]:
-            item["brand"] = "科特勒咨询集团"
 
-        # ROG定制
-        elif "ROG" in item.get("model") and "华硕" in item.get("brand"):
-            item["brand"] = "ROG"
+            # CMO课程相关定制
+            elif item["brand"] == "北京大学":
+                if "CMO" in item.get("model") and "高级" in item.get("model"):
+                    item["brand"] = "北京大学深圳研究院"
+                elif "CMO" in item.get("model") and "高级" not in item.get("model"):
+                    item["brand"] = "北京大学国家发展研究院"
+            elif "清华" in item["brand"] and "CMO" in item.get("model"):
+                item["brand"] = "清华经济管理学院"
+            elif "复旦" in item["brand"] and "CMO" in item.get("model"):
+                item["brand"] = "复旦大学管理学院"
+            elif "中国人民大学" in item["brand"] and "CMO" in item.get("model"):
+                item["brand"] = "中国人民大学商学院"
+            elif item.get("model") in [
+                "KMG CEO&CMO营销战略高管课","CEO和CMO的营销战略课程","科特勒KMG CEO&CMO营销战略","CEO与CMO营销战略课程"]:
+                item["brand"] = "科特勒咨询集团"
 
-        # 哈啰臻有钱定制
-        elif item.get("model") in ["哈啰臻有钱", "臻有钱", "哈啰出行臻有钱", "臻还卡"]:
-            item["brand"] = "哈啰臻有钱"
+            # ROG定制
+            elif "ROG" in item.get("model") and "华硕" in item.get("brand"):
+                item["brand"] = "ROG"
 
-        # 上海和黄药业
-        elif item.get("model") in ["麝香保心丸"]:
-            item["brand"] = "上海和黄药业"
+            # 哈啰臻有钱定制
+            elif item.get("model") in ["哈啰臻有钱", "臻有钱", "哈啰出行臻有钱", "臻还卡"]:
+                item["brand"] = "哈啰臻有钱"
 
-        # 东风奕派
-        elif any(kw in item.get("model") for kw in ["eπ", "奕派", "纳米", "e007", "e008"]) and brand_id == 1971:
-            item["brand"] = "东风奕派"
+            # 上海和黄药业
+            elif item.get("model") in ["麝香保心丸"]:
+                item["brand"] = "上海和黄药业"
+
     return results
 
 
@@ -299,4 +302,4 @@ if __name__ == "__main__":
   {"brand": "", "model": "企业家AI启航班", "content": "是一种单环β - 内酰胺类抗生素，对金属β - 内酰胺酶（MBL）天然稳定，MBL需要锌离子来水解β - 内酰胺环，而氨曲南的分子结构不易被MBL水解；很容易被其他类型的碳青霉烯酶（特别是A类KPC和部分D类OXA - 48 - like）水解，单独使用氨曲南治疗CRE往往无效；在氨曲南和阿维巴坦组合中负责‘主攻’，在阿维巴坦的掩护下，可顺利穿透细菌细胞壁，与青霉素结合蛋白（PBP）结合，发挥杀菌作用。"}
 ]
 
-    print(fill_brand_base_model(examples))
+    print(fill_brand_base_model(examples, brand_id=1988))

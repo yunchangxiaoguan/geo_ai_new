@@ -9,7 +9,7 @@ from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
-FAILED_BRAND_LOG = "logs/application_failed_brand_record.log"
+FAILED_BRAND_LOG = "logs/failed_brand_record.log"
 BRAND_ALIASES_TABLE = "geo_brand_aliases"
 BRAND_STANDARD_TABLE = "geo_standard_brand"
 BRAND_COLLECTION = "geo_brand_aliases"

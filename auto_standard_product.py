@@ -11,7 +11,7 @@ from insert_product_doris2qdrant import insert_vectors_from_doris
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
-FAILED_PRODUCT_LOG = "logs/application_failed_product_record.log"
+FAILED_PRODUCT_LOG = "logs/failed_product_record.log"
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
 PRODUCT_COLLECTION = "geo_product_aliases"

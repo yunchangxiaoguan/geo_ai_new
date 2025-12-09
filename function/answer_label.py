@@ -14,7 +14,7 @@ from utils.prompt_loader import load_prompts, render_prompt
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
 
-logger = AppLogger("answer_label")
+logger = AppLogger("application_answer_label")
 
 
 # def render_prompt(template_str: str, variables: dict) -> str:

@@ -40,6 +40,7 @@ class LabelRequest(BaseModel):
     mode: str = "normal"
     product: str = ""
     label_type: str = "default"
+    question: str = ""
     text: str
     companyId: str | str
     brand_id: str | int | None
@@ -119,9 +120,11 @@ logger = logging.getLogger(__name__)
 @app.post("/label")
 async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
+        print(req)
         result = await labeler.text_label(
             brand=req.brand, product=req.product, label_type=req.label_type,
-            text=req.text, company_id=req.companyId, brand_id=req.brand_id, mode=req.mode,
+            question=req.question, text=req.text,
+            company_id=req.companyId, brand_id=req.brand_id, mode=req.mode,
             token=token
         )
 

@@ -99,6 +99,7 @@ class TextLabeler:
         brand: str,
         product: str | None,
         label_type: str,
+        question: str,
         text: str,
         company_id: int | str,
         brand_id: int,
@@ -110,22 +111,22 @@ class TextLabeler:
         mode ∈ {"normal", "brand_only", "model_first", "compare"}
         """
         if mode == "normal":
-            return await self._label_normal(brand, product, label_type, text, company_id, brand_id, token)
+            return await self._label_normal(brand, product, label_type, question, text, company_id, brand_id, token)
         elif mode == "brand_only":
-            return await self._label_brand_only(brand, text, company_id, brand_id, token)
+            return await self._label_brand_only(brand, question, text, company_id, brand_id, token)
         elif mode == "model_first":
-            return await self._label_model_first(product, text, company_id, brand_id, token)
+            return await self._label_model_first(product, question, text, company_id, brand_id, token)
         elif mode == "compare":
-            return await self._label_compare(brand, product, text, company_id, brand_id, token)
+            return await self._label_compare(brand, product, question, text, company_id, brand_id, token)
         else:
             raise ValueError(f"未知打标模式: {mode}")
 
     # 常规提取
     async def _label_normal(
-        self, brand, product, label_type, text, company_id, brand_id, token: str | None
+        self, brand, product, label_type, question, text, company_id, brand_id, token: str | None
     ) -> dict[str, Any] | list[dict[str, Any]]:
         cleaned_text = self._clean_text(text)
-        input_text = f"给定文本：\n{cleaned_text}"
+        input_text = f"问题：{question}\n回答：{cleaned_text}"
         prompt = self._build_prompt("default", brand=brand, product=product, text=cleaned_text)
 
         response = await self._call_model(prompt, input_text, company_id, token)
@@ -171,17 +172,18 @@ class TextLabeler:
         return extract_json_array(response["choices"][0]["message"]["content"])
 
     # 模式：产品对比类提取
-    async def _label_compare(self, brand, product, text, company_id, brand_id, token: str | None):
+    async def _label_compare(self, brand, product, question, text, company_id, brand_id, token: str | None):
         cleaned_text = self._clean_text(text)
 
         # Step 1：提取品牌信息
         prompt_extract_brands = self._build_prompt(
             "compare-extract_brand",
             brand=brand,
-            product=product,
-            text=cleaned_text
+            product=product
         )
-        response = await self._call_model(prompt_extract_brands, cleaned_text, company_id, token)
+
+        input_text = f"问题：{question}\n回答：{cleaned_text}"
+        response = await self._call_model(prompt_extract_brands, input_text, company_id, token)
         brands_result = extract_json_array(response["choices"][0]["message"]["content"])
 
         # 拿到主品牌（第一个元素）
@@ -258,9 +260,7 @@ class TextLabeler:
         return result
 
 
-    # ======================================================
     # 工具函数区域
-    # ======================================================
     @staticmethod
     def _clean_text(text: str) -> str:
         """清理答案中的引用、标注等无关字符"""
@@ -460,9 +460,6 @@ class TextLabeler:
         }
 
 
-# ======================================================
-# 调试入口
-# ======================================================
 async def main():
     labeler = TextLabeler()
     brand = "oppo"

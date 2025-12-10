@@ -27,7 +27,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent  # main.py 的上一级作为�
 LOG_DIR = BASE_DIR / "logs"
 LOG_DIR.mkdir(exist_ok=True)  # 没有就创建
 
-BRAND_LOG_FILE = LOG_DIR / "failed_brand_records.log"
+BRAND_LOG_FILE = LOG_DIR / "failed_brand_record.log"
 PRODUCT_LOG_FILE = LOG_DIR / "failed_product_records.log"
 logger_brand = AppLogger("failed_brand_record")
 logger_production = AppLogger("failed_product_record")
@@ -111,7 +111,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     if not brand_top_res:
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand, "top_results": []})
-            # await log_failed_record(BRAND_LOG_FILE, {"type": "brand", "input_brand": brand, "top_results": []})
         return {
             "final_brand": brand,
             "final_product": production,
@@ -166,7 +165,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         confidence_brand = 0
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand, "top_results": [i["payload"]["standard_name"] for i in brand_top_res[:3]]})
-            await log_failed_record(BRAND_LOG_FILE, {"type": "brand", "input_brand": brand, "top_results": brand_top_res})
         if if_store:
             await store_brand_vector.save_vector(brand, brand_vector)
 

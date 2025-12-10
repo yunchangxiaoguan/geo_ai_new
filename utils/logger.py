@@ -58,7 +58,6 @@ class AppLogger:
         t = threading.Thread(target=heartbeat, daemon=True)
         t.start()
 
-    # 公共方法
     def info(self, msg: str):
         self.logger.info(msg)
 

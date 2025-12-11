@@ -57,7 +57,7 @@
     },
     "qwen3-4b-Instruct": {
       "api_key": "",
-      "url": "http://172.18.2.16:10002/v1/chat/completions",
+      "url": "http://172.18.2.16:10001/v1/chat/completions",
       "model": "qwen3-4b-instruct"
     },
     "qwen3-8b": {

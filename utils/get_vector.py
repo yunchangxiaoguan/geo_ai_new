@@ -118,11 +118,6 @@ async def compute_similarity_from_qdrant(
             results = await _search_with_brand_id(brand_code)
             if not results:
                 results = await _search_with_brand_id(0)
-                if results:
-                    use_vector = await get_text_embedding(results[0].payload["standard_name"])
-                    results_code = await _search_with_brand_id(brand_code)
-                    if results_code:
-                        results = results_code
         #     results = await _search_with_brand_id(0)
         #     if results:
         #         print(results[0].payload["standard_name"])

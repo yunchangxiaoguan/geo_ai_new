@@ -105,7 +105,7 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         vector=brand_vector,
         collection="geo_brand_aliases",
         top_k=limit,
-        threshold=0.7,
+        threshold=0.9,
         brand_code=brand_code)
 
     if not brand_top_res:
@@ -187,8 +187,8 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 
 
 if __name__ == "__main__":
-    brand_code = 0
+    brand_code = 1064
     result = asyncio.run(name_standard_local(
-        "东风奕派008", "e008",
+        "美团买药", "美团买药即时配送服务",
         brand_code=brand_code, log_failed=False, if_store=False))
     print(result)

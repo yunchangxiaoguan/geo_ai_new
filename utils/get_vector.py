@@ -64,7 +64,7 @@ async def compute_similarity_from_qdrant(
     在 qdrant 中查询最相似的向量
     优先查询 brand_code = 指定值，如果无结果则 fallback 到 brand_code = 0
     """
-
+    use_vector = vector
     async def _search_with_brand_id(b_code: int | str):
         # score_threshold = 0 if b_code == 0 else threshold
         score_threshold = threshold
@@ -80,7 +80,7 @@ async def compute_similarity_from_qdrant(
 
         return await client.search(
             collection_name=collection,
-            query_vector=vector,
+            query_vector=use_vector,
             score_threshold=score_threshold,
             limit=top_k,
             with_payload=True,
@@ -115,17 +115,32 @@ async def compute_similarity_from_qdrant(
 
     elif type(brand_code) == int and brand_code != 0:
         if await _has_brand_code(brand_code):
-            results = await _search_with_brand_id(0)
-            if results:
-                vector = await get_text_embedding(results[0].payload["standard_name"])
-                results = await _search_with_brand_id(brand_code)
-            else:
-                results = await _search_with_brand_id(brand_code)
+            results = await _search_with_brand_id(brand_code)
+            if not results:
+                results = await _search_with_brand_id(0)
+                if results:
+                    use_vector = await get_text_embedding(results[0].payload["standard_name"])
+                    results_code = await _search_with_brand_id(brand_code)
+                    if results_code:
+                        results = results_code
+        #     results = await _search_with_brand_id(0)
+        #     if results:
+        #         print(results[0].payload["standard_name"])
+        #         use_vector = await get_text_embedding(results[0].payload["standard_name"])
+        #         results_code = await _search_with_brand_id(brand_code)
+        #         if results_code:
+        #             results = results_code
+        #         else:
+        #             use_vector = vector
+        #             results_code = await _search_with_brand_id(brand_code)
+        #             if results_code:
+        #                 results = results_code
+        #     else:
+        #         results = await _search_with_brand_id(brand_code)
         else:
             results = await _search_with_brand_id(0)
     else:
         results = await _search_with_brand_id(brand_code)
-
     formatted = [
             {
                 "id": r.id,

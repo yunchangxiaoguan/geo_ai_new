@@ -32,36 +32,6 @@ PRODUCT_LOG_FILE = LOG_DIR / "failed_product_records.log"
 logger_brand = AppLogger("failed_brand_record")
 logger_production = AppLogger("failed_product_record")
 
-async def name_standard_from_ol(brand, production):
-    headers = {"Content-Type": "application/json"}
-    payload = {
-        "brand": brand,
-        "product": production
-    }
-    async with httpx.AsyncClient(timeout=20) as client:
-        try:
-            response = await client.post(url, headers=headers, json=payload)
-            data = response.json()
-            result = {
-                "final_brand": data["final_brand"],
-                "final_product": data["final_product"],
-                "is_standard_brand": "1" if data["confidence_brand"] > 0
-                                            and data["final_brand"] != brand else "0",
-                "is_standard_product": "1" if data["confidence_product"] > 0
-                                              and data["confidence_product"] != production else "0",
-                "confidence_brand": data["confidence_brand"],
-                "confidence_product": data["confidence_product"]
-            }
-            return result
-        except (httpx.HTTPError, json.JSONDecodeError):
-            result = {
-                "final_brand": brand,
-                "final_product": production,
-                "is_standard_brand": "0",
-                "is_standard_product": "0"
-            }
-            return result
-
 
 async def log_failed_record(file, record: dict):
     """异步记录失败样本到文件，带上时间"""
@@ -189,6 +159,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 if __name__ == "__main__":
     brand_code = 1064
     result = asyncio.run(name_standard_local(
-        "美的集团", "美团买药即时配送服务",
+        "道和", "道和小绿瓶防脱蓬松洗发水",
         brand_code=brand_code, log_failed=False, if_store=False))
     print(result)

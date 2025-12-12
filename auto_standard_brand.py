@@ -67,8 +67,10 @@ async def auto_insert_failed_brands():
             unique_records[input_brand] = r
 
     print(f"准备处理 {len(unique_records)} 条归一失败的品牌记录")
+
     conn = pymysql.connect(**doris_config)
     cursor = conn.cursor()
+
     try:
         for input_brand, record in unique_records.items():
             # 先查询 alias_name 是否已存在
@@ -83,7 +85,8 @@ async def auto_insert_failed_brands():
             try:
                 # 1. 调用归一接口，拿到标准品牌名
                 brand_top_res = await name_standard_local(
-                    input_brand,
+                    brand=input_brand,
+                    brand_threshold=0.7,
                     production="",
                     log_failed=False,
                     if_store=False,

@@ -91,7 +91,13 @@ async def auto_insert_failed_products():
             try:
                 # 1. 调用归一接口获取标准品牌和产品
                 product_top_res = await name_standard_local(
-                    brand=input_brand, production=input_product, log_failed=False, if_store= False, brand_code=0)
+                    brand=input_brand,
+                    production=input_product,
+                    production_threshold=0.7,
+                    log_failed=False,
+                    if_store=False,
+                    brand_code=0
+                )
                 if product_top_res.get("is_standard_brand", "") == 1:
                     speculated_products = product_top_res.get("product_top_results", [])
                     final_brand = product_top_res.get("final_brand", "")
@@ -123,7 +129,7 @@ async def auto_insert_failed_products():
                 if row:
                     # 存在 → 复用已有的 standard_product_id
                     standard_product_id = row[0]
-                    create_uuid = str(uuid.uuid4())
+                    alias_product_id = str(uuid.uuid4())
                     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
                     insert_standard_sql = f"""
@@ -133,7 +139,7 @@ async def auto_insert_failed_products():
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """
                     cursor.execute(insert_standard_sql, (
-                        create_uuid,  # aliases的uuid
+                        alias_product_id,  # aliases的uuid
                         final_brand,
                         input_product,
                         final_product,
@@ -155,13 +161,13 @@ async def auto_insert_failed_products():
                             update_time = NOW()
                         WHERE uuid = %s
                     """
-                    cursor.execute(update_sql, (standard_product_id,))
+                    cursor.execute(update_sql, standard_product_id)
                     conn.commit()
 
                 else:
                     # 不存在 → 生成新的 standard_product_id
                     standard_product_id = str(uuid.uuid4())
-                    create_uuid = str(uuid.uuid4())
+                    alias_product_id = str(uuid.uuid4())
                     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     insert_standard_sql = f"""
                         INSERT INTO {PRODUCT_ALIASES_TABLE}
@@ -170,7 +176,7 @@ async def auto_insert_failed_products():
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """
                     cursor.execute(insert_standard_sql, (
-                        create_uuid,  # aliases的uuid
+                        alias_product_id,  # aliases的uuid
                         final_brand,
                         input_product,
                         final_product,
@@ -209,7 +215,7 @@ async def auto_insert_failed_products():
                     table_name=PRODUCT_ALIASES_TABLE,
                     vector_collection=PRODUCT_COLLECTION,
                     qdrant_config=qdrant_config,
-                    uuid=create_uuid
+                    uuid=alias_product_id
                 )
 
                 print(f"[成功] {input_product} → {final_product} 已写入 Doris 和 Qdrant")

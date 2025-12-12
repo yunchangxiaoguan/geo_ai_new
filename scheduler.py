@@ -78,7 +78,7 @@ def start_scheduler_on_startup():
     在 FastAPI startup 事件里调用
     """
     scheduler = AsyncIOScheduler(timezone="Asia/Shanghai")
-    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=1)
+    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=10)
     scheduler.start()
     logger.info("定时任务调度器已启动")
     return scheduler

@@ -58,7 +58,7 @@ async def auto_insert_failed_products():
                 print(f"日志解析错误: {line}, {e}")
 
     if not records:
-        print(f"{yesterday} 无归一失败产品记录")
+        print(f"{yesterday}无归一失败产品记录")
         return
 
     unique_records = {}

@@ -119,6 +119,7 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         "product_top_results": [i["payload"]["standard_name"] for i in production_top_res[:3]],
         "is_standard_brand": int(confidence_brand >= brand_threshold),
         "is_standard_product": int(confidence_product >= production_threshold),
+        "standard_brand_id": standard_brand_id,
         "alias_brand_id": alias_brand_id,
         "alias_product_id": alias_product_id,
         "confidence_brand": confidence_brand,

@@ -102,6 +102,7 @@ async def auto_insert_failed_products():
                     speculated_products = product_top_res.get("product_top_results", [])
                     final_brand = product_top_res.get("final_brand", "")
                     standard_brand_id = product_top_res.get("standard_brand_id")
+                    print(standard_brand_id, input_brand)
                 else:
                     print(f"[跳过] 第一步品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
                     continue

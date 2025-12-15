@@ -1,6 +1,6 @@
 import asyncio
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
@@ -109,10 +109,12 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand})
         if if_store:
+            yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
             await _save_vectors(
                 vector=brand_vector,
                 save_type="brand",
-                save_date=datetime.today().strftime("%Y%m%d"),
+                #save_date=datetime.today()-.strftime("%Y%m%d"),
+                save_date=yesterday,
                 save_brand=brand,
             )
         return {
@@ -178,10 +180,18 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     }
 
 
+async def main(brand, production):
+    brand_code = 0
+    result = await name_standard_local(
+            brand=brand, production=production,
+            brand_code=brand_code,
+            log_failed=False,
+            if_store=True
+        )
+
+    print(result)
 
 if __name__ == "__main__":
-    brand_code = 1064
-    result = asyncio.run(name_standard_local(
-        "北京天天安门", "道和小绿瓶防脱蓬松洗发水",
-        brand_code=brand_code, log_failed=False, if_store=True))
-    print(result)
+    brand= "传音"
+    production = "Tecno Spark Slim"
+    asyncio.run(main(brand, production))

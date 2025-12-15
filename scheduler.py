@@ -33,7 +33,7 @@ def delete_yesterday_collection():
     """
     try:
         # 计算前一天日期
-        del_date = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
+        del_date = (datetime.now() - timedelta(days=3)).strftime("%Y%m%d")
         delete_filter = rest.Filter(
             must=[
                 rest.FieldCondition(

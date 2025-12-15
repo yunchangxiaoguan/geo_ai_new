@@ -1,17 +1,16 @@
 import asyncio
-import ast
-import json
-import os
 import uuid
 import pymysql
 from datetime import datetime, timedelta
 from function.auto_standard import production_auto_standard
+from qdrant_client import AsyncQdrantClient, models
 from utils.name_standardization import name_standard_local
 from insert_product_doris2qdrant import insert_vectors_from_doris
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
 FAILED_PRODUCT_LOG = "logs/failed_product_record.log"
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
 PRODUCT_COLLECTION = "geo_product_aliases"
@@ -31,35 +30,55 @@ qdrant_config = {
         "port": QDRANT_CONFIG["port"]
     }
 
+client = AsyncQdrantClient(
+    url=QDRANT_CONFIG["host"],
+    port=QDRANT_CONFIG["port"]
+)
+
 async def auto_insert_failed_products():
     """
     自动读取前一天的失败产品，归一后入库
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
-    if not os.path.exists(f"{FAILED_PRODUCT_LOG}.{yesterday}"):
-        print(f"未找到日志文件 {FAILED_PRODUCT_LOG}.{yesterday}")
+    points, _ = await client.scroll(
+        collection_name=FAILED_DATA_VECTORS_COLLECTION,
+        with_payload=["brand", "product"],
+        limit=10000,
+        scroll_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="date",
+                    match=models.MatchValue(value=yesterday)
+                ),
+                models.FieldCondition(
+                    key="type",
+                    match=models.MatchValue(value="product")
+                )
+            ]
+        )
+    )
+
+    if not points:
+        print(f"{yesterday} 无失败产品记录")
         return
 
-    # 读取日志文件
     records = []
-    with open(f"{FAILED_PRODUCT_LOG}.{yesterday}", "r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                idx = line.find("{")
-                if idx == -1:
-                    continue
-                json_part = line[idx:].strip()
-                data = ast.literal_eval(json_part)
+    for point in points:
+        payload = point.payload or {}
+        brand = payload.get("brand")
+        product = payload.get("product")
+        if brand:
+            # 构造你原来 records 里需要的结构
+            records.append({
+                "type": "product",
+                "input_brand": brand,
+                "input_product": product,
+                "point_id": point.id
+            })
 
-                if data.get("type") == "product":
-                    records.append(data)
-            except Exception as e:
-                print(f"日志解析错误: {line}, {e}")
-
-    if not records:
-        print(f"{yesterday}无归一失败产品记录")
-        return
+    # 输出查看
+    print(f"找到 {len(records)} 条失败产品记录")
 
     unique_records = {}
     for r in records:
@@ -68,6 +87,7 @@ async def auto_insert_failed_products():
             unique_records[key] = r
 
     print(f"准备处理 {len(unique_records)} 条归一失败的产品记录")
+
 
     conn = pymysql.connect(**doris_config)
     cursor = conn.cursor()
@@ -102,7 +122,6 @@ async def auto_insert_failed_products():
                     speculated_products = product_top_res.get("product_top_results", [])
                     final_brand = product_top_res.get("final_brand", "")
                     standard_brand_id = product_top_res.get("standard_brand_id")
-                    print(standard_brand_id, input_brand)
                 else:
                     print(f"[跳过] 第一步品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
                     continue

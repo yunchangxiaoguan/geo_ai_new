@@ -5,11 +5,14 @@ import uuid
 import pymysql
 from datetime import datetime, timedelta
 from function.auto_standard import auto_standard_dify
+from qdrant_client import AsyncQdrantClient, models
 from insert_brand_doris2qdrant import insert_vectors_from_doris
 from utils.name_standardization import name_standard_local
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
+
 FAILED_BRAND_LOG = "logs/failed_brand_record.log"
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 BRAND_ALIASES_TABLE = "geo_brand_aliases"
 BRAND_STANDARD_TABLE = "geo_standard_brand"
 BRAND_COLLECTION = "geo_brand_aliases"
@@ -29,6 +32,11 @@ qdrant_config = {
         "port": QDRANT_CONFIG["port"]
     }
 
+client = AsyncQdrantClient(
+    url=QDRANT_CONFIG["host"],
+    port=QDRANT_CONFIG["port"]
+)
+
 
 async def auto_insert_failed_brands():
     """
@@ -36,29 +44,62 @@ async def auto_insert_failed_brands():
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
-    if not os.path.exists(f"{FAILED_BRAND_LOG}.{yesterday}"):
-        print(f"未找到日志文件 {FAILED_BRAND_LOG}.{yesterday}")
-        return
+    points, _ = await client.scroll(
+        collection_name=FAILED_DATA_VECTORS_COLLECTION,
+        with_payload=["brand"],
+        limit=10000,
+        scroll_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="date",
+                    match=models.MatchValue(value=yesterday),
+                ),
+                models.FieldCondition(
+                    key="type",
+                    match=models.MatchValue(value="brand")
+                )
+            ]
+        )
+    )
 
-    # 读取日志文件
-    records = []
-    with open(f'{FAILED_BRAND_LOG}.{yesterday}', "r", encoding="utf-8") as f:
-        for line in f:
-            try:
-                idx = line.find("{")
-                if idx == -1:
-                    continue
-                json_part = line[idx:].strip()
-                data = ast.literal_eval(json_part)
-
-                if data.get("type") == "brand":
-                    records.append(data)
-            except Exception as e:
-                print(f"日志解析错误: {line}, {e}")
-
-    if not records:
+    if not points:
         print(f"{yesterday} 无失败品牌记录")
         return
+
+    records = []
+    for point in points:
+        payload = point.payload or {}
+        brand = payload.get("brand")
+        if brand:
+            # 构造你原来 records 里需要的结构
+            records.append({
+                "type": "brand",
+                "input_brand": brand,
+                "point_id": point.id
+            })
+
+    # 输出查看
+    print(f"找到 {len(records)} 条失败品牌记录")
+
+    # # 读取日志文件
+    # records = []
+    # with open(f'{FAILED_BRAND_LOG}.{yesterday}', "r", encoding="utf-8") as f:
+    #     for line in f:
+    #         try:
+    #             idx = line.find("{")
+    #             if idx == -1:
+    #                 continue
+    #             json_part = line[idx:].strip()
+    #             data = ast.literal_eval(json_part)
+    #
+    #             if data.get("type") == "brand":
+    #                 records.append(data)
+    #         except Exception as e:
+    #             print(f"日志解析错误: {line}, {e}")
+    #
+    # if not records:
+    #     print(f"{yesterday} 无失败品牌记录")
+    #     return
 
     unique_records = {}
     for r in records:

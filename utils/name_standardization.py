@@ -1,14 +1,14 @@
 import asyncio
+import hashlib
 from datetime import datetime
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
 from utils.logger import AppLogger
-from tools.qdrant_service import AsyncDailyVectorStore
 from config.config import QDRANT_CONFIG
 
 from qdrant_client import AsyncQdrantClient
-from qdrant_client.http.models import VectorParams, Distance, PointStruct
+from qdrant_client.http.models import PointStruct
 
 
 # 初始化品牌向量储存
@@ -38,22 +38,36 @@ client = AsyncQdrantClient(
     port=QDRANT_CONFIG["port"],
 )
 
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 
-async def _save_vectors(vector: list, save_type: str, date: str, save_brand: str, save_product: str = None):
+def brand_to_id(text: str) -> int:
+    """根据 text 生成稳定唯一的 point_id"""
+    h = hashlib.md5(text.encode("utf-8")).hexdigest()
+    return int(h, 16) % (2 ** 63)
+
+
+async def _save_vectors(vector: list, save_type: str, save_date: str, save_brand: str, save_product: str = None):
     if save_type == "brand":
+        point_id = brand_to_id(save_brand)
         payload = {
             "type": save_type,
-            "date": date,
+            "date": save_date,
             "brand": save_brand,
             "product": save_product
         }
     else:
+        point_id = brand_to_id(f"{save_brand}  {save_product}")
         payload = {
             "type": save_type,
-            "date": date,
+            "date": save_date,
             "brand": save_brand,
             "product": save_product
         }
+    await client.upsert(
+        collection_name=FAILED_DATA_VECTORS_COLLECTION,
+        points=[PointStruct(id=point_id, vector=vector, payload=payload)]
+    )
+
     return
 
 
@@ -95,7 +109,12 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand})
         if if_store:
-            await store_brand_vector.save_vector(brand, brand_vector)
+            await _save_vectors(
+                vector=brand_vector,
+                save_type="brand",
+                save_date=datetime.today().strftime("%Y%m%d"),
+                save_brand=brand,
+            )
         return {
             "final_brand": brand,
             "final_product": production,
@@ -134,6 +153,14 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
             confidence_product = 0
             if log_failed:
                 logger_production.info({"type": "product", "input_brand": final_brand, "input_product": production})
+            if if_store:
+                await _save_vectors(
+                    vector=production_vector,
+                    save_type="product",
+                    save_date=datetime.today().strftime("%Y%m%d"),
+                    save_brand=brand,
+                    save_product=final_production,
+                )
 
     # ================= 返回 =================
     return {
@@ -155,6 +182,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
 if __name__ == "__main__":
     brand_code = 1064
     result = asyncio.run(name_standard_local(
-        "道和", "道和小绿瓶防脱蓬松洗发水",
-        brand_code=brand_code, log_failed=False, if_store=False))
+        "北京天天安门", "道和小绿瓶防脱蓬松洗发水",
+        brand_code=brand_code, log_failed=False, if_store=True))
     print(result)

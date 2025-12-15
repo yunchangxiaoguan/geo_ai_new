@@ -7,6 +7,7 @@ import time
 import asyncio
 from datetime import datetime, timedelta
 from qdrant_client import QdrantClient
+from qdrant_client.http import models as rest
 from config.config import QDRANT_CONFIG
 
 
@@ -22,6 +23,8 @@ formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
 file_handler.setFormatter(formatter)
 logger.addHandler(file_handler)
 
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
+
 
 # ========== 删除旧 collection 的任务 ==========
 def delete_yesterday_collection():
@@ -30,19 +33,25 @@ def delete_yesterday_collection():
     """
     try:
         # 计算前一天日期
-        yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
-        collection_name = f"geo_brand_vectors_{yesterday}"
+        del_date = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
+        delete_filter = rest.Filter(
+            must=[
+                rest.FieldCondition(
+                    key="date",
+                    match=rest.MatchValue(value=del_date)
+                )
+            ]
+        )
 
         # 连接 Qdrant
         client = QdrantClient(host=QDRANT_CONFIG.get("host"), port=QDRANT_CONFIG.get("port"))
 
-        # 检查 collection 是否存在
-        collections = [c.name for c in client.get_collections().collections]
-        if collection_name in collections:
-            client.delete_collection(collection_name)
-            logger.info(f"已删除 Qdrant collection: {collection_name}")
-        else:
-            logger.info(f"未找到要删除的 collection: {collection_name}")
+        client.delete(
+            collection_name=FAILED_DATA_VECTORS_COLLECTION,
+            points_selector=delete_filter
+        )
+        logger.info(f"已删除{del_date}的数据。")
+
 
     except Exception as e:
         logger.exception(f"删除旧向量库失败: {e}")
@@ -78,7 +87,7 @@ def start_scheduler_on_startup():
     在 FastAPI startup 事件里调用
     """
     scheduler = AsyncIOScheduler(timezone="Asia/Shanghai")
-    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=10)
+    scheduler.add_job(run_auto_standard_jobs, "cron", hour=0, minute=10, misfire_grace_time=600)
     scheduler.start()
     logger.info("定时任务调度器已启动")
     return scheduler

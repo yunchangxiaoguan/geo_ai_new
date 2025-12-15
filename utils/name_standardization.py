@@ -1,9 +1,5 @@
 import asyncio
-import json
 from datetime import datetime
-from pathlib import Path
-
-import aiofiles
 
 from utils.get_vector import get_text_embedding, compute_similarity_from_qdrant
 from utils.normalize_all import normalize_text
@@ -11,13 +7,17 @@ from utils.logger import AppLogger
 from tools.qdrant_service import AsyncDailyVectorStore
 from config.config import QDRANT_CONFIG
 
+from qdrant_client import AsyncQdrantClient
+from qdrant_client.http.models import VectorParams, Distance, PointStruct
+
+
 # 初始化品牌向量储存
-store_brand_vector = AsyncDailyVectorStore(
-    host= QDRANT_CONFIG['host'],
-    port= QDRANT_CONFIG['port'],
-    collection_name="geo_brand_vectors",
-    vector_size=768,
-)
+# store_brand_vector = AsyncDailyVectorStore(
+#     host= QDRANT_CONFIG['host'],
+#     port= QDRANT_CONFIG['port'],
+#     collection_name="geo_brand_vectors",
+#     vector_size=768,
+# )
 
 
 url = "http://10.0.32.225:10010/standardize"
@@ -32,6 +32,29 @@ logger_production = AppLogger("failed_product_record")
 #     record_with_time = {"time": timestamp, **record}
 #     async with aiofiles.open(file, "a", encoding="utf-8") as f:
 #         await f.write(json.dumps(record_with_time, ensure_ascii=False) + "\n")
+
+client = AsyncQdrantClient(
+    url=QDRANT_CONFIG["host"],
+    port=QDRANT_CONFIG["port"],
+)
+
+
+async def _save_vectors(vector: list, save_type: str, date: str, save_brand: str, save_product: str = None):
+    if save_type == "brand":
+        payload = {
+            "type": save_type,
+            "date": date,
+            "brand": save_brand,
+            "product": save_product
+        }
+    else:
+        payload = {
+            "type": save_type,
+            "date": date,
+            "brand": save_brand,
+            "product": save_product
+        }
+    return
 
 
 async def name_standard_local(brand: str, production: str = "", brand_threshold: float = 0.9,

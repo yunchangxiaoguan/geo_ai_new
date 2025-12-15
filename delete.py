@@ -7,7 +7,7 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
 
 # Doris 连接配置
-doris_config = {
+doris_default_config = {
     "host": DORIS_CONFIG["host"],
     "port": DORIS_CONFIG["port"],
     "user": DORIS_CONFIG["user"],
@@ -16,7 +16,7 @@ doris_config = {
 }
 
 # Qdrant 连接配置
-qdrant_config = {
+qdrant_default_config = {
         "host": QDRANT_CONFIG["host"],
         "port": QDRANT_CONFIG["port"]
     }
@@ -24,11 +24,11 @@ qdrant_config = {
 async def get_inactive_uuids():
     """从 Doris 查询 is_active=0 的 uuid"""
     conn = pymysql.connect(
-        host=doris_config["host"],
-        port=doris_config["port"],
-        user=doris_config["user"],
-        password=doris_config["password"],
-        database=doris_config["database"]
+        host=doris_default_config["host"],
+        port=doris_default_config["port"],
+        user=doris_default_config["user"],
+        password=doris_default_config["password"],
+        database=doris_default_config["database"]
     )
     try:
         with conn.cursor() as cursor:
@@ -50,7 +50,7 @@ async def delete_vectors_by_brand_uuids(qdrant_config, uuids):
     delete_filter = rest.Filter(
         must=[
             rest.FieldCondition(
-                key="aliases_id",
+                key="alias_id",
                 match=rest.MatchAny(any=uuids)
             )
         ]
@@ -72,7 +72,7 @@ async def delete_vectors_by_product_uuids(qdrant_config, uuids):
     delete_filter = rest.Filter(
         must=[
             rest.FieldCondition(
-                key="aliases_id",
+                key="alias_id",
                 match=rest.MatchAny(any=uuids)
             )
         ]

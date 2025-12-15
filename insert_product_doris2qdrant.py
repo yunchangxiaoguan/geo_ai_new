@@ -1,4 +1,5 @@
 import asyncio
+import os
 import pymysql
 import json
 from qdrant_client import QdrantClient
@@ -8,38 +9,32 @@ from typing import List, Union
 from utils.get_vector import get_text_embedding
 from insert_brand_doris2qdrant import save_checkpoint, load_checkpoint, generate_embedding
 
-# -----------------------------
 # 配置
-# -----------------------------
 CHECKPOINT_FILE = "last_pd_uuid_checkpoint.json"
 BATCH_SIZE = 100
 MAX_CONCURRENCY = 25  # 同时生成向量数量
 
 
-# -----------------------------
-# 工具函数
-# -----------------------------
-def save_checkpoint(last_uuid: str):
-    with open(CHECKPOINT_FILE, "w") as f:
-        json.dump({"last_uuid": last_uuid}, f)
+# # 工具函数
+# def save_checkpoint(last_uuid: str):
+#     with open(CHECKPOINT_FILE, "w") as f:
+#         json.dump({"last_uuid": last_uuid}, f)
+#
+#
+# def load_checkpoint() -> str:
+#     if os.path.exists(CHECKPOINT_FILE):
+#         with open(CHECKPOINT_FILE, "r") as f:
+#             data = json.load(f)
+#             return data.get("last_uuid")
+#     return None
+#
+#
+# async def generate_embedding(semaphore: asyncio.Semaphore, text: str):
+#     async with semaphore:
+#         return await get_text_embedding(normalize_text(text))
 
 
-def load_checkpoint() -> str:
-    if os.path.exists(CHECKPOINT_FILE):
-        with open(CHECKPOINT_FILE, "r") as f:
-            data = json.load(f)
-            return data.get("last_uuid")
-    return None
-
-
-async def generate_embedding(semaphore: asyncio.Semaphore, text: str):
-    async with semaphore:
-        return await get_text_embedding(normalize_text(text))
-
-
-# -----------------------------
 # 主逻辑
-# -----------------------------
 async def insert_vectors_from_doris(
     doris_config: dict,
     table_name: str,
@@ -104,15 +99,14 @@ async def insert_vectors_from_doris(
                     "brand_code": row['standard_brand_id'],
                 }
             )
-            loop = asyncio.get_running_loop()
-            await loop.run_in_executor(None, client.upsert, vector_collection, [point])
+            await asyncio.to_thread(client.upsert, vector_collection, [point])
             print(f"已插入 uuid={single_uuid}")
 
         cursor.close()
         conn.close()
 
     # 全量插入
-    last_uuid = load_checkpoint()
+    last_uuid = load_checkpoint(CHECKPOINT_FILE)
     while True:
         if last_uuid:
             sql = f"""
@@ -161,11 +155,10 @@ async def insert_vectors_from_doris(
             for row, vec in zip(rows, embeddings)
         ]
 
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, client.upsert, vector_collection, points)
+        await asyncio.to_thread(client.upsert, vector_collection, points)
 
         last_uuid = rows[-1]['uuid']
-        save_checkpoint(last_uuid)
+        save_checkpoint(CHECKPOINT_FILE, last_uuid)
         print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
         cursor.close()
@@ -173,9 +166,7 @@ async def insert_vectors_from_doris(
         print("全量插入完成！")
 
 
-# -----------------------------
 # 示例调用
-# -----------------------------
 if __name__ == "__main__":
     doris_config_test = {
         "host": "192.168.67.140",

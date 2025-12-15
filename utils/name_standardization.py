@@ -41,7 +41,6 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     final_brand = brand or ""
     final_production = production or ""
     standard_brand_id = ""
-    # standard_product_id = ""
     alias_brand_id, alias_product_id = "", ""
     confidence_brand, confidence_product = 0, 0
     brand_top_res, production_top_res = [], []
@@ -72,6 +71,8 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     if not brand_top_res:
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand})
+        if if_store:
+            await store_brand_vector.save_vector(brand, brand_vector)
         return {
             "final_brand": brand,
             "final_product": production,

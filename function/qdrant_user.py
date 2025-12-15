@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 import asyncio
 import pymysql
@@ -15,7 +15,7 @@ from functools import lru_cache
 def _get_cached_brand_vectors_collection():
     """缓存当天的 collection 名称"""
     today_str = datetime.date.today().strftime("%Y%m%d")
-    return f"geo_brand_vectors_{today_str}"
+    return today_str
 
 def get_brand_vectors_collection() -> str:
     """自动更新缓存，返回当天的 collection 名称"""
@@ -34,6 +34,7 @@ client = AsyncQdrantClient(
     port=QDRANT_CONFIG["port"]
 )
 
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 BRAND_DORIS_NAME = "geo_brand_aliases"
 PRODUCT_DORIS_NAME = "geo_product_aliases"
 BRAND_COLLECTION_NAME = "geo_brand_aliases"
@@ -70,13 +71,25 @@ async def qdt_search_similar_brands(brand_name: str, if_one_brand: int, brand_id
             )
         )
     else:
-        key = "key"
+        key = "brand"
         response = await client.search(
-            collection_name=get_brand_vectors_collection(), # 未入库的品牌向量
+            collection_name=FAILED_DATA_VECTORS_COLLECTION, # 未入库的品牌向量
             query_vector=vector,
             score_threshold=0.8,
             with_payload=True,
-            limit=100
+            limit=100,
+            query_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="date",
+                    match=models.MatchValue(value=datetime.today().strftime("%Y%m%d")),
+                ),
+                models.FieldCondition(
+                    key="type",
+                    match=models.MatchValue(value="brand")
+                )
+            ]
+        )
         )
     results = extract_payload_values(response, key)
     return results
@@ -258,7 +271,7 @@ def extract_payload_values(points, key: str) -> list:
 #大麦植发医院
 if __name__ == '__main__':
     import asyncio
-    brand = "哈药六厂"
+    brand = "北京天安门"
     uuid = "000ed2f0-5bd9-482b-9c5d-618f3770e77f"
     industry_code = 10
     aliases = "大麦植发医院"

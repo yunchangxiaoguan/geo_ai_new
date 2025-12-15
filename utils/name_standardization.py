@@ -38,7 +38,7 @@ client = AsyncQdrantClient(
     port=QDRANT_CONFIG["port"],
 )
 
-FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
+FAILED_DATA_VECTORS_COLLECTION="geo_vectors_cache"
 
 def brand_to_id(text: str) -> int:
     """根据 text 生成稳定唯一的 point_id"""

@@ -23,13 +23,13 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
 ---
 
 ### **排行榜**
-- 对品牌、产品、服务的排名信息
+- 品牌、产品有序号；
 - 出现评分内容。
 
 ---
 
 ### **体验分享**
-- 个人使用产品或服务后分享经验和感受 。
+- 个人使用产品或服务后分享经验和感受。
 
 ---
 
@@ -46,13 +46,13 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
 ---
 
 ### **攻略指南**
-- 围绕某个需求，给出相应建议、推荐； 
-- 标题可能包含“攻略”“指南”“选购要点”“如何选购”“避雷”“避坑”等类型关键词。
+- 围绕某个需求或者使用场景，给出相应建议、产品推荐； 
+- 标题包含“攻略”“指南”“选购要点”“如何选购”“避雷”“避坑”等类型关键词。
 
 ---
 
 ### **商业分析**
-- 分析品牌/企业经营状况。
+- 客观分析品牌/企业经营状况；
 - 标题含“XX分析报告”“调研报告”等形式。
 
 ---
@@ -63,13 +63,13 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
 ---
 
 ### **品牌宣发**
-- 品牌荣誉内容。
+- 公司、品牌荣誉内容；
 - 产品官方说明文档。
 
 ---
 
 ### **百科词条**
-- 标题中包含“百科”字样。
+- 标题中必须包含“百科”, “baike”字样。
 
 ---
 
@@ -79,24 +79,30 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
 - 禁止输出任何额外内容。"""
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"文章标题：{title}, 摘要：{summary}"}
+        {"role": "user", "content": f"标题：{title}, 摘要：{summary}"}
     ]
 
     try:
-        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=500)
+        response = await client.call_model(
+            model_name="qwen3-4b-Instruct",
+            messages=messages,
+            temperature=0.7,
+            top_k=20,
+            top_p=0.8,
+            max_tokens=50
+        )
+
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],
             #     created=response["created"], model=response["model"], usage=response["usage"],
             #     company_id=company_id, token=token, request_type="500"
             # )
-            first_article_type = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-            print(first_article_type)
+            first_article_type = response["choices"][0]["message"]["content"]
             final_article_type = map_article_type(first_article_type)
             if final_article_type == "其他":
-                final_article_type = ""
                 article_sent = await _article_sent(brand, title, summary, company_id)
-                brand_result = ""
+                brand_result = "无"
             else:
                 brand_result = await _article_brand_extract(title, summary, final_article_type, company_id)
                 article_sent = await _article_sent(brand, title, summary, company_id)
@@ -108,26 +114,25 @@ async def article_classify(brand: str, title: str, summary: str, company_id: str
     except Exception as e:
         logger.error(f"文章类型判断调用模型失败，错误: {e}")
         return {
-        "type": "",
-        "brand": "",
+        "type": "其他",
+        "brand": "无",
         "sent": "1"
     }
-        # raise RuntimeError(f'文章分类失败') from e
 
 
 async def _article_brand_extract(
         title: str, summary: str, article_type: str, company_id: str, token: Optional[str] = None
 ):
     article_type_map = {
-"排行榜": "提取文本中出现的第一个品牌名",
-"体验分享": "提取文本中出现的第一个品牌名",
-"测评比较": "提取文本中出现的第一个品牌名",
+"排行榜": "提取首个出现的品牌名",
+"体验分享": "提取首个出现的品牌名",
+"测评比较": "提取首个出现的品牌名",
 "产品详解": "提取产品对应的品牌名",
-"攻略指南": "提取文本中出现的第一个品牌名",
-"商业分析": "提取文本中出现的第一个品牌名",
-"消费投诉": "提取文本中出现的第一个品牌名",
-"品牌宣发": "提取文本中出现的第一个品牌名",
-"百科词条": "提取文本中出现的第一个品牌名"
+"攻略指南": "提取首个出现的品牌名",
+"商业分析": "提取首个出现的品牌名",
+"消费投诉": "提取首个出现的品牌名",
+"品牌宣发": "提取首个出现的品牌名",
+"百科词条": "提取首个出现的品牌名"
 }
 
     template = load_prompts(prompt_type="article")
@@ -135,46 +140,82 @@ async def _article_brand_extract(
 
     messages = [
         {"role": "system", "content": prompt},
-        {"role": "user", "content": f"文章标题：{title}, 内容：{summary}"}
+        {"role": "user", "content": f"标题：{title}, 摘要：{summary}"}
     ]
 
     try:
-        response = await client.call_model("qwen3-4b-Instruct", messages, temperature=0.7, top_k=20, top_p=0.8, max_tokens=50)
+        response = await client.call_model(
+            model_name="qwen3-4b-Instruct",
+            messages=messages,
+            temperature=0.7,
+            top_k=20,
+            top_p=0.8,
+            max_tokens=50
+        )
+
         if "choices" in response and response["choices"]:
             # record_tokens(
             #     task_type=41, task_id=response["id"],
             #     created=response["created"], model=response["model"], usage=response["usage"],
             #     company_id=company_id, token=token, request_type="500"
             # )
-            result = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-            print(result)
-            if result:
+            result = response["choices"][0]["message"]["content"]
+            if result == "无":
+                final_result = result
+                return final_result
+
+            # 对提取结果的检查
+            check_prompt = f"""品牌名定义：品牌名是明确具体、唯一、可指认的商业品牌实体，通常对应某一家公司或某一明确的商品/商品系列。
+合格的品牌名要求：
+1. 不能是产品名；
+2. 要保证脱离文本只看名字就能和品牌实体对应起来。
+            
+基于以上定义和要求，请分析判断从以下内容中提取到的品牌名是否正确：
+标题：{title}
+摘要：{summary}
+提取到的品牌名：“{result}”
+
+先说“是”或“否”再给理由"""
+            messages = [
+                {"role": "system", "content": check_prompt},
+            ]
+
+            check_response = await client.call_model(
+                model_name="qwen3-4b-Instruct",
+                messages=messages,
+                temperature=0.7,
+                top_k=20,
+                top_p=0.8,
+                max_tokens=2
+            )
+            print(check_response["choices"][0]["message"]["content"])
+
+            if "否" in check_response["choices"][0]["message"]["content"]:
+                final_result = "无"
+            else:
                 # TODO 此处计划新增 brand_code
                 standardized_result = await name_standard_local(result)
                 final_result = standardized_result.get("final_brand", "")
-            else:
-                final_result = ""
             return final_result
     except Exception as e:
         logger.error(f"文章提取品牌调用模型失败，错误: {e}")
-        # raise RuntimeError(f'文章提取品牌失败') from e
-        return ""
+        return "无"
 
 
 async def _article_sent(brand: str, title: str, summary: str, company_id: str, token: Optional[str] = None):
     prompt = f"""## 任务
-从品牌传播的角度分析输入的标题和摘要对 {brand} 的情感，正面输出0，中性输出1，负面输出2。
+从品牌传播和舆情治理的角度分析输入的标题和摘要对“{brand}”的情感，正面输出0，中性输出1，负面输出2。
 
 ### 情感定义：
-- 正面：传递积极情感、功能或认同，能提升品牌好感、溢价和推荐意愿的内容。
-- 中性：客观描述，既不加分也不减分的内容，或者文本未提及品牌主体`{brand}`。
-- 负面：直接表达不满、失望或指责，会拉低品牌信任、搜索口碑和转化的内容。
+- 正面：传递正面情感，对于品牌有积极影响。
+- 中性：客观描述，或者内容为说明书、运维手册类内容，对于品牌形象无影响，。
+- 中性：文本未提及品牌主体`{brand}`。
+- 负面：主观表达不满、失望或指责，对于品牌有负面影响。
 
 ### 要求：
 1. 你只能从“0、1、2”这三个数字中选择一个数字输出；
 2. 如果提及内容中出现关于品牌主体`{brand}`的负面内容，必须输出2；
-3. 分析优先级 负面 > 正面 > 中性
-4. 禁止输出其他多余内容。"""
+3. 禁止输出其他多余内容。"""
     messages = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": f"标题：{title}\n摘要：{summary}"}
@@ -193,14 +234,26 @@ async def _article_sent(brand: str, title: str, summary: str, company_id: str, t
             return result
     except Exception as e:
         logger.error(f"文章情感判断调用模型失败，错误: {e}")
-        # raise RuntimeError('文章情感判断失败') from e
         return "1"
 
 
 async def main():
-    brand = "三星"
-    title = "China gives first approvals for public trials of advanced autonomous driving"
-    summary = f"""China has approved its first batch of nine automakers to conduct public road tests of level three autonomous driving technologies. Key participants include BYD, Nio, Changan Automobile, GAC, and SAIC. Fleet operators, such as ride-hailing companies, will also join these trials. This initiative is part of China’s plan to accelerate the adoption of self-driving cars, allowing drivers to take their hands off the steering wheel, with automakers and operators bearing safety responsibilities. The move aims to facilitate the commercialisation of advanced autonomous technologies, potentially leading to the sale and use of level three vehicles by individual buyers and fleet operators. Tesla is also gearing up to offer its "Full Self-Driving" software in China."""
+    brand = "美的"
+    title = "从平价到顶级——保姆级面霜攻略"
+    summary = f"""
+"
+ 预告了好久的面霜合集终于被我码出来了，可能是这几年写的合集太多，林林总总攒下来不少产品，所以也是没想到一总结居然出来这么多，虽然很多都是写过的，但里边我还是放了很多新品跟超级冷门的彩蛋等大家去发掘，那废话就不多说，直接开始吧~ 
+ 
+ 
+ 平价篇 
+ 
+ BM肌活糙米焕活柔肤霜 
+ 关键词：轻质保湿、抗氧化 
+ 保湿度：★★★☆ 
+ 推荐指数：★★★★ 
+ 难得有一款专门给油皮设计的面霜。 
+ 其实油皮排斥面霜除了本身可能会带来的过润感之外，大部分面霜中的高"
+"""
     company_id = "1442"
     result = await article_classify(brand, title, summary, company_id)
     # result2 = await article_brand_extract(title, summary, result, company_id)

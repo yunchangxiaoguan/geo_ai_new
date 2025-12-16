@@ -40,7 +40,7 @@ client = AsyncQdrantClient(
 
 FAILED_DATA_VECTORS_COLLECTION="geo_vectors_cache"
 
-def brand_to_id(text: str) -> int:
+def text_to_id(text: str) -> int:
     """根据 text 生成稳定唯一的 point_id"""
     h = hashlib.md5(text.encode("utf-8")).hexdigest()
     return int(h, 16) % (2 ** 63)
@@ -48,7 +48,7 @@ def brand_to_id(text: str) -> int:
 
 async def _save_vectors(vector: list, save_type: str, save_date: str, save_brand: str, save_product: str = None):
     if save_type == "brand":
-        point_id = brand_to_id(save_brand)
+        point_id = text_to_id(save_brand)
         payload = {
             "type": save_type,
             "date": save_date,
@@ -56,7 +56,7 @@ async def _save_vectors(vector: list, save_type: str, save_date: str, save_brand
             "product": save_product
         }
     else:
-        point_id = brand_to_id(f"{save_brand}  {save_product}")
+        point_id = text_to_id(f"{save_brand}  {save_product}")
         payload = {
             "type": save_type,
             "date": save_date,
@@ -109,12 +109,10 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         if log_failed:
             logger_brand.info({"type": "brand", "input_brand": brand})
         if if_store:
-            yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
             await _save_vectors(
                 vector=brand_vector,
                 save_type="brand",
-                #save_date=datetime.today()-.strftime("%Y%m%d"),
-                save_date=yesterday,
+                save_date=datetime.today().strftime("%Y%m%d"),
                 save_brand=brand,
             )
         return {

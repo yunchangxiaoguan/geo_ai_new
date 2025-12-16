@@ -202,10 +202,10 @@ async def extract_json_array(text: str):
 
 async def main():
     cmp_brand = BrandCreator()
-    brand = "apple"
+    brand = "概念新生活"
     product = "iphone 16 pro max"
     # result = await cmp_brand.generate_all_brand_info(brand=brand, company_id="1442")
-    result =  await cmp_brand.brand_info(brand, industry="", brand_url="www.apple.com", company_id=1442)
+    result =  await get_brand_product_info(brand, company_id=1442)
     print(json.dumps(result, indent = 2, ensure_ascii=False))
 
 

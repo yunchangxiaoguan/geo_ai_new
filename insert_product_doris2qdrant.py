@@ -104,6 +104,7 @@ async def insert_vectors_from_doris(
 
         cursor.close()
         conn.close()
+        return
 
     # 全量插入
     last_uuid = load_checkpoint(CHECKPOINT_FILE)

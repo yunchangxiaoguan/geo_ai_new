@@ -8,11 +8,9 @@ from utils.name_standardization import name_standard_local
 from insert_product_doris2qdrant import insert_vectors_from_doris
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
-
-FAILED_PRODUCT_LOG = "logs/failed_product_record.log"
-FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
+FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 PRODUCT_COLLECTION = "geo_product_aliases"
 
 # Doris 连接配置
@@ -26,14 +24,31 @@ doris_config = {
 
 # Qdrant 连接配置
 qdrant_config = {
-        "host": QDRANT_CONFIG["host"],
-        "port": QDRANT_CONFIG["port"]
-    }
+    "host": QDRANT_CONFIG["host"],
+    "port": QDRANT_CONFIG["port"]
+}
 
 client = AsyncQdrantClient(
     url=QDRANT_CONFIG["host"],
     port=QDRANT_CONFIG["port"]
 )
+
+
+def _product_alias_exists(input_product: str) -> bool:
+    conn = pymysql.connect(**doris_config)
+    try:
+        with conn.cursor() as cursor:
+            sql = f"""
+                SELECT 1
+                FROM {PRODUCT_ALIASES_TABLE}
+                WHERE alias_name = %s AND brand_id = %s
+                LIMIT 1
+            """
+            cursor.execute(sql, (input_product, 0))
+            return cursor.fetchone() is not None
+    finally:
+        conn.close()
+
 
 async def auto_insert_failed_products():
     """
@@ -88,54 +103,50 @@ async def auto_insert_failed_products():
 
     print(f"准备处理 {len(unique_records)} 条归一失败的产品记录")
 
+    for (input_brand, input_product), record in unique_records.items():
+        # 跳过空品牌或空产品
+        if not input_brand or not input_product:
+            print(f"[跳过] 品牌或产品字段为空: brand='{input_brand}', product='{input_product}'")
+            continue
 
-    conn = pymysql.connect(**doris_config)
-    cursor = conn.cursor()
+        # 先检查 alias_name 是否已存在
+        if _product_alias_exists(input_product):
+            print(f"[跳过] {input_product} 已存在于 Doris，跳过归一和插入")
+            continue
 
-    try:
-        for (input_brand, input_product), record in unique_records.items():
-            # 跳过空品牌或空产品
-            if not input_brand or not input_product:
-                print(f"[跳过] 品牌或产品字段为空: brand='{input_brand}', product='{input_product}'")
-                continue
+        # 1. 调用归一接口获取标准品牌和产品
+        product_top_res = await name_standard_local(
+            brand=input_brand,
+            production=input_product,
+            production_threshold=0.7,
+            log_failed=False,
+            if_store=False,
+            brand_code=0
+        )
+        if product_top_res.get("is_standard_brand", "") == 1:
+            speculated_products = product_top_res.get("product_top_results", [])
+            final_brand = product_top_res.get("final_brand", "")
+            standard_brand_id = product_top_res.get("standard_brand_id")
+        else:
+            print(f"[跳过] 第一步品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
+            continue
 
-            # 先检查 alias_name 是否已存在
-            check_sql = f"SELECT COUNT(*) FROM {PRODUCT_ALIASES_TABLE} WHERE alias_name = %s AND brand_id = %s"
-            cursor.execute(check_sql, (input_product,0))
-            exists = cursor.fetchone()[0]
+        if not final_brand:
+            print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'，原产品='{input_product}'，结束本条产品归一。")
+            continue
+        try:
+            final_product = await production_auto_standard(final_brand, input_product, speculated_products)
+        except Exception as e:
+            print(f"[错误] 产品归一失败，原因{e}")
+            continue
+        if final_product == "null":
+            print(f"[跳过] 原品牌='{input_brand}'，原产品='{input_product}' 自动生成标准产品名失败。")
+            continue
 
-            if exists > 0:
-                print(f"[跳过] {input_product} 已存在于 Doris，跳过归一和插入")
-                continue
-
-            try:
-                # 1. 调用归一接口获取标准品牌和产品
-                product_top_res = await name_standard_local(
-                    brand=input_brand,
-                    production=input_product,
-                    production_threshold=0.7,
-                    log_failed=False,
-                    if_store=False,
-                    brand_code=0
-                )
-                if product_top_res.get("is_standard_brand", "") == 1:
-                    speculated_products = product_top_res.get("product_top_results", [])
-                    final_brand = product_top_res.get("final_brand", "")
-                    standard_brand_id = product_top_res.get("standard_brand_id")
-                else:
-                    print(f"[跳过] 第一步品牌归一失败: 原品牌='{input_brand}', 原产品='{input_product}'，结束本条产品归一。")
-                    continue
-
-                if not final_brand:
-                    print(f"[跳过] 归一后品牌为空: 原品牌='{input_brand}'，原产品='{input_product}'，结束本条产品归一。")
-                    continue
-
-                final_product = await production_auto_standard(final_brand, input_product, speculated_products)
-                if final_product == "null":
-                    print(f"[跳过] 原品牌='{input_brand}'，原产品='{input_product}' 自动生成标准产品名失败。")
-                    continue
-
-                # 2. 查询 Doris，是否已存在相同的 standard_name
+        # 2. 查询 Doris，是否已存在相同的 standard_name
+        conn = pymysql.connect(**doris_config)
+        try:
+            with conn.cursor() as cursor:
                 search_sql = f"""
                     SELECT uuid 
                     FROM {PRODUCT_STANDARD_TABLE}
@@ -145,107 +156,82 @@ async def auto_insert_failed_products():
                 cursor.execute(search_sql, (final_product, standard_brand_id))
                 row = cursor.fetchone()
 
-                # 3. 插入新数据、更新旧字段
-                if row:
-                    # 存在 → 复用已有的 standard_product_id
-                    standard_product_id = row[0]
-                    alias_product_id = str(uuid.uuid4())
-                    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                alias_product_id = str(uuid.uuid4())
 
+                # 3. 插入新数据、更新旧字段
+                conn.begin()
+
+                if row:
+                    standard_product_id = row[0]
+                    update_sql = f"""
+                        UPDATE {PRODUCT_STANDARD_TABLE}
+                        SET 
+                            is_new = 1,
+                            update_time = %s
+                        WHERE uuid = %s
+                    """
+                    cursor.execute(update_sql, (now, standard_product_id))
+
+                else:
+                    standard_product_id = str(uuid.uuid4())
                     insert_standard_sql = f"""
+                        INSERT INTO {PRODUCT_STANDARD_TABLE}
+                        (uuid, standard_brand_id, standard_name, source, creator, create_time, update_time)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    """
+                    cursor.execute(insert_standard_sql, (
+                        standard_product_id,
+                        standard_brand_id,
+                        final_product,
+                        "自动",
+                        "自动",
+                        now,
+                        now
+                    ))
+
+                insert_alias_sql = f"""
                         INSERT INTO {PRODUCT_ALIASES_TABLE}
                         (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id,
                         standard_brand_id, standard_product_id, create_time, update_time)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """
-                    cursor.execute(insert_standard_sql, (
-                        alias_product_id,  # aliases的uuid
-                        final_brand,
-                        input_product,
-                        final_product,
-                        "自动",
-                        1,
-                        0,
-                        standard_brand_id,
-                        standard_product_id,
-                        now,
-                        now
-                    ))
-                    conn.commit()
+                cursor.execute(insert_alias_sql, (
+                    alias_product_id,  # aliases的uuid
+                    final_brand,
+                    input_product,
+                    final_product,
+                    "自动",
+                    1,
+                    0,
+                    standard_brand_id,
+                    standard_product_id,
+                    now,
+                    now
+                ))
+            conn.commit()
 
-                    # 更新映射表中is_new字段的内容
-                    update_sql = f"""
-                        UPDATE {PRODUCT_STANDARD_TABLE}
-                        SET
-                            is_new = 1,
-                            update_time = NOW()
-                        WHERE uuid = %s
-                    """
-                    cursor.execute(update_sql, standard_product_id)
-                    conn.commit()
+        except Exception as e:
+            conn.rollback()
+            print(f"[失败] 处理 {input_brand} 出错: {e}")
+            continue
 
-                else:
-                    # 不存在 → 生成新的 standard_product_id
-                    standard_product_id = str(uuid.uuid4())
-                    alias_product_id = str(uuid.uuid4())
-                    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                    insert_standard_sql = f"""
-                        INSERT INTO {PRODUCT_ALIASES_TABLE}
-                        (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id,
-                        standard_brand_id, standard_product_id, create_time, update_time)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """
-                    cursor.execute(insert_standard_sql, (
-                        alias_product_id,  # aliases的uuid
-                        final_brand,
-                        input_product,
-                        final_product,
-                        "自动",
-                        1,
-                        0,
-                        standard_brand_id,
-                        standard_product_id,
-                        now,
-                        now
-                    ))
-                    conn.commit()
+        finally:
+            conn.close()
 
-                    # 插入 alias → standard 映射关系
-                    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                    insert_sql = f"""
-                        INSERT INTO {PRODUCT_STANDARD_TABLE}
-                        (uuid, standard_brand_id, standard_name, source, creator, create_time, update_time)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    """
-                    values = (
-                        standard_product_id,
-                        standard_brand_id,
-                        final_product,
-                        "自动",
-                        "自动",
-                        now,
-                        now
-                    )
-                    cursor.execute(insert_sql, values)
-                    conn.commit()
+        # 插入向量库（单条）
+        try:
+            await insert_vectors_from_doris(
+                doris_config=doris_config,
+                table_name=PRODUCT_ALIASES_TABLE,
+                vector_collection=PRODUCT_COLLECTION,
+                qdrant_config=qdrant_config,
+                uuid=alias_product_id
+            )
 
-                # 插入向量库（单条）
-                await insert_vectors_from_doris(
-                    doris_config,
-                    table_name=PRODUCT_ALIASES_TABLE,
-                    vector_collection=PRODUCT_COLLECTION,
-                    qdrant_config=qdrant_config,
-                    uuid=alias_product_id
-                )
-
-                print(f"[成功] {input_product} → {final_product} 已写入 Doris 和 Qdrant")
-
-            except Exception as e:
-                print(f"[错误] 处理 {input_brand}/{input_product} 时出错: {e}")
-
-    finally:
-        cursor.close()
-        conn.close()
+            print(f"[成功] {input_product} → {final_product}")
+        except Exception as e:
+            print(f"[错误] 向量写入失败 {input_brand}: {e}")
 
 
 if __name__ == "__main__":

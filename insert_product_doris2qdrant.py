@@ -188,7 +188,7 @@ if __name__ == "__main__":
         vector_collection="geo_product_aliases",
         qdrant_config=qdrant_config_test,
         uuid=[
-            "64676cc6-b961-46a9-b1bc-d3736b29f6cd",
+            "59bcf7a9-207a-468e-a37b-02d73a407ee3",
         ]
     ))
 

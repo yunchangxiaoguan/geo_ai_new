@@ -88,7 +88,7 @@ def add_rank_by_brand_order(results):
 
 class TextLabeler:
     """统一的答案文本打标类"""
-    MODEL_NAME = "qwen3-4b-Instruct"
+    MODEL_NAME = "doubao-1.5-pro"
 
     def __init__(self):
         self.client = ModelClient()
@@ -307,16 +307,16 @@ class TextLabeler:
 
         if not clean_brand and not clean_product:
             return "", ""
-
-        prompts = load_prompts("label")
-        prompt = render_prompt(prompts.get("check_extract"), {"brand": brand, "product": product})
-        response = await self._call_model(prompt, text, company_id, token=None)
-        content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
-
-        is_mentioned = str(content).strip() == "是"
-
-        if not is_mentioned:
-            return "", ""
+        # TODO 目前测试环境启用，生产环境计划下版本启用
+        # prompts = load_prompts("label")
+        # prompt = render_prompt(prompts.get("check_extract"), {"brand": brand, "product": product})
+        # response = await self._call_model(prompt, text, company_id, token=None)
+        # content = response["choices"][0]["message"]["content"].replace("<think>\n\n</think>\n\n", "")
+        #
+        # is_mentioned = str(content).strip() == "是"
+        #
+        # if not is_mentioned:
+        #     return "", ""
 
         # 最终返回清洗后的品牌/产品
         return clean_brand, clean_product

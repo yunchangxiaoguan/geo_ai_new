@@ -1,12 +1,12 @@
 # config.py
 # 生产环境doris配置
-# DORIS_CONFIG = {
-#     "host": "192.168.67.140",
-#     "port": 9030,
-#     "user": "bfd_bmf_test",
-#     "password": "bfd_ibg_mf@168",
-#     "database": "bfd_geo_data_v1"
-# }
+DORIS_CONFIG = {
+    "host": "192.168.67.140",
+    "port": 9030,
+    "user": "bfd_bmf_test",
+    "password": "bfd_ibg_mf@168",
+    "database": "bfd_geo_data_v1"
+}
 
 #测试环境doris配置
 # DORIS_CONFIG = {
@@ -17,23 +17,23 @@
 #     "database": "mf_data_product_test"
 # }
 
-DORIS_CONFIG = {
-    "host": "192.168.67.140",
-    "port": 9030,
-    "user": "bfd_bmf_test",
-    "password": "bfd_ibg_mf@168",
-    "database": "mf_data_product_test"
-}
-
-# 生产环境qdrant配置
-# QDRANT_CONFIG = {
-#     "host": "192.168.67.191",
-#     "port": 6333
+# DORIS_CONFIG = {
+#     "host": "192.168.67.140",
+#     "port": 9030,
+#     "user": "bfd_bmf_test",
+#     "password": "bfd_ibg_mf@168",
+#     "database": "mf_data_product_test"
 # }
 
-# 测试环境qdrant配置
+# 生产环境qdrant配置
 QDRANT_CONFIG = {
-    "host": "192.168.67.131",
+    "host": "192.168.67.191",
     "port": 6333
-
 }
+
+# 测试环境qdrant配置
+# QDRANT_CONFIG = {
+#     "host": "192.168.67.131",
+#     "port": 6333
+#
+# }

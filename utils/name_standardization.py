@@ -190,6 +190,6 @@ async def main(brand, production):
     print(result)
 
 if __name__ == "__main__":
-    brand= "传音"
-    production = "Tecno Spark Slim"
+    brand= "欧姆龙"
+    production = "传感与控制核心技术产品"
     asyncio.run(main(brand, production))

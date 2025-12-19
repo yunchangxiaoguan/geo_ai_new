@@ -130,6 +130,7 @@ async def auto_insert_failed_brands():
         conn = pymysql.connect(**doris_config)
         try:
             with conn.cursor() as cursor:
+                print("1.搜索存在")
                 search_sql = f"""
                     SELECT uuid 
                     FROM {BRAND_STANDARD_TABLE}
@@ -144,6 +145,7 @@ async def auto_insert_failed_brands():
 
                 # ---------- 4. 写 Doris（一个事务） ----------
                 if row:
+                    print("2.存在")
                     standard_brand_id = row[0]
                     update_sql = f"""
                         UPDATE {BRAND_STANDARD_TABLE}
@@ -154,6 +156,7 @@ async def auto_insert_failed_brands():
                     """
                     cursor.execute(update_sql, (now, standard_brand_id,))
                 else:
+                    print("2.不存在")
                     standard_brand_id = str(uuid.uuid4())
                     insert_standard_sql = f"""
                         INSERT INTO {BRAND_STANDARD_TABLE}
@@ -175,6 +178,7 @@ async def auto_insert_failed_brands():
                      brand_id, standard_brand_id, create_time, update_time)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """
+                print("3.插入")
                 cursor.execute(insert_alias_sql, (
                     alias_uuid,
                     input_brand,

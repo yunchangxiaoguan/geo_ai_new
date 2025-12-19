@@ -10,8 +10,8 @@ from typing import List, Union
 
 # 配置
 CHECKPOINT_FILE = "last_bd_uuid_checkpoint.json"
-BATCH_SIZE = 100
-MAX_CONCURRENCY = 25  # 同时生成向量数量
+BATCH_SIZE = 5000
+MAX_CONCURRENCY = 1000  # 同时生成向量数量
 
 
 # 工具函数
@@ -110,7 +110,7 @@ async def insert_vectors_from_doris(
                 sql = f"""
                     SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
                     FROM {table_name}
-                    WHERE uuid > %s AND is_active = 1
+                    WHERE uuid > %s AND is_active = 1 AND is_deleted = 0
                     ORDER BY uuid
                     LIMIT %s
                 """
@@ -119,7 +119,7 @@ async def insert_vectors_from_doris(
                 sql = f"""
                     SELECT uuid, alias_name, standard_name, brand_id, standard_brand_id
                     FROM {table_name}
-                    WHERE is_active = 1
+                    WHERE is_active = 1 AND is_deleted = 0
                     ORDER BY uuid
                     LIMIT %s
                 """

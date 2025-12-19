@@ -124,9 +124,13 @@ async def auto_standard_dify(brand, speculated_brands,):
         "response_mode": "blocking",
         "user": "1442"
     }
-    response = requests.post(url, headers=headers, json=data)
-    result = response.json()
-    return result['data']['outputs']['standard_brand']
+    try:
+        response = requests.post(url, headers=headers, json=data)
+        result = response.json()
+        return result['data']['outputs']['standard_brand']
+    except Exception as e:
+        print(e)
+        return "null"
 
 async def main():
     ori_brand = "雍禾植发"

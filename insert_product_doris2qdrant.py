@@ -11,8 +11,8 @@ from insert_brand_doris2qdrant import save_checkpoint, load_checkpoint, generate
 
 # 配置
 CHECKPOINT_FILE = "last_pd_uuid_checkpoint.json"
-BATCH_SIZE = 100
-MAX_CONCURRENCY = 25  # 同时生成向量数量
+BATCH_SIZE = 2000
+MAX_CONCURRENCY = 200  # 同时生成向量数量
 
 
 # # 工具函数
@@ -113,7 +113,7 @@ async def insert_vectors_from_doris(
             sql = f"""
                 SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
-                WHERE is_active = 1 AND uuid > %s
+                WHERE is_active = 1 AND uuid > %s AND is_deleted = 0
                 ORDER BY uuid
                 LIMIT %s
             """
@@ -122,7 +122,7 @@ async def insert_vectors_from_doris(
             sql = f"""
                 SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
-                WHERE is_active = 1
+                WHERE is_active = 1 AND is_deleted = 0
                 ORDER BY uuid
                 LIMIT %s
             """
@@ -162,9 +162,9 @@ async def insert_vectors_from_doris(
         save_checkpoint(CHECKPOINT_FILE, last_uuid)
         print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
-        cursor.close()
-        conn.close()
-        print("全量插入完成！")
+    cursor.close()
+    conn.close()
+    print("全量插入完成！")
 
 
 # 示例调用

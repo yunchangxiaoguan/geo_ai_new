@@ -41,7 +41,7 @@ def _product_alias_exists(input_product: str) -> bool:
             sql = f"""
                 SELECT 1
                 FROM {PRODUCT_ALIASES_TABLE}
-                WHERE alias_name = %s AND brand_id = %s
+                WHERE alias_name = %s AND brand_id = %s AND is_deleted = 0 AND is_active = 1
                 LIMIT 1
             """
             cursor.execute(sql, (input_product, 0))
@@ -136,6 +136,12 @@ async def auto_insert_failed_products():
             continue
         try:
             final_product = await production_auto_standard(final_brand, input_product, speculated_products)
+            if final_product == "null":
+                print(f"[跳过] {input_product} 自动归一失败，输入非品牌")
+                continue
+            if '\n' in final_product or '、' in final_brand:
+                print(f"[跳过] {input_product} 自动归一失败，含有顿号换行，疑似输出多个品牌")
+                continue
         except Exception as e:
             print(f"[错误] 产品归一失败，原因{e}")
             continue

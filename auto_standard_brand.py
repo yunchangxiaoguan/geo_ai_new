@@ -42,7 +42,7 @@ def _brand_alias_exists(input_brand: str) -> bool:
             sql = f"""
                 SELECT 1
                 FROM {BRAND_ALIASES_TABLE}
-                WHERE alias_name = %s AND brand_id = %s
+                WHERE alias_name = %s AND brand_id = %s AND is_deleted = 0 AND is_active = 1
                 LIMIT 1
             """
             cursor.execute(sql, (input_brand, 0))
@@ -120,7 +120,10 @@ async def auto_insert_failed_brands():
         final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
         if final_brand == "null":
-            print(f"[跳过] {input_brand} 自动归一失败")
+            print(f"[跳过] {input_brand} 自动归一失败，输入非品牌")
+            continue
+        if '\n' in final_brand or '、' in final_brand:
+            print(f"[跳过] {input_brand} 自动归一失败，含有顿号换行，疑似输出多个品牌")
             continue
 
         # ---------- 3. 查 standard_brand ----------

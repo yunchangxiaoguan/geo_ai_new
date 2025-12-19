@@ -92,28 +92,36 @@ class TextLabeler:
         label_type: str,
         question: str,
         text: str,
+        if_store: bool,
         company_id: int | str,
         brand_id: int,
-        mode: str = "normal",
-        if_store: bool | None = True,
+        mode: str,
+
     ):
         """
         主入口，根据 mode 调用对应打标流程。
         mode ∈ {"normal", "brand_only", "model_first", "compare"}
         """
         if mode == "normal":
-            return await self._label_normal(brand, product, label_type, question, text, if_store, company_id, brand_id)
+            return await self._label_normal(
+                brand=brand, product=product, question=question, text=text,
+                label_type=label_type, if_store=if_store, company_id=company_id, brand_id=brand_id)
         elif mode == "brand_only":
-            return await self._label_brand_only(brand, question, text, company_id, brand_id)
+            return await self._label_brand_only(
+                brand=brand, question=question, text=text, company_id=company_id, brand_id=brand_id)
         elif mode == "compare":
-            return await self._label_compare(brand, product, question, text, if_store, company_id, brand_id)
+            return await self._label_compare(
+                brand=brand, product=product, question=question, text=text,
+                if_store=if_store, company_id=company_id, brand_id=brand_id)
         else:
             raise ValueError(f"未知打标模式: {mode}")
 
     # 常规提取
     async def _label_normal(
-        self, brand, product, label_type, question, text, company_id, brand_id, if_store: bool
+            self, brand: str, product: str, label_type: Any, question: str, text: str,
+            company_id: int | str, brand_id: int | str, if_store: bool
     ) -> dict[str, Any] | list[dict[str, Any]]:
+
         cleaned_text = self._clean_text(text)
         input_text = f"问题：{question}\n回答：{cleaned_text}"
 
@@ -126,14 +134,19 @@ class TextLabeler:
 
         response = await self._call_model(prompt, input_text, company_id)
         parsed = extract_json_array(response["choices"][0]["message"]["content"])
-        # cleaned_result = [item for item in parsed if item.get("content")]
         merged = merge_results(parsed)
+
         if not merged:
             logger.info(f"未提取出有效结果，输入内容为：brand={brand}, product={product}, text={text}")
             return self._normal_empty_result()
+
         result_with_rank = add_rank_by_brand_order(merged)
         filled = fill_brand_base_model(result_with_rank, brand_id)
-        results = await self._process_items(filled, brand_id, company_id, brand, product, cleaned_text, if_store)
+        results = await self._process_items(
+            items=filled, brand=brand, product=product, text=cleaned_text,
+            brand_id=brand_id, company_id=company_id, if_store=if_store
+        )
+
         return results or self._normal_empty_result()
 
     # 模式：只提取品牌
@@ -350,10 +363,12 @@ class TextLabeler:
             logger.error(f"模型调用失败：{e}")
             raise RuntimeError(f"调用模型失败: {e}")
 
-    async def _process_items(self, items, brand_id, company_id, brand, product, text, if_store):
+    async def _process_items(
+            self, items: list, brand_id: int, company_id: int, brand: str, product: str, text: str, if_store: bool
+    ):
         """并发处理每个结果项：品牌标准化 + 标签提取 + 情感分类"""
 
-        async def process_single(item):
+        async def process_single(item: dict[str, Any]):
             brand_raw = item.get("brand", "")
             model_raw = item.get("model", "")
             reason = item.get("reason", "")
@@ -374,10 +389,13 @@ class TextLabeler:
                 if_store=if_store,
             )
 
-            tags_result = await self._extract_tags(standard["final_brand"], standard["final_product"], reason,
-                                                   company_id)
-            sent_result = await self._extract_reason_sentiment(standard["final_brand"], standard["final_product"],
-                                                               reason, company_id)
+            tags_result = await self._extract_tags(
+                standard["final_brand"], standard["final_product"], reason, company_id
+            )
+
+            sent_result = await self._extract_reason_sentiment(
+                standard["final_brand"], standard["final_product"], reason, company_id
+            )
 
             item.update({
                 "original_brand": orig_brand,
@@ -399,7 +417,7 @@ class TextLabeler:
         results = add_rank_by_brand_order(results) # 最后再次排序，防止中间有清洗时导致排序断裂
         if not results:
             return self._normal_empty_result()
-        logger.info(f"打标完成 input: brand={brand}, product={product}, text={repr(text)}\noutput={results}")
+        logger.info(f"打标完成 input: brand={brand}, product={product}, text={repr(text[:50])}\noutput={results}")
         return results
 
 

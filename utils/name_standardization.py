@@ -71,9 +71,10 @@ async def _save_vectors(vector: list, save_type: str, save_date: str, save_brand
     return
 
 
-async def name_standard_local(brand: str, production: str = "", brand_threshold: float = 0.9,
-                              production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
-                              limit: int = 3, brand_code: int = 0, ):
+async def name_standard_local(
+        brand: str, production: str = "", brand_threshold: float = 0.9,
+        production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
+        limit: int = 3, brand_code: int = 0, ):
     # 初始化
     final_brand = brand or ""
     final_production = production or ""

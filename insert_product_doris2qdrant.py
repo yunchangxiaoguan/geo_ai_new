@@ -113,7 +113,7 @@ async def insert_vectors_from_doris(
             sql = f"""
                 SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
-                WHERE is_active = 1 AND uuid > %s
+                WHERE uuid > %s AND is_active = 1 AND is_deleted = 0
                 ORDER BY uuid
                 LIMIT %s
             """
@@ -122,7 +122,7 @@ async def insert_vectors_from_doris(
             sql = f"""
                 SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
                 FROM {table_name}
-                WHERE is_active = 1
+                WHERE AND is_active = 1 AND is_deleted = 0
                 ORDER BY uuid
                 LIMIT %s
             """

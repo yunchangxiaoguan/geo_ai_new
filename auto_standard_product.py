@@ -153,6 +153,7 @@ async def auto_insert_failed_products():
         conn = pymysql.connect(**doris_config)
         try:
             with conn.cursor() as cursor:
+                print("1.搜索存在")
                 search_sql = f"""
                     SELECT uuid 
                     FROM {PRODUCT_STANDARD_TABLE}
@@ -169,6 +170,7 @@ async def auto_insert_failed_products():
                 conn.begin()
 
                 if row:
+                    print("2.存在")
                     standard_product_id = row[0]
                     update_sql = f"""
                         UPDATE {PRODUCT_STANDARD_TABLE}
@@ -180,6 +182,7 @@ async def auto_insert_failed_products():
                     cursor.execute(update_sql, (now, standard_product_id))
 
                 else:
+                    print("2.不存在")
                     standard_product_id = str(uuid.uuid4())
                     insert_standard_sql = f"""
                         INSERT INTO {PRODUCT_STANDARD_TABLE}
@@ -195,7 +198,7 @@ async def auto_insert_failed_products():
                         now,
                         now
                     ))
-
+                print("3.插入")
                 insert_alias_sql = f"""
                         INSERT INTO {PRODUCT_ALIASES_TABLE}
                         (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id,

@@ -106,61 +106,62 @@ async def insert_vectors_from_doris(
         conn.close()
         return
 
-    # 全量插入
-    last_uuid = load_checkpoint(CHECKPOINT_FILE)
-    while True:
-        if last_uuid:
-            sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
-                FROM {table_name}
-                WHERE uuid > %s AND is_active = 1 AND is_deleted = 0
-                ORDER BY uuid
-                LIMIT %s
-            """
-            params = (last_uuid, batch_size)
-        else:
-            sql = f"""
-                SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
-                FROM {table_name}
-                WHERE AND is_active = 1 AND is_deleted = 0
-                ORDER BY uuid
-                LIMIT %s
-            """
-            params = (batch_size,)
+    else:
+        # 全量插入
+        last_uuid = load_checkpoint(CHECKPOINT_FILE)
+        while True:
+            if last_uuid:
+                sql = f"""
+                    SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
+                    FROM {table_name}
+                    WHERE uuid > %s AND is_active = 1 AND is_deleted = 0
+                    ORDER BY uuid
+                    LIMIT %s
+                """
+                params = (last_uuid, batch_size)
+            else:
+                sql = f"""
+                    SELECT uuid, brand_name, alias_name, standard_name, standard_brand_id
+                    FROM {table_name}
+                    WHERE is_active = 1 AND is_deleted = 0
+                    ORDER BY uuid
+                    LIMIT %s
+                """
+                params = (batch_size,)
 
-        cursor.execute(sql, params)
-        rows = cursor.fetchall()
-        if not rows:
-            break
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+            if not rows:
+                break
 
-        embeddings: List[List[float]] = await asyncio.gather(*[
-            generate_embedding(
-                semaphore,
-                f"{normalize_text(row.get('brand_name') or '')} {normalize_text(row.get('alias_name') or '')}".strip()
-            )
-            for row in rows
-        ])
+            embeddings: List[List[float]] = await asyncio.gather(*[
+                generate_embedding(
+                    semaphore,
+                    f"{normalize_text(row.get('brand_name') or '')} {normalize_text(row.get('alias_name') or '')}".strip()
+                )
+                for row in rows
+            ])
 
-        points = [
-            PointStruct(
-                id=row['uuid'],
-                vector=vec,
-                payload={
-                    "brand_name": row['brand_name'],
-                    "alias_id": row['uuid'],
-                    "alias": row['alias_name'],
-                    "standard_name": row['standard_name'],
-                    "brand_code": row['standard_brand_id'],
-                }
-            )
-            for row, vec in zip(rows, embeddings)
-        ]
+            points = [
+                PointStruct(
+                    id=row['uuid'],
+                    vector=vec,
+                    payload={
+                        "brand_name": row['brand_name'],
+                        "alias_id": row['uuid'],
+                        "alias": row['alias_name'],
+                        "standard_name": row['standard_name'],
+                        "brand_code": row['standard_brand_id'],
+                    }
+                )
+                for row, vec in zip(rows, embeddings)
+            ]
 
-        await asyncio.to_thread(client.upsert, vector_collection, points)
+            await asyncio.to_thread(client.upsert, vector_collection, points)
 
-        last_uuid = rows[-1]['uuid']
-        save_checkpoint(CHECKPOINT_FILE, last_uuid)
-        print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
+            last_uuid = rows[-1]['uuid']
+            save_checkpoint(CHECKPOINT_FILE, last_uuid)
+            print(f"已插入 {len(points)} 条数据，最后 uuid={last_uuid}")
 
         cursor.close()
         conn.close()

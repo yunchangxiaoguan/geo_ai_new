@@ -129,7 +129,7 @@ if __name__ == "__main__":
         "port": 6333,
     }
 
-    table_name = "geo_product_aliases"
-    collection_name = "geo_product_aliases"
+    table_name = "geo_brand_aliases"
+    collection_name = "geo_brand_aliases_master"
 
     main(doris_config_test, table_name, qdrant_config_test, collection_name)

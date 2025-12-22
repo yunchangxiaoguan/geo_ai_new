@@ -38,6 +38,8 @@ client = AsyncQdrantClient(
     port=QDRANT_CONFIG["port"],
 )
 
+BRAND_ALIASES_COLLECTION = QDRANT_CONFIG["brand_collection"]
+PRODUCT_ALIASES_COLLECTION = QDRANT_CONFIG["product_collection"]
 FAILED_DATA_VECTORS_COLLECTION="geo_vectors_cache"
 
 def text_to_id(text: str) -> int:
@@ -101,7 +103,7 @@ async def name_standard_local(
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(
         vector=brand_vector,
-        collection="geo_brand_aliases_master",
+        collection=BRAND_ALIASES_COLLECTION,
         top_k=limit,
         threshold=0.9,
         brand_code=brand_code)
@@ -140,7 +142,7 @@ async def name_standard_local(
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             vector=production_vector,
-            collection="geo_product_aliases_master",
+            collection=PRODUCT_ALIASES_COLLECTION,
             top_k=limit,
             threshold=0.87,
             brand_code=standard_brand_id

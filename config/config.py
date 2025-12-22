@@ -28,12 +28,11 @@ DORIS_CONFIG = {
 # 生产环境qdrant配置
 # QDRANT_CONFIG = {
 #     "host": "192.168.67.191",
-#     "port": 6333
+#     "port": 6333,
 # }
 
 # 测试环境qdrant配置
 QDRANT_CONFIG = {
     "host": "192.168.67.131",
     "port": 6333
-
 }

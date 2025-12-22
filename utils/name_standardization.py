@@ -101,7 +101,7 @@ async def name_standard_local(
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(
         vector=brand_vector,
-        collection="geo_brand_aliases",
+        collection="geo_brand_aliases_master",
         top_k=limit,
         threshold=0.9,
         brand_code=brand_code)
@@ -140,7 +140,7 @@ async def name_standard_local(
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             vector=production_vector,
-            collection="geo_product_aliases",
+            collection="geo_product_aliases_master",
             top_k=limit,
             threshold=0.87,
             brand_code=standard_brand_id

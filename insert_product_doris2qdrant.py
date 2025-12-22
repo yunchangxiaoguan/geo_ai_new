@@ -187,7 +187,7 @@ if __name__ == "__main__":
     asyncio.run(insert_vectors_from_doris(
         doris_config_test,
         table_name="geo_product_aliases",
-        vector_collection="geo_product_aliases",
+        vector_collection="geo_product_aliases_master",
         qdrant_config=qdrant_config_test,
         uuid=[
             "59bcf7a9-207a-468e-a37b-02d73a407ee3",

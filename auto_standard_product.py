@@ -11,7 +11,7 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
 FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
-PRODUCT_COLLECTION = "geo_product_aliases"
+PRODUCT_COLLECTION = "geo_product_aliases_master"
 
 # Doris 连接配置
 doris_config = {

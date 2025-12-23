@@ -2,7 +2,6 @@ import logging
 from logging.handlers import TimedRotatingFileHandler
 import os
 import threading
-import time
 from datetime import datetime, timedelta
 import time
 

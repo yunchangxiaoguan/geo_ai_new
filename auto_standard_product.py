@@ -28,11 +28,6 @@ qdrant_config = {
     "port": QDRANT_CONFIG["port"]
 }
 
-client = AsyncQdrantClient(
-    url=QDRANT_CONFIG["host"],
-    port=QDRANT_CONFIG["port"]
-)
-
 
 def _product_alias_exists(input_product: str) -> bool:
     conn = pymysql.connect(**doris_config)
@@ -56,6 +51,10 @@ async def auto_insert_failed_products():
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
+    client = AsyncQdrantClient(
+        url=QDRANT_CONFIG["host"],
+        port=QDRANT_CONFIG["port"]
+    )
     points, _ = await client.scroll(
         collection_name=FAILED_DATA_VECTORS_COLLECTION,
         with_payload=["brand", "product"],

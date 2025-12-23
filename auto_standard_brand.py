@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from function.auto_standard import auto_standard_dify
 from qdrant_client import AsyncQdrantClient, models
 from insert_brand_doris2qdrant import insert_vectors_from_doris
+from utils.logger import AppLogger
 from utils.name_standardization import name_standard_local
 from config.config import DORIS_CONFIG, QDRANT_CONFIG
 
@@ -27,11 +28,6 @@ qdrant_config = {
     "host": QDRANT_CONFIG["host"],
     "port": QDRANT_CONFIG["port"]
 }
-
-client = AsyncQdrantClient(
-    url=QDRANT_CONFIG["host"],
-    port=QDRANT_CONFIG["port"]
-)
 
 
 # tools
@@ -57,6 +53,10 @@ async def auto_insert_failed_brands():
     """
     yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y%m%d")
 
+    client = AsyncQdrantClient(
+        url=QDRANT_CONFIG["host"],
+        port=QDRANT_CONFIG["port"]
+    )
     points, _ = await client.scroll(
         collection_name=FAILED_DATA_VECTORS_COLLECTION,
         with_payload=["brand"],

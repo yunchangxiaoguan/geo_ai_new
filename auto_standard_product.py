@@ -11,7 +11,7 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 PRODUCT_ALIASES_TABLE = "geo_product_aliases"
 PRODUCT_STANDARD_TABLE = "geo_standard_product"
 FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
-PRODUCT_COLLECTION = "geo_product_aliases"
+PRODUCT_COLLECTION = QDRANT_CONFIG["product_collection"]
 
 # Doris 连接配置
 doris_config = {
@@ -41,7 +41,7 @@ def _product_alias_exists(input_product: str) -> bool:
             sql = f"""
                 SELECT 1
                 FROM {PRODUCT_ALIASES_TABLE}
-                WHERE alias_name = %s AND brand_id = %s
+                WHERE alias_name = %s AND brand_id = %s AND is_deleted = 0 AND is_active = 1
                 LIMIT 1
             """
             cursor.execute(sql, (input_product, 0))
@@ -136,6 +136,12 @@ async def auto_insert_failed_products():
             continue
         try:
             final_product = await production_auto_standard(final_brand, input_product, speculated_products)
+            if final_product == "null":
+                print(f"[跳过] {input_product} 自动归一失败，输入非品牌")
+                continue
+            if '\n' in final_product or '、' in final_brand:
+                print(f"[跳过] {input_product} 自动归一失败，含有顿号换行，疑似输出多个品牌")
+                continue
         except Exception as e:
             print(f"[错误] 产品归一失败，原因{e}")
             continue
@@ -147,6 +153,7 @@ async def auto_insert_failed_products():
         conn = pymysql.connect(**doris_config)
         try:
             with conn.cursor() as cursor:
+                print("1.搜索存在")
                 search_sql = f"""
                     SELECT uuid 
                     FROM {PRODUCT_STANDARD_TABLE}
@@ -163,6 +170,7 @@ async def auto_insert_failed_products():
                 conn.begin()
 
                 if row:
+                    print("2.存在")
                     standard_product_id = row[0]
                     update_sql = f"""
                         UPDATE {PRODUCT_STANDARD_TABLE}
@@ -174,6 +182,7 @@ async def auto_insert_failed_products():
                     cursor.execute(update_sql, (now, standard_product_id))
 
                 else:
+                    print("2.不存在")
                     standard_product_id = str(uuid.uuid4())
                     insert_standard_sql = f"""
                         INSERT INTO {PRODUCT_STANDARD_TABLE}
@@ -189,7 +198,7 @@ async def auto_insert_failed_products():
                         now,
                         now
                     ))
-
+                print("3.插入")
                 insert_alias_sql = f"""
                         INSERT INTO {PRODUCT_ALIASES_TABLE}
                         (uuid, brand_name, alias_name, standard_name, source, is_active, brand_id,

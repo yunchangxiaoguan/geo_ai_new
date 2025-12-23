@@ -42,8 +42,9 @@ class LabelRequest(BaseModel):
     label_type: str = "default"
     question: str = ""
     text: str
-    companyId: str | str
-    brand_id: str | int | None
+    companyId: str | int
+    brand_id: str | int
+    if_store: bool | None = True
 
 class BrandRequest(BaseModel):
     brand: str
@@ -121,10 +122,9 @@ logger = logging.getLogger(__name__)
 async def label_text(req: LabelRequest, token: Optional[str] = None) -> Any:
     try:
         result = await labeler.text_label(
-            brand=req.brand, product=req.product, label_type=req.label_type,
-            question=req.question, text=req.text,
-            company_id=req.companyId, brand_id=req.brand_id, mode=req.mode,
-            token=token
+            mode=req.mode, label_type=req.label_type, if_store=req.if_store,
+            brand=req.brand, product=req.product, question=req.question, text=req.text,
+            company_id=req.companyId, brand_id=req.brand_id,
         )
 
         return {"code": 0, "data": result}
@@ -223,6 +223,7 @@ async def create_article(req: ArticleCreateRequest, token: Optional[str] = None)
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
+# 加入心跳检测机制的流式接口
 # @app.post("/create_article")
 # async def create_article(req: ArticleCreateRequest, token: Optional[str] = None):
 #

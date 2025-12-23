@@ -87,7 +87,7 @@ async def production_auto_standard(original_brand,original_production, speculate
         response = await client.call_model("doubao-online", messages, temperature=0.8, max_tokens=20)
         if response["choices"][0]["message"]["content"] == "null":
             logger.warning(f"品牌：`{original_brand}`, 产品`{original_production}` 自动归一失败，")
-            return None
+            return "null"
         result = json.loads(response["choices"][0]["message"]["content"])["stand_name"]
         return result
     except Exception as e:

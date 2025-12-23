@@ -11,7 +11,7 @@ from config.config import DORIS_CONFIG, QDRANT_CONFIG
 BRAND_ALIASES_TABLE = "geo_brand_aliases"
 BRAND_STANDARD_TABLE = "geo_standard_brand"
 FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
-BRAND_COLLECTION = "geo_brand_aliases"
+BRAND_COLLECTION = QDRANT_CONFIG["brand_collection"]
 
 # Doris 连接配置
 doris_config = {
@@ -42,7 +42,7 @@ def _brand_alias_exists(input_brand: str) -> bool:
             sql = f"""
                 SELECT 1
                 FROM {BRAND_ALIASES_TABLE}
-                WHERE alias_name = %s AND brand_id = %s
+                WHERE alias_name = %s AND brand_id = %s AND is_deleted = 0 AND is_active = 1
                 LIMIT 1
             """
             cursor.execute(sql, (input_brand, 0))
@@ -120,13 +120,17 @@ async def auto_insert_failed_brands():
         final_brand = await auto_standard_dify(input_brand, speculated_brands)
 
         if final_brand == "null":
-            print(f"[跳过] {input_brand} 自动归一失败")
+            print(f"[跳过] {input_brand} 自动归一失败，输入非品牌")
+            continue
+        if '\n' in final_brand or '、' in final_brand:
+            print(f"[跳过] {input_brand} 自动归一失败，含有顿号换行，疑似输出多个品牌")
             continue
 
         # ---------- 3. 查 standard_brand ----------
         conn = pymysql.connect(**doris_config)
         try:
             with conn.cursor() as cursor:
+                print("1.搜索存在")
                 search_sql = f"""
                     SELECT uuid 
                     FROM {BRAND_STANDARD_TABLE}
@@ -141,6 +145,7 @@ async def auto_insert_failed_brands():
 
                 # ---------- 4. 写 Doris（一个事务） ----------
                 if row:
+                    print("2.存在")
                     standard_brand_id = row[0]
                     update_sql = f"""
                         UPDATE {BRAND_STANDARD_TABLE}
@@ -151,6 +156,7 @@ async def auto_insert_failed_brands():
                     """
                     cursor.execute(update_sql, (now, standard_brand_id,))
                 else:
+                    print("2.不存在")
                     standard_brand_id = str(uuid.uuid4())
                     insert_standard_sql = f"""
                         INSERT INTO {BRAND_STANDARD_TABLE}
@@ -172,6 +178,7 @@ async def auto_insert_failed_brands():
                      brand_id, standard_brand_id, create_time, update_time)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """
+                print("3.插入")
                 cursor.execute(insert_alias_sql, (
                     alias_uuid,
                     input_brand,

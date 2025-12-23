@@ -38,6 +38,8 @@ client = AsyncQdrantClient(
     port=QDRANT_CONFIG["port"],
 )
 
+BRAND_ALIASES_COLLECTION = QDRANT_CONFIG["brand_collection"]
+PRODUCT_ALIASES_COLLECTION = QDRANT_CONFIG["product_collection"]
 FAILED_DATA_VECTORS_COLLECTION="geo_vectors_cache"
 
 def text_to_id(text: str) -> int:
@@ -71,9 +73,10 @@ async def _save_vectors(vector: list, save_type: str, save_date: str, save_brand
     return
 
 
-async def name_standard_local(brand: str, production: str = "", brand_threshold: float = 0.9,
-                              production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
-                              limit: int = 3, brand_code: int = 0, ):
+async def name_standard_local(
+        brand: str, production: str = "", brand_threshold: float = 0.9,
+        production_threshold: float = 0.87, log_failed: bool = True, if_store: bool = False,
+        limit: int = 3, brand_code: int = 0, ):
     # 初始化
     final_brand = brand or ""
     final_production = production or ""
@@ -100,7 +103,7 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
     brand_vector = await get_text_embedding(normalize_text(brand))
     brand_top_res = await compute_similarity_from_qdrant(
         vector=brand_vector,
-        collection="geo_brand_aliases",
+        collection=BRAND_ALIASES_COLLECTION,
         top_k=limit,
         threshold=0.9,
         brand_code=brand_code)
@@ -139,7 +142,7 @@ async def name_standard_local(brand: str, production: str = "", brand_threshold:
         production_vector = await get_text_embedding(production_norm)
         production_top_res = await compute_similarity_from_qdrant(
             vector=production_vector,
-            collection="geo_product_aliases",
+            collection=PRODUCT_ALIASES_COLLECTION,
             top_k=limit,
             threshold=0.87,
             brand_code=standard_brand_id

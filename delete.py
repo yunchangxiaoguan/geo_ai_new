@@ -44,7 +44,7 @@ async def get_inactive_uuids():
 async def delete_vectors_by_brand_uuids(qdrant_config, uuids):
     """批量删除 Qdrant 中 payload.brand_id 在 uuids 内的向量"""
     client = QdrantClient(host=qdrant_config["host"], port=qdrant_config["port"])
-    collection = "geo_brand_aliases"
+    collection = "geo_brand_aliases_master"
 
     # 构造 Filter
     delete_filter = rest.Filter(

@@ -37,8 +37,8 @@ client = AsyncQdrantClient(
 FAILED_DATA_VECTORS_COLLECTION = "geo_vectors_cache"
 BRAND_DORIS_NAME = "geo_brand_aliases"
 PRODUCT_DORIS_NAME = "geo_product_aliases"
-BRAND_COLLECTION_NAME = "geo_brand_aliases"
-PRODUCT_COLLECTION_NAME = "geo_product_aliases"
+BRAND_COLLECTION_NAME = QDRANT_CONFIG["brand_collection"]
+PRODUCT_COLLECTION_NAME = QDRANT_CONFIG["product_collection"]
 
 
 # 工具函数

@@ -355,7 +355,6 @@ class TextLabeler:
                 model=response["model"],
                 usage=response["usage"],
                 company_id=company_id,
-                token=token,
                 request_type="220",
             )
             return response

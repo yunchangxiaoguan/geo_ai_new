@@ -9,7 +9,7 @@ from jinja2 import Template
 from utils.logger import AppLogger
 from config.client import ModelClient
 from utils.name_standardization import name_standard_local
-from utils.normalize_all import fill_brand_base_model, map_dimensions
+from utils.normalize_all import fill_brand_base_model, map_dimensions, map_dimension_content
 from utils.prompt_loader import load_prompts, render_prompt
 from utils.token_recorder import record_tokens
 from function.text_sentiment import reason_2_tags, reason_sent
@@ -162,7 +162,7 @@ class TextLabeler:
         results = await self._process_items(merged, brand_id, company_id, brand, product="", text=cleaned_text)
         return results or self._normal_empty_result()
 
-    # 模式：产品对比类提取
+    # 模式：品牌对比类提取
     async def _label_compare(
             self, brand: str, product: str, question: str, text: str, company_id: int, brand_id: int, if_store: bool
     ):
@@ -179,6 +179,7 @@ class TextLabeler:
         input_text = f"问题：{question}\n回答：{cleaned_text}"
         response = await self._call_model(prompt_extract_brands, input_text, company_id)
         brands_result = extract_json_array(response["choices"][0]["message"]["content"])
+        print(brands_result)
 
         # 拿到主品牌（第一个元素）
         standard = await name_standard_local(
@@ -201,6 +202,7 @@ class TextLabeler:
         prompt_extract_dimensions = self._build_prompt("compare-extract_dimensions")
         response = await self._call_model(prompt_extract_dimensions, cleaned_text, company_id)
         dimensions_raw = extract_json_array(response["choices"][0]["message"]["content"])
+        print(dimensions_raw)
         dimensions_result = map_dimensions(dimensions_raw)
 
         # Step 3：主品牌 × 其他品牌 × 维度 组合对比
@@ -211,21 +213,25 @@ class TextLabeler:
                 "compare-by_dimension",
                 brand_a=main_brand,
                 brand_b=standard_brand_b,
-                cmp_dimension=dim
+                cmp_dimension=map_dimension_content(dim)
             )
             resp = await self._call_model(prompt, cleaned_text, company_id)
             cmp_json = json.loads(resp["choices"][0]["message"]["content"])
-            return {
-                    "dimension": dim,
-                    "brand_a": main_brand,
-                    "brand_b": brand_b,
-                    "alias_brand_id_a": main_brand_alias_id,
-                    "alias_brand_id_b": standard_brand_b_alias_id,
-                    "brand_a_score": cmp_json.get("brand_a_score"),
-                    "brand_b_score": cmp_json.get("brand_b_score"),
-                    "brand_a_content": cmp_json.get("brand_a_content"),
-                    "brand_b_content": cmp_json.get("brand_b_content")
-            }
+            if cmp_json.get("brand_a_content"):
+
+                return {
+                        "dimension": dim,
+                        "brand_a": main_brand,
+                        "brand_b": brand_b,
+                        "alias_brand_id_a": main_brand_alias_id,
+                        "alias_brand_id_b": standard_brand_b_alias_id,
+                        "brand_a_score": cmp_json.get("brand_a_score", ""),
+                        "brand_b_score": cmp_json.get("brand_b_score", ""),
+                        "brand_a_content": cmp_json.get("brand_a_content"),
+                        "brand_b_content": cmp_json.get("brand_b_content")
+                }
+            else:
+                return None
 
         # 为每个维度 × 每个竞争品牌创建任务
         for competitor in competitors:
@@ -339,7 +345,7 @@ class TextLabeler:
     async def _call_model(self, prompt: str, text: str, company_id) -> dict[str, Any]:
         """统一的模型调用方法"""
         messages = [
-            {"role": "system", "content": prompt + "/no_think"},
+            {"role": "system", "content": prompt},
             {"role": "user", "content": f"{text}"},
         ]
         try:

@@ -283,9 +283,9 @@ async def industry_classifier(req: IndustryClassifyRequest, token: Optional[str]
 
 
 @app.post("/question_classify")
-async def question_classifier(req: QuestionClassifyRequest, token: Optional[str] = None):
+async def question_classifier(req: QuestionClassifyRequest):
     try:
-        result = await question_classify(question=req.question, company_id=req.companyId, token=token)
+        result = await question_classify(question=req.question, company_id=req.companyId)
         return {"code": 0, "data": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

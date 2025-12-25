@@ -15,14 +15,14 @@ client = ModelClient()
 async def question_classify(question: str, company_id: str):
     # template = load_prompts(prompt_type="question")
     # prompt = render_prompt(template.get("question_classify"), variables={})
-    prompt1 = f"判断题：问题中是否出现了具体的品牌或产品名字？品类不算具体名字\n A:是\nB:否\n仅输出结果。"
-    prompt2 = f"判断题：问题中是否只出现了1个具体的品牌或产品名字？\n A:是\nB:否\n仅输出结果。"
-    prompt3 = f"判断题：问题是否为使用后提出的？\n A:是\nB:否\n仅输出结果。"
-    prompt4 = f"判断题：问题中用户是否只是寻求具体的品牌产品推荐，但未做最终锁定？\n A:是\nB:否\n仅输出结果。"
+    result = ""
+    prompt1 = f"判断题：文字中是否指出了明确的品牌名或产品名,禁止过度联想。\nA:是\nB:否\n仅输出结果。"
+    prompt2 = f"判断题：问题中是否只出现了1个具体的品牌或产品名字\n A:是\nB:否\n仅输出最终结果。"
+    prompt3 = f"判断题：文字是否为使用后提出的问题？\n A:是\nB:否\n仅输出结果。"
+    prompt4 = f"判断题：问题中用户是否只是寻求具体的品牌/产品/机构推荐？\n A:是\nB:否\n仅输出结果。"
     prompt5 = f"判断题：问题中是否是寻求行业或品类级别的信息需求？\n A:是\nB:否\n仅输出结果。"
     prompt6 = f"判断题：问题是否集中在需求、痛点、概念理解或寻求解决办法？\n A:是\nB:否\n仅输出结果。"
     res1 = await _get_result(prompt1, question, company_id)
-    result = ""
     if "A" in res1:
         res2 = await _get_result(prompt2, question, company_id)
         if "A" in res2:

@@ -61,22 +61,24 @@ def delete_yesterday_collection():
 async def run_auto_standard_jobs():
     try:
         # 1. 删除前一天的向量库
+        logger.info("开始【删除向量库】")
         delete_yesterday_collection()
+        logger.info("完成【删除向量库】")
 
         # 2. 执行品牌标准化任务
-        logger.info("开始执行 auto_standard_brand.py")
+        logger.info("开始【品牌自动归一】")
         subprocess.run(["python", "auto_standard_brand.py"], check=True)
-        logger.info("完成 auto_standard_brand.py")
+        logger.info("完成【品牌自动归一】")
 
         time.sleep(120)
 
         # 3. 执行产品标准化任务
-        logger.info("开始执行 auto_standard_product.py")
+        logger.info("开始【产品自动归一】")
         subprocess.run(["python", "auto_standard_product.py"], check=True)
-        logger.info("完成 auto_standard_product.py")
+        logger.info("完成【产品自动归一】")
 
     except subprocess.CalledProcessError as e:
-        logger.error(f"任务执行失败: {e}")
+        logger.error(f"定时任务执行失败: {e}")
     except Exception as e:
         logger.exception(f"定时任务异常: {e}")
 

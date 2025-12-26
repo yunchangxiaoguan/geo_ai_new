@@ -168,15 +168,17 @@ class TextLabeler:
     ):
 
         cleaned_text = self._clean_text(text)
-
+        cleaned_name = await name_standard_local(brand=brand, if_store=False, brand_code=brand_id)
+        main_brand = cleaned_name.get("final_brand", brand)
+        print(main_brand)
         # Step 1：提取品牌信息
         prompt_extract_brands = self._build_prompt(
             key="compare-extract_brand",
-            brand=brand,
+            brand=main_brand,
             product=product
         )
 
-        input_text = f"问题：{question}\n回答：{cleaned_text}"
+        input_text = f"{cleaned_text}"
         response = await self._call_model(prompt_extract_brands, input_text, company_id)
         brands_result = extract_json_array(response["choices"][0]["message"]["content"])
         print(brands_result)
@@ -332,6 +334,8 @@ class TextLabeler:
 
         # 最终返回清洗后的品牌/产品
         return clean_brand, clean_product
+
+    def _
 
     def _build_prompt(self, key: str, **variables) -> str:
         """从模板构建 prompt"""

@@ -117,6 +117,10 @@ def fill_brand_base_model(results: list[dict], brand_id: int) -> list[dict]:
             if any(kw in item.get("model") for kw in ["eπ", "奕派", "纳米", "e007", "e008"]):
                 item["brand"] = "东风奕派"
 
+    if brand_id in [1985]: # 可信时间戳规则
+        for item in results:
+            if any(kw in item.get("model") for kw in ["时间戳", "权利卫士"]):
+                item["brand"] = "可信时间戳"
     else:
         for item in results:
             # 辉瑞特

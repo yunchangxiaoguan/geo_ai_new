@@ -11,27 +11,10 @@ from qdrant_client import AsyncQdrantClient
 from qdrant_client.http.models import PointStruct
 
 
-# 初始化品牌向量储存
-# store_brand_vector = AsyncDailyVectorStore(
-#     host= QDRANT_CONFIG['host'],
-#     port= QDRANT_CONFIG['port'],
-#     collection_name="geo_brand_vectors",
-#     vector_size=768,
-# )
-
-
 url = "http://10.0.32.225:10010/standardize"
 
 logger_brand = AppLogger("failed_brand_record")
 logger_production = AppLogger("failed_product_record")
-
-
-# async def log_failed_record(file, record: dict):
-#     """异步记录失败样本到文件，带上时间"""
-#     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-#     record_with_time = {"time": timestamp, **record}
-#     async with aiofiles.open(file, "a", encoding="utf-8") as f:
-#         await f.write(json.dumps(record_with_time, ensure_ascii=False) + "\n")
 
 client = AsyncQdrantClient(
     url=QDRANT_CONFIG["host"],
@@ -136,6 +119,9 @@ async def name_standard_local(
     standard_brand_id = brand_top_res[0]["payload"]["standard_id"]
     alias_brand_id = brand_top_res[0]["payload"]["alias_id"]
 
+    # 特殊客户的产品不进入自动归一
+    if_store = if_store if brand_top_res[0]["payload"]["brand_code"] == 0 else False
+
     # ================= 产品名标准化 =================
     if production:
         production_norm = f"{normalize_text(final_brand)} {normalize_text(production)}".strip()
@@ -182,7 +168,7 @@ async def name_standard_local(
 
 
 async def main(brand, production):
-    brand_code = 0
+    brand_code = 1757
     result = await name_standard_local(
             brand=brand, production=production,
             brand_code=brand_code,
@@ -193,6 +179,6 @@ async def main(brand, production):
     print(result)
 
 if __name__ == "__main__":
-    brand= "欧姆龙"
+    brand= "美的"
     production = "传感与控制核心技术产品"
     asyncio.run(main(brand, production))

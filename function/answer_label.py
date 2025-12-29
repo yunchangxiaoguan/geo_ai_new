@@ -168,31 +168,31 @@ class TextLabeler:
     ):
 
         cleaned_text = self._clean_text(text)
-        cleaned_name = await name_standard_local(brand=brand, if_store=False, brand_code=brand_id)
+        cleaned_name = await name_standard_local(brand=brand, log_failed=False, if_store=False, brand_code=brand_id)
         main_brand = cleaned_name.get("final_brand", brand)
-        print(main_brand)
-        # Step 1：提取品牌信息
+        # Step 1：检查是否提及主品牌
+        prompt_check_main_brand = self._build_prompt(
+            key= "compare-check_main_brand",
+            brand=f"{brand}/{main_brand}",
+        )
+        input_text = f"待分析文本：“{cleaned_text}”"
+        response = await self._call_model(prompt_check_main_brand, input_text, company_id)
+        if "B" in response["choices"][0]["message"]["content"]:
+            return self._compare_empty_result()
+
+        # Step 2：提取品牌信息
         prompt_extract_brands = self._build_prompt(
             key="compare-extract_brand",
             brand=main_brand,
             product=product
         )
 
-        input_text = f"{cleaned_text}"
         response = await self._call_model(prompt_extract_brands, input_text, company_id)
         brands_result = extract_json_array(response["choices"][0]["message"]["content"])
-        print(brands_result)
 
         # 拿到主品牌（第一个元素）
-        standard = await name_standard_local(
-            brand=brands_result[0]["main_brand"],
-            log_failed=False,
-            if_store=if_store,
-            brand_code=brand_id
-        )
-
-        main_brand = standard["final_brand"]
-        main_brand_alias_id = standard["alias_brand_id"]
+        main_brand = main_brand
+        main_brand_alias_id = cleaned_name["alias_brand_id"]
         main_brand_tags = brands_result[0]["tags"]
         tags = [
             {"brand": main_brand, "alias_brand_id": main_brand_alias_id, "brand_tags": main_brand_tags}
@@ -200,44 +200,43 @@ class TextLabeler:
         # 其他对比品牌
         competitors = brands_result[1:]
 
-        # Step 2：提取维度
+        # Step 3：提取维度
         prompt_extract_dimensions = self._build_prompt("compare-extract_dimensions")
-        response = await self._call_model(prompt_extract_dimensions, cleaned_text, company_id)
+        response = await self._call_model(prompt_extract_dimensions, input_text, company_id)
         dimensions_raw = extract_json_array(response["choices"][0]["message"]["content"])
-        print(dimensions_raw)
         dimensions_result = map_dimensions(dimensions_raw)
 
-        # Step 3：主品牌 × 其他品牌 × 维度 组合对比
+        # Step 4：主品牌 × 其他品牌 × 维度 组合对比
         tasks = []
 
-        async def run_single_compare(brand_b: str, dim: str):
+        async def run_single_compare(brand_b: str, b_alias_id: str, dim: str):
             prompt = self._build_prompt(
                 "compare-by_dimension",
                 brand_a=main_brand,
-                brand_b=standard_brand_b,
+                brand_b=brand_b,
                 cmp_dimension=map_dimension_content(dim)
             )
             resp = await self._call_model(prompt, cleaned_text, company_id)
             cmp_json = json.loads(resp["choices"][0]["message"]["content"])
             if cmp_json.get("brand_a_content"):
-
-                return {
+                single_compare_result = {
                         "dimension": dim,
                         "brand_a": main_brand,
                         "brand_b": brand_b,
                         "alias_brand_id_a": main_brand_alias_id,
-                        "alias_brand_id_b": standard_brand_b_alias_id,
+                        "alias_brand_id_b": b_alias_id,
                         "brand_a_score": cmp_json.get("brand_a_score", ""),
                         "brand_b_score": cmp_json.get("brand_b_score", ""),
                         "brand_a_content": cmp_json.get("brand_a_content"),
                         "brand_b_content": cmp_json.get("brand_b_content")
                 }
+                return single_compare_result
+
             else:
                 return None
 
         # 为每个维度 × 每个竞争品牌创建任务
         for competitor in competitors:
-
             brand_b_tags = competitor.get("tags")
             standard_b = await name_standard_local(
                 brand=competitor.get("brand"),
@@ -257,7 +256,7 @@ class TextLabeler:
 
             for dim in dimensions_result:
                 tasks.append(
-                    asyncio.create_task(run_single_compare(standard_brand_b, dim))
+                    asyncio.create_task(run_single_compare(standard_brand_b, standard_brand_b_alias_id, dim))
                 )
 
         # 并发执行所有请求
@@ -335,7 +334,6 @@ class TextLabeler:
         # 最终返回清洗后的品牌/产品
         return clean_brand, clean_product
 
-    def _
 
     def _build_prompt(self, key: str, **variables) -> str:
         """从模板构建 prompt"""
@@ -346,7 +344,7 @@ class TextLabeler:
             logger.error(f"构建Prompt失败：{e}")
             raise
 
-    async def _call_model(self, prompt: str, text: str, company_id) -> dict[str, Any]:
+    async def _call_model(self, prompt: str, text: str, company_id, max_token = 8192) -> dict[str, Any]:
         """统一的模型调用方法"""
         messages = [
             {"role": "system", "content": prompt},
@@ -431,6 +429,7 @@ class TextLabeler:
         return results
 
 
+    # 每个模式的空结果
     @staticmethod
     def _normal_empty_result() -> dict[str, Any]:
         """标准空结果"""
@@ -448,6 +447,32 @@ class TextLabeler:
             "sent": "",
             "brand_rank": "",
         }
+
+    @staticmethod
+    def _compare_empty_result() -> dict[str, Any]:
+        """对比类空结果"""
+        return {
+        "dimension_res": [
+            {
+                "dimension": "",
+                "brand_a": "",
+                "brand_b": "",
+                "alias_brand_id_a": "",
+                "alias_brand_id_b": "",
+                "brand_a_score": None,
+                "brand_b_score": None,
+                "brand_a_content": "",
+                "brand_b_content": ""
+            }
+        ],
+        "tags_res": [
+            {
+                "brand": "",
+                "alias_brand_id": "",
+                "brand_tags": ""
+            }
+        ]
+    }
 
 
 async def main():

@@ -92,12 +92,16 @@ def map_question_type(question_type: str | None) -> str:
 
 def map_dimensions(dims: list[str]) ->list[str]:
     dimension_map = [
-        "品牌定位", "核心技术", "主要功能", "性能参数", "价格/性价比", "使用体验", "用户口碑",
+        "品牌定位", "核心技术", "主要功能", "性能参数", "价格/性价比", "用户使用体验", "用户口碑",
         "服务体验", "产品质量", "产品保值率", "安全性", "使用成本", "智能化水平",
         "生态协同", "充电续航", "产品创新"
     ]
 
-    return [d for d in dims if d in dimension_map]
+    seen = set()
+    return [
+        d for d in dims
+        if d in dimension_map and not (d in seen or seen.add(d))
+    ]
 
 
 def map_dimension_content(dimension: str | None) -> str:
@@ -107,7 +111,7 @@ def map_dimension_content(dimension: str | None) -> str:
   "主要功能": "产品的主要卖点，是用户购买决策中最关注的功能层面",
   "性能参数": "用于量化产品能力的客观指标，便于横向对比",
   "价格/性价比": "产品的售价水平及综合价值",
-  "使用体验": "用户实际使用过程中的主观感受",
+  "用户使用体验": "用户实际使用过程中的主观感受",
   "用户口碑": "真实用户长期使用后的评价与反馈",
   "服务体验": "品牌在售前、售中与售后阶段为用户提供的服务质量和内容",
   "产品质量": "产品在做工、材料、可靠性和耐用性方面的内容",

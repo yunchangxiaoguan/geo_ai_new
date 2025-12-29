@@ -168,7 +168,7 @@ async def name_standard_local(
 
 
 async def main(brand, production):
-    brand_code = 1757
+    brand_code = 0
     result = await name_standard_local(
             brand=brand, production=production,
             brand_code=brand_code,
@@ -179,6 +179,6 @@ async def main(brand, production):
     print(result)
 
 if __name__ == "__main__":
-    brand= "美的"
+    brand= "赫莲娜黑绷带"
     production = "传感与控制核心技术产品"
     asyncio.run(main(brand, production))
